@@ -61,6 +61,7 @@ npm run dev
 ## 🛠️ Технологии
 
 ### Frontend
+
 - React 18 + TypeScript
 - TailwindCSS
 - Vite
@@ -68,6 +69,7 @@ npm run dev
 - React Query
 
 ### Backend & Services
+
 - Firebase Authentication
 - Cloud Firestore
 - Firebase Storage
@@ -79,6 +81,7 @@ npm run dev
 ## 📋 Функционалности
 
 ### 👨‍🎓 Ученици
+
 - Добавяне и редактиране на ученици
 - Групиране (Група 1, Група 2, и т.н.)
 - Месечни такси в BGN и EUR
@@ -86,6 +89,7 @@ npm run dev
 - Групово или индивидуално обучение
 
 ### 👪 Родители
+
 - Пълна контактна информация
 - Връзки с множество деца
 - Качване на видео клипове от събития
@@ -93,12 +97,14 @@ npm run dev
 - Предпочитан метод на плащане
 
 ### 💳 Плащания
+
 - Проследяване на всички плащания
 - Методи: Кеш, ПОС, Банков път, Фактура
 - Автоматични изчисления
 - Експорт в Excel
 
 ### 📦 Склад
+
 - Управление на учебни материали
 - SKU кодове
 - Входни и продажни цени
@@ -106,12 +112,14 @@ npm run dev
 - Stock transactions (IN/OUT)
 
 ### 📅 Събития и календар
+
 - Визуален календар (месечен/седмичен/дневен изглед)
 - Типове: Урок, Събитие, Ваканция
 - Групи и локации
 - Бизнес описания
 
 ### 📊 Репорти
+
 - Месечни и годишни репорти
 - По ученик и по група
 - Финансови анализи
@@ -119,6 +127,7 @@ npm run dev
 - Автоматично качване в Google Drive
 
 ### 🔐 Admin Panel
+
 - Управление на потребители и роли
 - Системни настройки
 - Audit log (журнал на промени)
@@ -130,18 +139,21 @@ npm run dev
 ## 👥 Роли и Permissions
 
 ### 🔴 Admin (Администратор)
+
 - Пълен достъп до всички функции
 - Управление на потребители
 - Системни настройки
 - Експорт и backup
 
 ### 🔵 Teacher (Учител)
+
 - Достъп до назначените групи
 - Може да добавя плащания
 - Създаване на събития
 - Read-only отстъпки
 
 ### 🟢 Parent (Родител)
+
 - Вижда само своите деца
 - Преглед на плащания
 - Преглед на събития
@@ -230,6 +242,7 @@ firebase-crm/
 ## 📈 Roadmap
 
 ### ✅ Завършени (Ноември 2025)
+
 - [x] Expenses Management
 - [x] Attendance Tracking
 - [x] Settings Page
@@ -244,11 +257,13 @@ firebase-crm/
 - [x] Group Auto-Sync (брой ученици)
 
 ### 🔴 Critical Blockers (За поправка)
+
 - [ ] AdminPanel - Hardcoded users list
 - [ ] AdminPanel - Hardcoded audit logs
 - [ ] MyChildDetailPage - Липсващ компонент
 
 ### 📋 Планирани
+
 - [ ] Email integration
 - [ ] SMS notifications
 - [ ] Mobile app
@@ -266,9 +281,11 @@ firebase-crm/
 ## 👨‍💻 За разработчиците
 
 ### Разработено от
+
 - **Kristian** - Lead Developer & System Admin
 
 ### Технологична подръжка
+
 - Built with ❤️ using React, TypeScript, and Firebase
 - Асистиран от Claude AI (Anthropic)
 
@@ -292,6 +309,6 @@ firebase-crm/
 
 **🎓 Светлинки CRM - Модерна CRM система за образователни центрове**
 
-*Version 2.5.0 - December 2025*
+_Version 2.5.0 - December 2025_
 
 **System Health:** 85/100 | **Pages Working:** 13/16 (81%)
