@@ -49,7 +49,7 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
     amount: 0,
     amountEUR: 0,
     article: '',
-    method: (systemConfig.paymentMethods[0] || 'Кеш') as PaymentFormValues['method'],
+    method: (systemConfig.paymentMethods[0] || 'Кеш'),
     date: new Date(),
     notes: '',
     receiptNumber: '',
@@ -162,7 +162,7 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
   const discountCalculation = useMemo(() => {
     // 🔧 SAFETY CHECK: Only apply discounts to tuition payments (empty article = "Месечна такса")
     // Materials (Абакус, Учебна тетрадка, etc.) should NOT get tuition discounts
-    const isTuitionPayment = !formData?.article || (formData?.article as string) === ''
+    const isTuitionPayment = !formData?.article || (formData?.article) === ''
 
     if (!appliedDiscount || !baseAmount || discountOverride || !isTuitionPayment) {
       return {
@@ -1163,7 +1163,7 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
                         onChange={(e) =>
                           setFormData({
                             ...formData,
-                            method: e?.target.value as PaymentFormValues['method'],
+                            method: e?.target.value,
                           })
                         }
                         className="sr-only"

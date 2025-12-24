@@ -36,7 +36,7 @@ function StockTransactionModal({ item, type, onClose }: StockTransactionModalPro
     quantity: 1,
     pricePerUnit: defaultPrice,
     totalPrice: defaultPrice * 1,
-    reason: (type === 'IN' ? defaultInReason : defaultOutReason) as StockTransactionFormValues['reason'],
+    reason: (type === 'IN' ? defaultInReason : defaultOutReason),
     notes: '',
   })
 
@@ -330,7 +330,7 @@ function StockTransactionModal({ item, type, onClose }: StockTransactionModalPro
                 onChange={(e) =>
                   setFormData({
                     ...formData,
-                    reason: e.target.value as StockTransaction['reason'],
+                    reason: e.target.value,
                   })
                 }
               >

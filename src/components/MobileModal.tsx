@@ -105,7 +105,7 @@ export default function MobileModal({
   }
 
   const handleTouchStart = (e: React.TouchEvent) => {
-    if (!enableSwipeToDismiss) return
+    if (!enableSwipeToDismiss) {return}
 
     // Only allow drag from top area (drag handle)
     const target = e.target as HTMLElement
@@ -118,7 +118,7 @@ export default function MobileModal({
   }
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    if (!enableSwipeToDismiss || !isDragging) return
+    if (!enableSwipeToDismiss || !isDragging) {return}
 
     const currentY = e.touches[0].clientY
     const diff = currentY - startY.current
@@ -135,7 +135,7 @@ export default function MobileModal({
   }
 
   const handleTouchEnd = () => {
-    if (!enableSwipeToDismiss || !isDragging) return
+    if (!enableSwipeToDismiss || !isDragging) {return}
 
     setIsDragging(false)
 
@@ -148,7 +148,7 @@ export default function MobileModal({
     }
   }
 
-  if (!isOpen && !isClosing) return null
+  if (!isOpen && !isClosing) {return null}
 
   const translateY = isClosing ? '100%' : `${dragY}px`
   const opacity = isClosing ? 0 : Math.max(0.5, 1 - dragY / 300)

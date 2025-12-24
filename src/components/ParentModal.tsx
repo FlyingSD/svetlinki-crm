@@ -148,7 +148,7 @@ export default function ParentModal({ parent, onClose, onParentCreated }: Parent
                     onChange={(e) =>
                       setFormData({
                         ...formData,
-                        relationship: (e.target.value || undefined) as ParentFormValues['relationship'],
+                        relationship: (e.target.value || undefined),
                       })
                     }
                   >
@@ -168,7 +168,7 @@ export default function ParentModal({ parent, onClose, onParentCreated }: Parent
                     onChange={(e) =>
                       setFormData({
                         ...formData,
-                        paymentMethod: (e.target.value || undefined) as ParentFormValues['paymentMethod'],
+                        paymentMethod: (e.target.value || undefined),
                       })
                     }
                   >

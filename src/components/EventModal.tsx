@@ -24,7 +24,7 @@ function EventModal({ event, onClose, defaultDate }: EventModalProps) {
 
   const [formData, setFormData] = useState<EventFormValues>({
     title: '',
-    type: (config.eventTypes[0] || 'Урок') as EventFormValues['type'],
+    type: (config.eventTypes[0] || 'Урок'),
     group: '',
     businessDescription: '',
     startTime: defaultDate || new Date(),
@@ -67,7 +67,7 @@ function EventModal({ event, onClose, defaultDate }: EventModalProps) {
 
   // Format date for datetime-local input (preserves LOCAL timezone, not UTC!)
   const formatForInput = (date: Date | Timestamp | null): string => {
-    if (!date) return ''
+    if (!date) {return ''}
     const d = toDate(date)
     // Use date-fns format which respects local timezone
     return format(d, "yyyy-MM-dd'T'HH:mm")
@@ -273,7 +273,7 @@ function EventModal({ event, onClose, defaultDate }: EventModalProps) {
                   onChange={(e) =>
                     setFormData({
                       ...formData,
-                      type: e?.target.value as EventFormValues['type'],
+                      type: e?.target.value,
                     })
                   }
                 >

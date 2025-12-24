@@ -18,7 +18,7 @@ function ExpenseModal({ expense, onClose }: ExpenseModalProps) {
   const { primaryCurrency, showBothCurrencies, toEur, toBgn } = useCurrencyFormatter()
 
   const [formData, setFormData] = useState<ExpenseFormValues>({
-    category: (config.expenseCategories[0] || 'Материали') as ExpenseFormValues['category'],
+    category: (config.expenseCategories[0] || 'Материали'),
     amount: 0,
     amountEUR: 0,
     description: '',
@@ -128,7 +128,7 @@ function ExpenseModal({ expense, onClose }: ExpenseModalProps) {
                   onChange={(e) =>
                     setFormData({
                       ...formData,
-                      category: e.target.value as ExpenseFormValues['category'],
+                      category: e.target.value,
                     })
                   }
                 >

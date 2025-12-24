@@ -208,7 +208,7 @@ export default function InventoryModal({ item, onClose }: InventoryModalProps) {
                   onChange={(e) =>
                     setFormData({
                       ...formData,
-                      category: e.target.value as InventoryFormValues['category'],
+                      category: e.target.value,
                     })
                   }
                 >

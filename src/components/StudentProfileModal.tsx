@@ -109,19 +109,19 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
 
   // Get student's parents
   const studentParents = useMemo(() => {
-    if (!parents || !student.parentIds || student.parentIds.length === 0) return []
+    if (!parents || !student.parentIds || student.parentIds.length === 0) {return []}
     return parents.filter(p => student.parentIds?.includes(p.id))
   }, [parents, student.parentIds])
 
   // Calculate totals
   const totalPaid = useMemo(() => {
-    if (!payments) return 0
+    if (!payments) {return 0}
     return payments.reduce((sum, p) => sum + p.amount, 0)
   }, [payments])
 
   // Group payments by month
   const paymentsByMonth = useMemo(() => {
-    if (!payments) return {}
+    if (!payments) {return {}}
 
     const groups: Record<string, Payment[]> = {}
 
@@ -140,7 +140,7 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
 
   // Get materials purchased (payments with article field - non-empty means materials)
   const materialsPurchased = useMemo(() => {
-    if (!payments) return []
+    if (!payments) {return []}
     // Filter payments where article is one of the material types (not empty)
     return payments.filter(p => p.article)
   }, [payments])
@@ -181,7 +181,7 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
 
   // Calculate if payment is overdue
   const isOverdue = useMemo(() => {
-    if (!student.dueDate) return false
+    if (!student.dueDate) {return false}
     const dueDate = student.dueDate instanceof Date ? student.dueDate : student.dueDate.toDate()
     return dueDate < new Date()
   }, [student.dueDate])

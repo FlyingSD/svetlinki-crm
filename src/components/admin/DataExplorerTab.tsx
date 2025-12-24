@@ -89,12 +89,12 @@ const COLLECTION_META: Record<string, { name: string; icon: string; description:
 
 // Helper to format Firestore values for display
 function formatValue(value: unknown): { display: string; type: string } {
-  if (value === null) return { display: 'null', type: 'null' }
-  if (value === undefined) return { display: 'undefined', type: 'undefined' }
-  if (typeof value === 'boolean') return { display: value ? 'true' : 'false', type: 'boolean' }
-  if (typeof value === 'number') return { display: value.toString(), type: 'number' }
+  if (value === null) {return { display: 'null', type: 'null' }}
+  if (value === undefined) {return { display: 'undefined', type: 'undefined' }}
+  if (typeof value === 'boolean') {return { display: value ? 'true' : 'false', type: 'boolean' }}
+  if (typeof value === 'number') {return { display: value.toString(), type: 'number' }}
   if (typeof value === 'string') {
-    if (value.length > 50) return { display: value.substring(0, 50) + '...', type: 'string' }
+    if (value.length > 50) {return { display: value.substring(0, 50) + '...', type: 'string' }}
     return { display: value, type: 'string' }
   }
   if (value instanceof Timestamp) {
@@ -183,7 +183,7 @@ export default function DataExplorerTab() {
 
   // Filter collections by search
   const filteredCollections = useMemo(() => {
-    if (!searchTerm) return allCollections
+    if (!searchTerm) {return allCollections}
     const term = searchTerm.toLowerCase()
     return allCollections.filter((col) => {
       const meta = COLLECTION_META[col]
@@ -352,7 +352,7 @@ export default function DataExplorerTab() {
 
   // Save edited document
   const handleSaveEdit = async () => {
-    if (!editingDoc || !selectedCollection) return
+    if (!editingDoc || !selectedCollection) {return}
 
     setSaving(true)
     try {
@@ -397,7 +397,7 @@ export default function DataExplorerTab() {
 
   // Delete document
   const handleDelete = async (docId: string) => {
-    if (!selectedCollection) return
+    if (!selectedCollection) {return}
 
     setDeleting(true)
     try {
@@ -419,7 +419,7 @@ export default function DataExplorerTab() {
 
   // Add new document
   const handleAddDocument = async () => {
-    if (!selectedCollection) return
+    if (!selectedCollection) {return}
 
     setAddingDoc(true)
     try {

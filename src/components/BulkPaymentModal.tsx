@@ -63,7 +63,7 @@ function BulkPaymentModal({ onClose }: BulkPaymentModalProps) {
 
   // Filter students by search query
   const filteredStudents = useMemo(() => {
-    if (!searchQuery.trim()) return activeStudents
+    if (!searchQuery.trim()) {return activeStudents}
     const query = searchQuery.toLowerCase()
     return activeStudents.filter(s =>
       s.name?.toLowerCase().includes(query) ||
