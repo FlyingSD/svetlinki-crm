@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="bg">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+
+  <!-- Mobile optimization -->
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Светлинки" />
+
+  <!-- PWA -->
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#FFFBF5" />
+
+  <!-- SEO -->
+  <meta name="description" content="Светлинки CRM - Модерна система за управление на образователен център" />
+  <meta name="keywords" content="CRM, образование, ученици, плащания" />
+
+  <!-- Apple Touch Icons -->
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+
+  <title>Светлинки CRM</title>
+</head>
+
+<body>
+  <script>
+    // Immediately remove dark class to ensure light mode
+    document.documentElement.classList.remove('dark');
+  </script>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+
+</html>

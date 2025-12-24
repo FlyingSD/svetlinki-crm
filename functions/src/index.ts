@@ -1,0 +1,1950 @@
+/**
+ * 🔒 Firebase Cloud Functions for Custom Claims (CRITICAL #1 FIX)
+ *
+ * Implements Firebase Auth custom claims to:
+ * - Avoid getUserData() Firestore reads in security rules (DoS vulnerability)
+ * - Store user roles in JWT tokens for instant validation
+ * - Improve performance and security
+ *
+ * Functions:
+ * - onUserCreate: Sets initial custom claims when user is created
+ * - setUserRole: Admin callable function to update user roles
+ *
+ * @security Custom claims are signed by Firebase and cannot be tampered with
+ */
+
+import * as functions from 'firebase-functions'
+import * as admin from 'firebase-admin'
+
+admin.initializeApp()
+
+// ============================================================================
+// TYPES
+// ============================================================================
+
+export type UserRole = 'admin' | 'teacher' | 'parent'
+
+export interface CustomClaims {
+  role: UserRole
+  groups?: string[] // For teachers: assigned groups
+  studentIds?: string[] // For parents: linked students
+}
+
+export interface SetUserRoleRequest {
+  userId: string
+  role: UserRole
+  groups?: string[]
+  studentIds?: string[]
+}
+
+// ============================================================================
+// ON USER CREATE - Set Initial Custom Claims
+// ============================================================================
+
+/**
+ * Cloud Function triggered when a new user is created
+ * Sets initial custom claims based on user document
+ *
+ * @security Only runs after Firestore user document is created
+ */
+export const onUserCreate = functions.firestore
+  .document('users/{userId}')
+  .onCreate(async (snap, context) => {
+    const userId = context.params.userId
+    const userData = snap.data()
+
+    try {
+      // Extract role and metadata from user document
+      const role: UserRole = userData?.role || 'parent'
+      const groups: string[] = userData?.assignedGroups || userData?.groups || []
+      const studentIds: string[] = userData?.studentIds || []
+
+      // Set custom claims
+      const customClaims: CustomClaims = {
+        role,
+        ...(groups.length > 0 && { groups }),
+        ...(studentIds.length > 0 && { studentIds }),
+      }
+
+      await admin.auth().setCustomUserClaims(userId, customClaims)
+
+      functions.logger.info(`Custom claims set for user ${userId}:`, customClaims)
+
+      // Update user document to trigger token refresh
+      await snap.ref.update({
+        customClaimsSet: true,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      })
+    } catch (error) {
+      functions.logger.error(`Error setting custom claims for user ${userId}:`, error)
+      throw error
+    }
+  })
+
+// ============================================================================
+// ON USER UPDATE - Update Custom Claims
+// ============================================================================
+
+/**
+ * Cloud Function triggered when user document is updated
+ * Updates custom claims if role/groups/studentIds changed
+ *
+ * @security Ensures custom claims stay in sync with Firestore
+ */
+export const onUserUpdate = functions.firestore
+  .document('users/{userId}')
+  .onUpdate(async (change, context) => {
+    const userId = context.params.userId
+    const beforeData = change.before.data()
+    const afterData = change.after.data()
+
+    // Check if role, groups, or studentIds changed
+    const roleChanged = beforeData?.role !== afterData?.role
+    const groupsChanged = JSON.stringify(beforeData?.assignedGroups) !== JSON.stringify(afterData?.assignedGroups)
+    const studentIdsChanged = JSON.stringify(beforeData?.studentIds) !== JSON.stringify(afterData?.studentIds)
+
+    if (!roleChanged && !groupsChanged && !studentIdsChanged) {
+      return null
+    }
+
+    try {
+      const role: UserRole = afterData?.role || 'parent'
+      const groups: string[] = afterData?.assignedGroups || afterData?.groups || []
+      const studentIds: string[] = afterData?.studentIds || []
+
+      const customClaims: CustomClaims = {
+        role,
+        ...(groups.length > 0 && { groups }),
+        ...(studentIds.length > 0 && { studentIds }),
+      }
+
+      await admin.auth().setCustomUserClaims(userId, customClaims)
+
+      functions.logger.info(`Custom claims updated for user ${userId}:`, customClaims)
+
+      // Update timestamp to trigger client token refresh
+      await change.after.ref.update({
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      })
+    } catch (error) {
+      functions.logger.error(`Error updating custom claims for user ${userId}:`, error)
+      throw error
+    }
+
+    return null
+  })
+
+// ============================================================================
+// CALLABLE FUNCTION - Set User Role (Admin Only)
+// ============================================================================
+
+/**
+ * Callable Cloud Function to set user role and custom claims
+ * Can only be called by admins
+ *
+ * @param data - {userId, role, groups?, studentIds?}
+ * @returns {success: boolean, message: string}
+ *
+ * @security Validates caller is admin before allowing role changes
+ *
+ * @example
+ * ```typescript
+ * const setUserRole = httpsCallable(functions, 'setUserRole')
+ * await setUserRole({
+ *   userId: 'abc123',
+ *   role: 'teacher',
+ *   groups: ['Group 1', 'Group 2']
+ * })
+ * ```
+ */
+export const setUserRole = functions.https.onCall(async (data: SetUserRoleRequest, context) => {
+  // Check authentication
+  if (!context.auth) {
+    throw new functions.https.HttpsError(
+      'unauthenticated',
+      'User must be authenticated to set roles'
+    )
+  }
+
+  // Check if caller is admin
+  const callerToken = context.auth.token
+  if (callerToken?.role !== 'admin') {
+    throw new functions.https.HttpsError(
+      'permission-denied',
+      'Only admins can set user roles'
+    )
+  }
+
+  // Validate request data
+  if (!data?.userId || !data?.role) {
+    throw new functions.https.HttpsError(
+      'invalid-argument',
+      'userId and role are required'
+    )
+  }
+
+  const validRoles: UserRole[] = ['admin', 'teacher', 'parent']
+  if (!validRoles.includes(data?.role)) {
+    throw new functions.https.HttpsError(
+      'invalid-argument',
+      `Invalid role. Must be one of: ${validRoles.join(', ')}`
+    )
+  }
+
+  try {
+    const { userId, role, groups = [], studentIds = [] } = data
+
+    // Set custom claims in Auth
+    const customClaims: CustomClaims = {
+      role,
+      ...(groups.length > 0 && { groups }),
+      ...(studentIds.length > 0 && { studentIds }),
+    }
+
+    await admin.auth().setCustomUserClaims(userId, customClaims)
+
+    // Update Firestore user document
+    await admin.firestore().collection('users').doc(userId).update({
+      role,
+      ...(groups.length > 0 && { assignedGroups: groups }),
+      ...(studentIds.length > 0 && { studentIds }),
+      customClaimsSet: true,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    })
+
+    functions.logger.info(`Role set for user ${userId} by ${context.auth.uid}:`, customClaims)
+
+    return {
+      success: true,
+      message: `Role '${role}' successfully set for user ${userId}`,
+    }
+  } catch (error) {
+    functions.logger.error(`Error setting role for user ${data?.userId}:`, error)
+
+    throw new functions.https.HttpsError(
+      'internal',
+      `Failed to set role: ${error instanceof Error ? error.message : 'Unknown error'}`
+    )
+  }
+})
+
+// ============================================================================
+// CALLABLE FUNCTION - Refresh Custom Claims (User Self-Service)
+// ============================================================================
+
+/**
+ * Callable function for users to refresh their own custom claims
+ * Useful after admin changes their role/permissions
+ *
+ * @returns {success: boolean, claims: CustomClaims}
+ */
+export const refreshCustomClaims = functions.https.onCall(async (data, context) => {
+  if (!context.auth) {
+    throw new functions.https.HttpsError(
+      'unauthenticated',
+      'User must be authenticated'
+    )
+  }
+
+  const userId = context.auth.uid
+
+  try {
+    // Fetch latest user data from Firestore
+    const userDoc = await admin.firestore().collection('users').doc(userId).get()
+
+    if (!userDoc.exists) {
+      throw new functions.https.HttpsError(
+        'not-found',
+        'User document not found'
+      )
+    }
+
+    const userData = userDoc.data()!
+    const role: UserRole = userData?.role || 'parent'
+    const groups: string[] = userData?.assignedGroups || userData?.groups || []
+    const studentIds: string[] = userData?.studentIds || []
+
+    // Update custom claims
+    const customClaims: CustomClaims = {
+      role,
+      ...(groups.length > 0 && { groups }),
+      ...(studentIds.length > 0 && { studentIds }),
+    }
+
+    await admin.auth().setCustomUserClaims(userId, customClaims)
+
+    functions.logger.info(`Custom claims refreshed for user ${userId}`)
+
+    return {
+      success: true,
+      claims: customClaims,
+      message: 'Custom claims refreshed. Please sign out and sign in again to apply changes.',
+    }
+  } catch (error) {
+    functions.logger.error(`Error refreshing claims for user ${userId}:`, error)
+
+    throw new functions.https.HttpsError(
+      'internal',
+      `Failed to refresh claims: ${error instanceof Error ? error.message : 'Unknown error'}`
+    )
+  }
+})
+
+// ============================================================================
+// FCM PUSH NOTIFICATIONS
+// ============================================================================
+
+/**
+ * Interface for FCM notification payload
+ */
+interface FCMNotificationPayload {
+  title: string
+  body: string
+  icon?: string
+  data?: Record<string, string>
+}
+
+/**
+ * Notification types supported by the system
+ */
+type NotificationType = 'lesson' | 'event' | 'payment_reminder' | 'payment_overdue' | 'homework' | 'inventory_low' | 'event_rescheduled' | 'system' | 'test'
+
+/**
+ * Check if current time is within user's quiet hours
+ * @param userId - User ID to check
+ * @returns true if in quiet hours (should NOT send), false otherwise
+ */
+async function isInQuietHours(userId: string): Promise<boolean> {
+  try {
+    // Get user notification settings
+    const settingsDoc = await admin.firestore()
+      .collection('userNotificationSettings')
+      .doc(userId)
+      .get()
+
+    if (!settingsDoc.exists) return false
+
+    const settings = settingsDoc.data()
+    const quietHours = settings?.quietHours
+
+    if (!quietHours?.enabled) return false
+
+    // Get current hour in Sofia timezone
+    const now = new Date()
+    const sofiaTime = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Sofia' }))
+    const currentHour = sofiaTime.getHours()
+
+    const startHour = quietHours.startHour ?? 22
+    const endHour = quietHours.endHour ?? 7
+
+    // Handle overnight quiet hours (e.g., 22:00 to 07:00)
+    if (startHour > endHour) {
+      // Overnight: quiet if current >= start OR current < end
+      return currentHour >= startHour || currentHour < endHour
+    } else {
+      // Same day: quiet if current >= start AND current < end
+      return currentHour >= startHour && currentHour < endHour
+    }
+  } catch (error) {
+    functions.logger.error(`Error checking quiet hours for ${userId}:`, error)
+    return false // Default to allowing notifications on error
+  }
+}
+
+/**
+ * Check if user has enabled notifications for a specific type
+ * @param userId - User ID
+ * @param notificationType - Type of notification
+ * @returns true if notification type is enabled, false otherwise
+ */
+async function isNotificationTypeEnabled(userId: string, notificationType: NotificationType): Promise<boolean> {
+  try {
+    // Test notifications always allowed
+    if (notificationType === 'test' || notificationType === 'system') return true
+
+    const settingsDoc = await admin.firestore()
+      .collection('userNotificationSettings')
+      .doc(userId)
+      .get()
+
+    if (!settingsDoc.exists) {
+      // No settings = use defaults (all enabled)
+      return true
+    }
+
+    const settings = settingsDoc.data()
+    const prefs = settings?.preferences
+
+    if (!prefs) return true
+
+    // Map notification types to preference keys
+    switch (notificationType) {
+      case 'lesson':
+        return prefs.lessons?.enabled !== false
+      case 'event':
+        return prefs.events?.enabled !== false
+      case 'payment_reminder':
+      case 'payment_overdue':
+        return prefs.payments?.enabled !== false
+      case 'homework':
+        return prefs.homework?.enabled !== false
+      case 'inventory_low':
+        return prefs.inventory?.enabled !== false
+      default:
+        return true
+    }
+  } catch (error) {
+    functions.logger.error(`Error checking notification prefs for ${userId}:`, error)
+    return true // Default to allowing on error
+  }
+}
+
+/**
+ * Helper function to send push notification to a user
+ * @param userId - Target user ID
+ * @param notification - Notification payload
+ * @param options - Optional settings for quiet hours and type checking
+ * @returns Promise<{success: boolean, results: any[]}>
+ */
+async function sendPushNotificationToUser(
+  userId: string,
+  notification: FCMNotificationPayload,
+  options?: {
+    notificationType?: NotificationType
+    skipQuietHours?: boolean
+    skipPreferenceCheck?: boolean
+  }
+): Promise<{ success: boolean; sentCount: number; errors: string[]; skipped?: string }> {
+  const errors: string[] = []
+  let sentCount = 0
+  const notificationType = options?.notificationType || 'system'
+
+  try {
+    // Check quiet hours (unless skipped or critical)
+    if (!options?.skipQuietHours && notificationType !== 'test') {
+      const inQuietHours = await isInQuietHours(userId)
+      if (inQuietHours) {
+        functions.logger.info(`Notification skipped for ${userId}: quiet hours active`)
+        return { success: false, sentCount: 0, errors: [], skipped: 'quiet_hours' }
+      }
+    }
+
+    // Check if notification type is enabled (unless skipped)
+    if (!options?.skipPreferenceCheck) {
+      const isEnabled = await isNotificationTypeEnabled(userId, notificationType)
+      if (!isEnabled) {
+        functions.logger.info(`Notification skipped for ${userId}: ${notificationType} disabled`)
+        return { success: false, sentCount: 0, errors: [], skipped: 'type_disabled' }
+      }
+    }
+
+    // Get user's FCM tokens from userNotificationSettings
+    const settingsDoc = await admin.firestore()
+      .collection('userNotificationSettings')
+      .doc(userId)
+      .get()
+
+    if (!settingsDoc.exists) {
+      return { success: false, sentCount: 0, errors: ['User notification settings not found'] }
+    }
+
+    const settings = settingsDoc.data()
+
+    // Check if push is enabled
+    if (!settings?.channels?.push) {
+      return { success: false, sentCount: 0, errors: ['Push notifications disabled for user'] }
+    }
+
+    // Get FCM tokens
+    const fcmTokens = settings?.fcmTokens || []
+    if (fcmTokens.length === 0) {
+      return { success: false, sentCount: 0, errors: ['No FCM tokens registered'] }
+    }
+
+    // Send to all registered tokens
+    const tokens = fcmTokens.map((t: { token: string }) => t.token)
+
+    // Use sendEachForMulticast for multiple tokens
+    const message = {
+      notification: {
+        title: notification.title,
+        body: notification.body,
+        ...(notification.icon && { imageUrl: notification.icon }),
+      },
+      data: notification.data || {},
+      tokens,
+    }
+
+    const response = await admin.messaging().sendEachForMulticast(message)
+
+    sentCount = response.successCount
+
+    // Log failures
+    response.responses.forEach((resp, idx) => {
+      if (!resp.success) {
+        errors.push(`Token ${idx}: ${resp.error?.message || 'Unknown error'}`)
+        functions.logger.warn(`FCM send failed for token ${idx}:`, resp.error)
+      }
+    })
+
+    functions.logger.info(`FCM sent to user ${userId}: ${sentCount}/${tokens.length} successful`)
+
+    return { success: sentCount > 0, sentCount, errors }
+  } catch (error) {
+    functions.logger.error(`Error sending push to user ${userId}:`, error)
+    return {
+      success: false,
+      sentCount: 0,
+      errors: [error instanceof Error ? error.message : 'Unknown error']
+    }
+  }
+}
+
+// ============================================================================
+// ON NOTIFICATION CREATE - Send Push Notification
+// ============================================================================
+
+/**
+ * Cloud Function triggered when a notification document is created
+ * Sends FCM push notification if push channel is enabled
+ */
+export const onNotificationCreate = functions.firestore
+  .document('notifications/{notificationId}')
+  .onCreate(async (snap, context) => {
+    const notificationId = context.params.notificationId
+    const notification = snap.data()
+
+    // Check if push should be sent
+    if (!notification?.channels?.push) {
+      functions.logger.info(`Notification ${notificationId}: push channel disabled, skipping`)
+      return null
+    }
+
+    const userId = notification.userId
+    if (!userId) {
+      functions.logger.error(`Notification ${notificationId}: no userId`)
+      return null
+    }
+
+    try {
+      const result = await sendPushNotificationToUser(
+        userId,
+        {
+          title: notification.title || 'Светлинки CRM',
+          body: notification.body || 'Ново известие',
+          data: {
+            notificationId,
+            type: notification.type || '',
+            referenceType: notification.referenceType || '',
+            referenceId: notification.referenceId || '',
+            priority: notification.priority || 'medium',
+          },
+        },
+        {
+          notificationType: notification.type as NotificationType || 'system',
+          // Skip quiet hours for critical notifications
+          skipQuietHours: notification.priority === 'critical',
+        }
+      )
+
+      // Update notification with push status
+      await snap.ref.update({
+        pushSentAt: result.success ? admin.firestore.FieldValue.serverTimestamp() : null,
+        pushError: result.errors.length > 0 ? result.errors.join('; ') : null,
+        pushSkipped: result.skipped || null,
+      })
+
+      functions.logger.info(`Notification ${notificationId} push result:`, result)
+      return result
+    } catch (error) {
+      functions.logger.error(`Error processing notification ${notificationId}:`, error)
+      return null
+    }
+  })
+
+// ============================================================================
+// CALLABLE FUNCTION - Send Test Push Notification
+// ============================================================================
+
+/**
+ * Callable function to send a test push notification
+ * Used for testing FCM setup
+ *
+ * @param data - {title?: string, body?: string}
+ * @returns {success: boolean, message: string}
+ */
+export const sendTestPushNotification = functions.https.onCall(async (data, context) => {
+  if (!context.auth) {
+    throw new functions.https.HttpsError(
+      'unauthenticated',
+      'User must be authenticated'
+    )
+  }
+
+  const userId = context.auth.uid
+  const title = data?.title || 'Тестово известие'
+  const body = data?.body || `Това е тестово push известие от Светлинки CRM. Изпратено: ${new Date().toLocaleTimeString('bg-BG')}`
+
+  try {
+    const result = await sendPushNotificationToUser(userId, {
+      title,
+      body,
+      data: {
+        type: 'test',
+        timestamp: Date.now().toString(),
+      },
+    })
+
+    if (result.success) {
+      return {
+        success: true,
+        message: `Push известие изпратено успешно! (${result.sentCount} устройства)`,
+        sentCount: result.sentCount,
+      }
+    } else {
+      return {
+        success: false,
+        message: `Грешка при изпращане: ${result.errors.join(', ')}`,
+        errors: result.errors,
+      }
+    }
+  } catch (error) {
+    functions.logger.error(`Error sending test push to ${userId}:`, error)
+    throw new functions.https.HttpsError(
+      'internal',
+      `Failed to send test push: ${error instanceof Error ? error.message : 'Unknown error'}`
+    )
+  }
+})
+
+// ============================================================================
+// SCHEDULED FUNCTION - Process Reminders (Every 30 minutes)
+// ============================================================================
+
+/**
+ * Check if email notifications are enabled for a user and notification type
+ */
+async function isEmailEnabledForUser(userId: string, notificationType: string): Promise<boolean> {
+  try {
+    const settingsDoc = await admin.firestore()
+      .collection('userNotificationSettings')
+      .doc(userId)
+      .get()
+
+    if (!settingsDoc.exists) {
+      // Default: email enabled for critical/high priority
+      return true
+    }
+
+    const settings = settingsDoc.data()
+
+    // Check if email channel is enabled globally
+    if (settings?.channels?.email === false) {
+      return false
+    }
+
+    // Check type-specific email preferences
+    const prefs = settings?.preferences
+    if (!prefs) return true
+
+    switch (notificationType) {
+      case 'lesson':
+        return prefs.lessons?.email !== false
+      case 'event':
+      case 'event_rescheduled':
+        return prefs.events?.email !== false
+      case 'payment_reminder':
+      case 'payment_overdue':
+        return prefs.payments?.email !== false
+      case 'homework':
+        return prefs.homework?.email !== false
+      case 'inventory_low':
+        return prefs.inventory?.email !== false
+      default:
+        return true
+    }
+  } catch (error) {
+    functions.logger.error(`Error checking email prefs for ${userId}:`, error)
+    return false
+  }
+}
+
+/**
+ * Get user email address from Firestore
+ */
+async function getUserEmail(userId: string): Promise<string | null> {
+  try {
+    const userDoc = await admin.firestore()
+      .collection('users')
+      .doc(userId)
+      .get()
+
+    if (!userDoc.exists) return null
+
+    return userDoc.data()?.email || null
+  } catch (error) {
+    functions.logger.error(`Error getting email for ${userId}:`, error)
+    return null
+  }
+}
+
+/**
+ * Send email notification via Firebase Trigger Email extension
+ * Creates a document in the 'mail' collection
+ */
+async function sendEmailNotification(params: {
+  to: string
+  subject: string
+  body: string
+  html?: string
+}): Promise<string | null> {
+  try {
+    const mailDoc = await admin.firestore().collection('mail').add({
+      to: params.to,
+      message: {
+        subject: params.subject,
+        text: params.body,
+        html: params.html || `<p>${params.body}</p>`,
+      },
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    })
+
+    functions.logger.info(`Email queued with ID: ${mailDoc.id}`)
+    return mailDoc.id
+  } catch (error) {
+    functions.logger.error('Error sending email:', error)
+    return null
+  }
+}
+
+/**
+ * Create a notification document in Firestore
+ * Also sends email for high/critical priority notifications
+ */
+async function createNotification(params: {
+  userId: string
+  type: string
+  title: string
+  body: string
+  priority: 'low' | 'medium' | 'high' | 'critical'
+  referenceType?: string
+  referenceId?: string
+}): Promise<string> {
+  const notificationRef = admin.firestore().collection('notifications').doc()
+
+  // Determine if email should be sent
+  // Email for: critical always, high priority if enabled
+  const shouldSendEmail = params.priority === 'critical' ||
+    (params.priority === 'high' && await isEmailEnabledForUser(params.userId, params.type))
+
+  let emailSent = false
+  let emailDocId: string | null = null
+
+  if (shouldSendEmail) {
+    const userEmail = await getUserEmail(params.userId)
+    if (userEmail) {
+      emailDocId = await sendEmailNotification({
+        to: userEmail,
+        subject: `Светлинки CRM: ${params.title}`,
+        body: params.body,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; border-radius: 8px 8px 0 0;">
+              <h1 style="color: white; margin: 0; font-size: 24px;">🔔 ${params.title}</h1>
+            </div>
+            <div style="background: #f9fafb; padding: 20px; border-radius: 0 0 8px 8px; border: 1px solid #e5e7eb;">
+              <p style="color: #374151; font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">${params.body}</p>
+              <p style="color: #6b7280; font-size: 14px; margin: 0;">
+                Това известие е от Светлинки CRM.<br>
+                За повече информация, влезте в системата.
+              </p>
+            </div>
+          </div>
+        `,
+      })
+      emailSent = !!emailDocId
+    }
+  }
+
+  await notificationRef.set({
+    ...params,
+    isRead: false,
+    channels: { inApp: true, push: true, email: emailSent },
+    emailDocId: emailDocId || null,
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+  })
+
+  return notificationRef.id
+}
+
+/**
+ * Check if a reminder was already sent recently (within 24 hours)
+ */
+async function wasReminderSentRecently(
+  userId: string,
+  type: string,
+  referenceId: string,
+  withinHours: number = 24
+): Promise<boolean> {
+  const cutoffTime = new Date()
+  cutoffTime.setHours(cutoffTime.getHours() - withinHours)
+
+  const existing = await admin.firestore()
+    .collection('notifications')
+    .where('userId', '==', userId)
+    .where('type', '==', type)
+    .where('referenceId', '==', referenceId)
+    .where('createdAt', '>=', cutoffTime)
+    .limit(1)
+    .get()
+
+  return !existing.empty
+}
+
+/**
+ * Get day name in Bulgarian
+ */
+function getDayName(dayIndex: number): string {
+  const days = ['Неделя', 'Понеделник', 'Вторник', 'Сряда', 'Четвъртък', 'Петък', 'Събота']
+  return days[dayIndex] || ''
+}
+
+/**
+ * Scheduled Cloud Function - Process Reminders
+ * Runs every 30 minutes to check for:
+ * - Upcoming lessons (1 hour before)
+ * - Upcoming payments (3 days before)
+ * - Homework deadlines (2 days before)
+ */
+export const processReminders = functions.pubsub
+  .schedule('every 30 minutes')
+  .timeZone('Europe/Sofia')
+  .onRun(async () => {
+    const now = new Date()
+    const stats = { lessons: 0, payments: 0, homework: 0, errors: 0 }
+
+    functions.logger.info('Processing reminders...', { timestamp: now.toISOString() })
+
+    try {
+      // ========================================
+      // 1. LESSON REMINDERS (1 hour before)
+      // ========================================
+      const currentDay = now.getDay() // 0 = Sunday, 1 = Monday, etc.
+      const currentHour = now.getHours()
+      const currentMinute = now.getMinutes()
+
+      // Check for lessons starting in the next 30-60 minutes
+      const targetHour = currentMinute >= 30 ? currentHour + 1 : currentHour
+
+      // Query groups with schedule on current day
+      const groupsSnapshot = await admin.firestore()
+        .collection('groups')
+        .where('status', '==', 'active')
+        .get()
+
+      for (const groupDoc of groupsSnapshot.docs) {
+        const group = groupDoc.data()
+        const schedule = group.schedule || []
+
+        // Find lessons for today that match target time
+        for (const slot of schedule) {
+          // Check if this slot is for today
+          const slotDay = slot.day || slot.dayOfWeek
+          if (slotDay !== currentDay && slotDay !== getDayName(currentDay)) continue
+
+          // Check if time matches (lesson starts in ~1 hour)
+          const slotTime = slot.time || slot.startTime
+          if (!slotTime) continue
+
+          // Simple time comparison - check if lesson is within next hour
+          const [slotHour] = slotTime.split(':').map(Number)
+          if (slotHour !== targetHour) continue
+
+          // Get teacher to notify
+          const teacherId = group.teacherId
+          if (!teacherId) continue
+
+          // Check if already sent
+          const reminderKey = `${groupDoc.id}-${currentDay}-${slotTime}`
+          if (await wasReminderSentRecently(teacherId, 'lesson', reminderKey)) {
+            continue
+          }
+
+          // Create notification for teacher
+          try {
+            await createNotification({
+              userId: teacherId,
+              type: 'lesson',
+              title: `Урок след 1 час`,
+              body: `${group.name} в ${slotTime}`,
+              priority: 'medium',
+              referenceType: 'group',
+              referenceId: groupDoc.id,
+            })
+            stats.lessons++
+            functions.logger.info(`Lesson reminder sent: ${group.name} at ${slotTime}`)
+          } catch (err) {
+            functions.logger.error(`Error sending lesson reminder:`, err)
+            stats.errors++
+          }
+        }
+      }
+
+      // ========================================
+      // 2. PAYMENT REMINDERS (3 days before due)
+      // ========================================
+      const threeDaysFromNow = new Date()
+      threeDaysFromNow.setDate(threeDaysFromNow.getDate() + 3)
+      threeDaysFromNow.setHours(23, 59, 59, 999)
+
+      const twoDaysFromNow = new Date()
+      twoDaysFromNow.setDate(twoDaysFromNow.getDate() + 2)
+      twoDaysFromNow.setHours(0, 0, 0, 0)
+
+      // Query students with upcoming due dates
+      const studentsSnapshot = await admin.firestore()
+        .collection('students')
+        .where('isDeleted', '==', false)
+        .where('dueDate', '>=', admin.firestore.Timestamp.fromDate(twoDaysFromNow))
+        .where('dueDate', '<=', admin.firestore.Timestamp.fromDate(threeDaysFromNow))
+        .get()
+
+      for (const studentDoc of studentsSnapshot.docs) {
+        const student = studentDoc.data()
+        const dueDate = student.dueDate?.toDate?.() || new Date(student.dueDate)
+
+        // Calculate days until due
+        const daysUntilDue = Math.ceil((dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
+
+        // Get all admins and teachers to notify
+        const usersSnapshot = await admin.firestore()
+          .collection('users')
+          .where('role', 'in', ['admin', 'teacher'])
+          .where('isActive', '==', true)
+          .get()
+
+        for (const userDoc of usersSnapshot.docs) {
+          const userId = userDoc.id
+
+          // Check if already sent
+          if (await wasReminderSentRecently(userId, 'payment_reminder', studentDoc.id)) {
+            continue
+          }
+
+          try {
+            await createNotification({
+              userId,
+              type: 'payment_reminder',
+              title: `Плащане след ${daysUntilDue} дни`,
+              body: `${student.name} - ${student.fee || 0} лв.`,
+              priority: daysUntilDue <= 1 ? 'high' : 'medium',
+              referenceType: 'student',
+              referenceId: studentDoc.id,
+            })
+            stats.payments++
+          } catch (err) {
+            functions.logger.error(`Error sending payment reminder:`, err)
+            stats.errors++
+          }
+        }
+      }
+
+      // ========================================
+      // 3. HOMEWORK REMINDERS (2 days before due)
+      // ========================================
+      const homeworkSnapshot = await admin.firestore()
+        .collection('homework')
+        .where('status', '==', 'active')
+        .where('dueDate', '>=', admin.firestore.Timestamp.fromDate(twoDaysFromNow))
+        .where('dueDate', '<=', admin.firestore.Timestamp.fromDate(threeDaysFromNow))
+        .get()
+
+      for (const hwDoc of homeworkSnapshot.docs) {
+        const homework = hwDoc.data()
+        const dueDate = homework.dueDate?.toDate?.() || new Date(homework.dueDate)
+        const daysUntilDue = Math.ceil((dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
+
+        // Notify the assigned teacher or all admins
+        const teacherId = homework.teacherId || homework.createdBy
+
+        if (teacherId) {
+          if (await wasReminderSentRecently(teacherId, 'homework', hwDoc.id)) {
+            continue
+          }
+
+          try {
+            await createNotification({
+              userId: teacherId,
+              type: 'homework',
+              title: `Домашно до ${daysUntilDue} дни`,
+              body: `${homework.title} - ${homework.studentName || 'Ученик'}`,
+              priority: 'medium',
+              referenceType: 'homework',
+              referenceId: hwDoc.id,
+            })
+            stats.homework++
+          } catch (err) {
+            functions.logger.error(`Error sending homework reminder:`, err)
+            stats.errors++
+          }
+        }
+      }
+
+      functions.logger.info('Reminders processed', stats)
+      return stats
+
+    } catch (error) {
+      functions.logger.error('Error processing reminders:', error)
+      throw error
+    }
+  })
+
+// ============================================================================
+// CALLABLE FUNCTION - Trigger Reminders Manually (Admin Only)
+// ============================================================================
+
+/**
+ * Callable function to manually trigger reminder processing
+ * For testing purposes - admin only
+ */
+export const triggerRemindersManually = functions.https.onCall(async (data, context) => {
+  // Check authentication
+  if (!context.auth) {
+    throw new functions.https.HttpsError(
+      'unauthenticated',
+      'User must be authenticated'
+    )
+  }
+
+  // Check if caller is admin - first check claims, then fallback to Firestore
+  const callerToken = context.auth.token
+  let isAdmin = callerToken?.role === 'admin'
+
+  // Fallback: check Firestore if claims are not set
+  if (!isAdmin) {
+    const userDoc = await admin.firestore().collection('users').doc(context.auth.uid).get()
+    const userData = userDoc.data()
+    isAdmin = userData?.role === 'admin'
+    functions.logger.info(`Admin check fallback for ${context.auth.uid}: Firestore role = ${userData?.role}`)
+  }
+
+  if (!isAdmin) {
+    throw new functions.https.HttpsError(
+      'permission-denied',
+      'Only admins can trigger reminders manually'
+    )
+  }
+
+  const now = new Date()
+  const stats = { lessons: 0, payments: 0, homework: 0, errors: 0 }
+
+  functions.logger.info('Manual reminder trigger by:', context.auth.uid)
+
+  try {
+    // Same logic as processReminders but simplified for testing
+    const currentDay = now.getDay()
+    const currentHour = now.getHours()
+    const currentMinute = now.getMinutes()
+    const targetHour = currentMinute >= 30 ? currentHour + 1 : currentHour
+
+    // 1. LESSON REMINDERS
+    const groupsSnapshot = await admin.firestore()
+      .collection('groups')
+      .where('status', '==', 'active')
+      .get()
+
+    for (const groupDoc of groupsSnapshot.docs) {
+      const group = groupDoc.data()
+      const schedule = group.schedule || []
+
+      for (const slot of schedule) {
+        const slotDay = slot.day || slot.dayOfWeek
+        if (slotDay !== currentDay && slotDay !== getDayName(currentDay)) continue
+
+        const slotTime = slot.time || slot.startTime
+        if (!slotTime) continue
+
+        const [slotHour] = slotTime.split(':').map(Number)
+        if (slotHour !== targetHour) continue
+
+        const teacherId = group.teacherId
+        if (!teacherId) continue
+
+        const reminderKey = `${groupDoc.id}-${currentDay}-${slotTime}`
+        if (await wasReminderSentRecently(teacherId, 'lesson', reminderKey)) {
+          continue
+        }
+
+        try {
+          await createNotification({
+            userId: teacherId,
+            type: 'lesson',
+            title: `Урок след 1 час`,
+            body: `${group.name} в ${slotTime}`,
+            priority: 'medium',
+            referenceType: 'group',
+            referenceId: groupDoc.id,
+          })
+          stats.lessons++
+        } catch (err) {
+          stats.errors++
+        }
+      }
+    }
+
+    // 2. PAYMENT REMINDERS
+    const threeDaysFromNow = new Date()
+    threeDaysFromNow.setDate(threeDaysFromNow.getDate() + 3)
+    threeDaysFromNow.setHours(23, 59, 59, 999)
+
+    const twoDaysFromNow = new Date()
+    twoDaysFromNow.setDate(twoDaysFromNow.getDate() + 2)
+    twoDaysFromNow.setHours(0, 0, 0, 0)
+
+    functions.logger.info('Payment reminder date range:', {
+      twoDaysFromNow: twoDaysFromNow.toISOString(),
+      threeDaysFromNow: threeDaysFromNow.toISOString(),
+    })
+
+    // First, let's see ALL students with dueDate to debug
+    const allStudentsSnapshot = await admin.firestore()
+      .collection('students')
+      .limit(10)
+      .get()
+
+    functions.logger.info('Sample students for debugging:', allStudentsSnapshot.docs.map(doc => ({
+      id: doc.id,
+      name: doc.data().name,
+      dueDate: doc.data().dueDate,
+      dueDateType: typeof doc.data().dueDate,
+      isDeleted: doc.data().isDeleted,
+    })))
+
+    // Query students - try without isDeleted filter first for debugging
+    const studentsSnapshot = await admin.firestore()
+      .collection('students')
+      .where('dueDate', '>=', admin.firestore.Timestamp.fromDate(twoDaysFromNow))
+      .where('dueDate', '<=', admin.firestore.Timestamp.fromDate(threeDaysFromNow))
+      .get()
+
+    functions.logger.info(`Found ${studentsSnapshot.size} students with dueDate in range`)
+
+    for (const studentDoc of studentsSnapshot.docs) {
+      const student = studentDoc.data()
+
+      // Skip deleted students (client-side filter since isDeleted might be undefined)
+      if (student.isDeleted === true) continue
+
+      const dueDate = student.dueDate?.toDate?.() || new Date(student.dueDate)
+      const daysUntilDue = Math.ceil((dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
+
+      const usersSnapshot = await admin.firestore()
+        .collection('users')
+        .where('role', 'in', ['admin', 'teacher'])
+        .where('isActive', '==', true)
+        .get()
+
+      for (const userDoc of usersSnapshot.docs) {
+        const userId = userDoc.id
+
+        if (await wasReminderSentRecently(userId, 'payment_reminder', studentDoc.id)) {
+          continue
+        }
+
+        try {
+          await createNotification({
+            userId,
+            type: 'payment_reminder',
+            title: `Плащане след ${daysUntilDue} дни`,
+            body: `${student.name} - ${student.fee || 0} лв.`,
+            priority: daysUntilDue <= 1 ? 'high' : 'medium',
+            referenceType: 'student',
+            referenceId: studentDoc.id,
+          })
+          stats.payments++
+        } catch (err) {
+          stats.errors++
+        }
+      }
+    }
+
+    // 3. HOMEWORK REMINDERS
+    const homeworkSnapshot = await admin.firestore()
+      .collection('homework')
+      .where('status', '==', 'active')
+      .where('dueDate', '>=', admin.firestore.Timestamp.fromDate(twoDaysFromNow))
+      .where('dueDate', '<=', admin.firestore.Timestamp.fromDate(threeDaysFromNow))
+      .get()
+
+    for (const hwDoc of homeworkSnapshot.docs) {
+      const homework = hwDoc.data()
+      const dueDate = homework.dueDate?.toDate?.() || new Date(homework.dueDate)
+      const daysUntilDue = Math.ceil((dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
+
+      const teacherId = homework.teacherId || homework.createdBy
+
+      if (teacherId) {
+        if (await wasReminderSentRecently(teacherId, 'homework', hwDoc.id)) {
+          continue
+        }
+
+        try {
+          await createNotification({
+            userId: teacherId,
+            type: 'homework',
+            title: `Домашно до ${daysUntilDue} дни`,
+            body: `${homework.title} - ${homework.studentName || 'Ученик'}`,
+            priority: 'medium',
+            referenceType: 'homework',
+            referenceId: hwDoc.id,
+          })
+          stats.homework++
+        } catch (err) {
+          stats.errors++
+        }
+      }
+    }
+
+    functions.logger.info('Manual reminders processed', stats)
+
+    return {
+      success: true,
+      message: `Напомняния обработени: ${stats.lessons} урока, ${stats.payments} плащания, ${stats.homework} домашни`,
+      stats,
+    }
+
+  } catch (error) {
+    functions.logger.error('Error in manual reminder trigger:', error)
+    throw new functions.https.HttpsError(
+      'internal',
+      `Failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+    )
+  }
+})
+
+// ============================================================================
+// INVENTORY LOW STOCK TRIGGER
+// ============================================================================
+
+/**
+ * Cloud Function triggered when inventory item is updated
+ * Sends notification to admins when stock falls below minimum
+ */
+export const onInventoryUpdate = functions.firestore
+  .document('inventory/{itemId}')
+  .onUpdate(async (change, context) => {
+    const itemId = context.params.itemId
+    const before = change.before.data()
+    const after = change.after.data()
+
+    // Only trigger if currentStock changed
+    if (before.currentStock === after.currentStock) {
+      return null
+    }
+
+    // Check if stock is now below minimum
+    const currentStock = after.currentStock || 0
+    const minimumStock = after.minimumStock || 0
+
+    // Only notify if:
+    // 1. Current stock is at or below minimum
+    // 2. Stock was above minimum before (to avoid repeated notifications)
+    const wasAboveMinimum = (before.currentStock || 0) > minimumStock
+    const isAtOrBelowMinimum = currentStock <= minimumStock
+
+    if (!isAtOrBelowMinimum || !wasAboveMinimum) {
+      return null
+    }
+
+    functions.logger.info(`Low stock alert: ${after.name} (${currentStock}/${minimumStock})`)
+
+    try {
+      // Check if inventory alerts are enabled in system config
+      const configDoc = await admin.firestore()
+        .collection('system_config')
+        .doc('notifications')
+        .get()
+
+      if (configDoc.exists) {
+        const config = configDoc.data()
+        if (config?.inventoryAlertEnabled === false) {
+          functions.logger.info('Inventory alerts disabled in system config')
+          return null
+        }
+      }
+
+      // Get all active admins
+      const adminsSnapshot = await admin.firestore()
+        .collection('users')
+        .where('role', '==', 'admin')
+        .where('isActive', '==', true)
+        .get()
+
+      const notifications: Promise<string>[] = []
+
+      for (const adminDoc of adminsSnapshot.docs) {
+        const adminId = adminDoc.id
+
+        // Check if already notified recently
+        if (await wasReminderSentRecently(adminId, 'inventory_low', itemId)) {
+          continue
+        }
+
+        notifications.push(
+          createNotification({
+            userId: adminId,
+            type: 'inventory_low',
+            title: 'Ниска наличност',
+            body: `${after.name}: ${currentStock} бр. (минимум: ${minimumStock})`,
+            priority: currentStock === 0 ? 'critical' : 'high',
+            referenceType: 'inventory',
+            referenceId: itemId,
+          })
+        )
+      }
+
+      const results = await Promise.all(notifications)
+      functions.logger.info(`Low stock notifications sent: ${results.length}`)
+
+      return { sent: results.length }
+    } catch (error) {
+      functions.logger.error(`Error sending low stock alert for ${itemId}:`, error)
+      return null
+    }
+  })
+
+/**
+ * Cloud Function triggered when inventory item is created with low stock
+ */
+export const onInventoryCreate = functions.firestore
+  .document('inventory/{itemId}')
+  .onCreate(async (snap, context) => {
+    const itemId = context.params.itemId
+    const item = snap.data()
+
+    const currentStock = item.currentStock || 0
+    const minimumStock = item.minimumStock || 0
+
+    // Only notify if created with stock at or below minimum
+    if (currentStock > minimumStock) {
+      return null
+    }
+
+    functions.logger.info(`New item with low stock: ${item.name} (${currentStock}/${minimumStock})`)
+
+    try {
+      // Check system config
+      const configDoc = await admin.firestore()
+        .collection('system_config')
+        .doc('notifications')
+        .get()
+
+      if (configDoc.exists) {
+        const config = configDoc.data()
+        if (config?.inventoryAlertEnabled === false) {
+          return null
+        }
+      }
+
+      // Get all active admins
+      const adminsSnapshot = await admin.firestore()
+        .collection('users')
+        .where('role', '==', 'admin')
+        .where('isActive', '==', true)
+        .get()
+
+      const notifications: Promise<string>[] = []
+
+      for (const adminDoc of adminsSnapshot.docs) {
+        notifications.push(
+          createNotification({
+            userId: adminDoc.id,
+            type: 'inventory_low',
+            title: 'Нов артикул с ниска наличност',
+            body: `${item.name}: ${currentStock} бр. (минимум: ${minimumStock})`,
+            priority: currentStock === 0 ? 'critical' : 'high',
+            referenceType: 'inventory',
+            referenceId: itemId,
+          })
+        )
+      }
+
+      await Promise.all(notifications)
+      functions.logger.info(`Low stock notifications for new item: ${notifications.length}`)
+
+      return { sent: notifications.length }
+    } catch (error) {
+      functions.logger.error(`Error sending low stock alert for new item ${itemId}:`, error)
+      return null
+    }
+  })
+
+// ============================================================================
+// EVENT RESCHEDULE TRIGGER
+// ============================================================================
+
+/**
+ * Cloud Function triggered when an event is updated
+ * Handles rescheduling: cancels old reminders, creates new ones, notifies users
+ */
+export const onEventUpdate = functions.firestore
+  .document('events/{eventId}')
+  .onUpdate(async (change, context) => {
+    const eventId = context.params.eventId
+    const before = change.before.data()
+    const after = change.after.data()
+
+    // Check if startTime changed
+    const beforeStartTime = before.startTime?.toDate?.()?.getTime() || before.startTime
+    const afterStartTime = after.startTime?.toDate?.()?.getTime() || after.startTime
+
+    if (beforeStartTime === afterStartTime) {
+      // No time change, nothing to do
+      return null
+    }
+
+    functions.logger.info(`Event ${eventId} rescheduled from ${beforeStartTime} to ${afterStartTime}`)
+
+    try {
+      const db = admin.firestore()
+      const batch = db.batch()
+
+      // 1. Cancel all pending scheduled reminders for this event
+      const pendingReminders = await db.collection('scheduledReminders')
+        .where('referenceType', '==', 'event')
+        .where('referenceId', '==', eventId)
+        .where('status', '==', 'pending')
+        .get()
+
+      let cancelledCount = 0
+      for (const reminderDoc of pendingReminders.docs) {
+        batch.update(reminderDoc.ref, {
+          status: 'cancelled',
+          cancelledAt: admin.firestore.FieldValue.serverTimestamp(),
+          cancelReason: 'event_rescheduled',
+          originalTargetTime: reminderDoc.data().targetTime,
+        })
+        cancelledCount++
+      }
+
+      functions.logger.info(`Cancelled ${cancelledCount} pending reminders for event ${eventId}`)
+
+      // Commit cancellations
+      if (cancelledCount > 0) {
+        await batch.commit()
+      }
+
+      // 2. Get users who should receive notifications about this event
+      // For events, typically all users assigned to the event or group
+      const eventGroupId = after.groupId
+      const assignedUsers: string[] = after.assignedTo || []
+
+      // If event has a group, get teachers assigned to that group
+      let usersToNotify: string[] = [...assignedUsers]
+
+      if (eventGroupId) {
+        const groupDoc = await db.collection('groups').doc(eventGroupId).get()
+        if (groupDoc.exists) {
+          const groupData = groupDoc.data()
+          const groupTeachers = groupData?.teachers || []
+          usersToNotify = [...new Set([...usersToNotify, ...groupTeachers])]
+        }
+      }
+
+      // Also notify admins
+      const adminsSnapshot = await db.collection('users')
+        .where('role', '==', 'admin')
+        .where('isActive', '==', true)
+        .get()
+
+      const adminIds = adminsSnapshot.docs.map(d => d.id)
+      usersToNotify = [...new Set([...usersToNotify, ...adminIds])]
+
+      functions.logger.info(`Users to notify about reschedule: ${usersToNotify.length}`)
+
+      // 3. Send "Event rescheduled" notification to all relevant users
+      const eventTitle = after.title || after.name || 'Събитие'
+      const newDate = after.startTime?.toDate?.() || new Date(afterStartTime)
+      const formattedDate = newDate.toLocaleDateString('bg-BG', {
+        day: 'numeric',
+        month: 'long',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+
+      const notifications: Promise<string>[] = []
+
+      for (const userId of usersToNotify) {
+        // Check if already notified recently about this reschedule
+        if (await wasReminderSentRecently(userId, 'event_rescheduled', eventId, 1)) {
+          continue
+        }
+
+        notifications.push(
+          createNotification({
+            userId,
+            type: 'event_rescheduled',
+            title: 'Събитие преместено',
+            body: `"${eventTitle}" е преместено на ${formattedDate}`,
+            priority: 'high',
+            referenceType: 'event',
+            referenceId: eventId,
+          })
+        )
+      }
+
+      const notificationResults = await Promise.all(notifications)
+      functions.logger.info(`Reschedule notifications sent: ${notificationResults.length}`)
+
+      // 4. Create new scheduled reminders for the new time
+      // Get system config for default reminder intervals
+      const configDoc = await db.collection('system_config').doc('notifications').get()
+      const defaultReminders = configDoc.exists
+        ? configDoc.data()?.defaults?.eventReminders || [1440, 60]
+        : [1440, 60] // 1 day and 1 hour before
+
+      let newRemindersCount = 0
+      const newTargetTime = admin.firestore.Timestamp.fromDate(newDate)
+
+      for (const userId of usersToNotify) {
+        // Get user's preferences
+        const userSettingsDoc = await db.collection('userNotificationSettings').doc(userId).get()
+        const userPrefs = userSettingsDoc.exists ? userSettingsDoc.data() : null
+        const reminderMinutes = userPrefs?.preferences?.events?.reminderMinutes || defaultReminders
+
+        // Only create reminders if events are enabled for this user
+        if (userPrefs?.preferences?.events?.enabled === false) {
+          continue
+        }
+
+        for (const minutesBefore of reminderMinutes) {
+          const reminderTime = new Date(newDate.getTime() - minutesBefore * 60 * 1000)
+
+          // Only create if reminder time is in the future
+          if (reminderTime > new Date()) {
+            await db.collection('scheduledReminders').add({
+              type: 'event',
+              userId,
+              userRole: 'teacher', // Will be updated based on actual user role if needed
+              referenceType: 'event',
+              referenceId: eventId,
+              referenceTitle: eventTitle,
+              targetTime: newTargetTime,
+              reminderTime: admin.firestore.Timestamp.fromDate(reminderTime),
+              intervalMinutes: minutesBefore,
+              status: 'pending',
+              createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            })
+            newRemindersCount++
+          }
+        }
+      }
+
+      functions.logger.info(`Created ${newRemindersCount} new reminders for rescheduled event ${eventId}`)
+
+      return {
+        cancelled: cancelledCount,
+        notified: notificationResults.length,
+        newReminders: newRemindersCount,
+      }
+    } catch (error) {
+      functions.logger.error(`Error handling event reschedule for ${eventId}:`, error)
+      return null
+    }
+  })
+
+// ============================================================================
+// EMAIL DIGEST FUNCTIONS
+// ============================================================================
+
+/**
+ * Interface for digest configuration
+ */
+interface DigestConfig {
+  enabled: boolean
+  hour: number
+  dayOfWeek?: number
+  types: string[]
+}
+
+/**
+ * Get upcoming items for digest email
+ */
+async function getUpcomingItems(types: string[], daysAhead: number = 7): Promise<{
+  lessons: any[]
+  payments: any[]
+  homework: any[]
+  events: any[]
+}> {
+  const db = admin.firestore()
+  const now = new Date()
+  const endDate = new Date(now.getTime() + daysAhead * 24 * 60 * 60 * 1000)
+
+  const result = {
+    lessons: [] as any[],
+    payments: [] as any[],
+    homework: [] as any[],
+    events: [] as any[],
+  }
+
+  try {
+    // Get lessons (from groups schedule) - today and tomorrow
+    if (types.includes('lesson')) {
+      const groupsSnapshot = await db.collection('groups')
+        .where('isActive', '==', true)
+        .get()
+
+      const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+
+      for (const groupDoc of groupsSnapshot.docs) {
+        const group = groupDoc.data()
+        const schedule = group.schedule || []
+
+        // Check if group has lessons today or in next few days
+        for (let i = 0; i < 3; i++) {
+          const checkDate = new Date(now.getTime() + i * 24 * 60 * 60 * 1000)
+          const dayName = dayNames[checkDate.getDay()]
+          const daySchedule = schedule.find((s: any) => s.day?.toLowerCase() === dayName)
+
+          if (daySchedule) {
+            result.lessons.push({
+              groupName: group.name,
+              day: dayName,
+              date: checkDate.toLocaleDateString('bg-BG', { weekday: 'long', day: 'numeric', month: 'long' }),
+              time: daySchedule.startTime || 'Не е зададено',
+              room: daySchedule.room || '',
+            })
+          }
+        }
+      }
+    }
+
+    // Get upcoming payment deadlines
+    if (types.includes('payment_reminder')) {
+      const studentsSnapshot = await db.collection('students')
+        .where('isDeleted', '!=', true)
+        .get()
+
+      for (const studentDoc of studentsSnapshot.docs) {
+        const student = studentDoc.data()
+        if (student.dueDate) {
+          const dueDate = student.dueDate.toDate ? student.dueDate.toDate() : new Date(student.dueDate)
+          if (dueDate >= now && dueDate <= endDate) {
+            result.payments.push({
+              studentName: student.name,
+              dueDate: dueDate.toLocaleDateString('bg-BG', { day: 'numeric', month: 'long' }),
+              amount: student.monthlyFee || 0,
+            })
+          }
+        }
+      }
+    }
+
+    // Get homework deadlines
+    if (types.includes('homework')) {
+      const homeworkSnapshot = await db.collection('homework')
+        .where('deadline', '>=', admin.firestore.Timestamp.fromDate(now))
+        .where('deadline', '<=', admin.firestore.Timestamp.fromDate(endDate))
+        .get()
+
+      for (const homeworkDoc of homeworkSnapshot.docs) {
+        const homework = homeworkDoc.data()
+        const deadline = homework.deadline.toDate()
+        result.homework.push({
+          title: homework.title,
+          groupName: homework.groupName || 'Група',
+          deadline: deadline.toLocaleDateString('bg-BG', { day: 'numeric', month: 'long' }),
+        })
+      }
+    }
+
+    // Get upcoming events
+    if (types.includes('event')) {
+      const eventsSnapshot = await db.collection('events')
+        .where('startTime', '>=', admin.firestore.Timestamp.fromDate(now))
+        .where('startTime', '<=', admin.firestore.Timestamp.fromDate(endDate))
+        .get()
+
+      for (const eventDoc of eventsSnapshot.docs) {
+        const event = eventDoc.data()
+        const startTime = event.startTime.toDate()
+        result.events.push({
+          title: event.title || event.name,
+          date: startTime.toLocaleDateString('bg-BG', { weekday: 'long', day: 'numeric', month: 'long' }),
+          time: startTime.toLocaleTimeString('bg-BG', { hour: '2-digit', minute: '2-digit' }),
+        })
+      }
+    }
+  } catch (error) {
+    functions.logger.error('Error getting upcoming items for digest:', error)
+  }
+
+  return result
+}
+
+/**
+ * Generate HTML for digest email
+ */
+function generateDigestHtml(items: {
+  lessons: any[]
+  payments: any[]
+  homework: any[]
+  events: any[]
+}, isWeekly: boolean): string {
+  const title = isWeekly ? 'Седмичен преглед' : 'Дневен преглед'
+
+  let sectionsHtml = ''
+
+  // Lessons section
+  if (items.lessons.length > 0) {
+    sectionsHtml += `
+      <div style="margin-bottom: 24px;">
+        <h3 style="color: #374151; font-size: 16px; margin: 0 0 12px 0; padding-bottom: 8px; border-bottom: 2px solid #3b82f6;">
+          📚 Предстоящи уроци (${items.lessons.length})
+        </h3>
+        <ul style="margin: 0; padding-left: 20px;">
+          ${items.lessons.map(l => `
+            <li style="color: #4b5563; margin-bottom: 8px;">
+              <strong>${l.groupName}</strong> - ${l.date}, ${l.time}
+              ${l.room ? `(Зала: ${l.room})` : ''}
+            </li>
+          `).join('')}
+        </ul>
+      </div>
+    `
+  }
+
+  // Payments section
+  if (items.payments.length > 0) {
+    sectionsHtml += `
+      <div style="margin-bottom: 24px;">
+        <h3 style="color: #374151; font-size: 16px; margin: 0 0 12px 0; padding-bottom: 8px; border-bottom: 2px solid #f59e0b;">
+          💳 Предстоящи плащания (${items.payments.length})
+        </h3>
+        <ul style="margin: 0; padding-left: 20px;">
+          ${items.payments.map(p => `
+            <li style="color: #4b5563; margin-bottom: 8px;">
+              <strong>${p.studentName}</strong> - до ${p.dueDate}
+              ${p.amount ? `(${p.amount} лв.)` : ''}
+            </li>
+          `).join('')}
+        </ul>
+      </div>
+    `
+  }
+
+  // Homework section
+  if (items.homework.length > 0) {
+    sectionsHtml += `
+      <div style="margin-bottom: 24px;">
+        <h3 style="color: #374151; font-size: 16px; margin: 0 0 12px 0; padding-bottom: 8px; border-bottom: 2px solid #ef4444;">
+          📝 Крайни срокове за домашни (${items.homework.length})
+        </h3>
+        <ul style="margin: 0; padding-left: 20px;">
+          ${items.homework.map(h => `
+            <li style="color: #4b5563; margin-bottom: 8px;">
+              <strong>${h.title}</strong> (${h.groupName}) - до ${h.deadline}
+            </li>
+          `).join('')}
+        </ul>
+      </div>
+    `
+  }
+
+  // Events section
+  if (items.events.length > 0) {
+    sectionsHtml += `
+      <div style="margin-bottom: 24px;">
+        <h3 style="color: #374151; font-size: 16px; margin: 0 0 12px 0; padding-bottom: 8px; border-bottom: 2px solid #10b981;">
+          🎉 Предстоящи събития (${items.events.length})
+        </h3>
+        <ul style="margin: 0; padding-left: 20px;">
+          ${items.events.map(e => `
+            <li style="color: #4b5563; margin-bottom: 8px;">
+              <strong>${e.title}</strong> - ${e.date}, ${e.time}
+            </li>
+          `).join('')}
+        </ul>
+      </div>
+    `
+  }
+
+  // Empty state
+  if (!sectionsHtml) {
+    sectionsHtml = `
+      <p style="color: #6b7280; text-align: center; padding: 20px;">
+        Няма предстоящи събития за този период.
+      </p>
+    `
+  }
+
+  return `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 24px; border-radius: 8px 8px 0 0;">
+        <h1 style="color: white; margin: 0; font-size: 24px;">📋 ${title}</h1>
+        <p style="color: rgba(255,255,255,0.9); margin: 8px 0 0 0; font-size: 14px;">
+          Светлинки CRM - ${new Date().toLocaleDateString('bg-BG', { day: 'numeric', month: 'long', year: 'numeric' })}
+        </p>
+      </div>
+      <div style="background: #f9fafb; padding: 24px; border-radius: 0 0 8px 8px; border: 1px solid #e5e7eb; border-top: none;">
+        ${sectionsHtml}
+        <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 24px 0;" />
+        <p style="color: #9ca3af; font-size: 12px; margin: 0; text-align: center;">
+          Това е автоматичен имейл от Светлинки CRM.<br />
+          За да промените настройките, влезте в системата.
+        </p>
+      </div>
+    </div>
+  `
+}
+
+/**
+ * Send digest to all users with email enabled
+ */
+async function sendDigestToUsers(isWeekly: boolean, types: string[]): Promise<number> {
+  const db = admin.firestore()
+  let sentCount = 0
+
+  try {
+    // Get all users with email channel enabled
+    const usersSnapshot = await db.collection('users')
+      .where('isActive', '==', true)
+      .get()
+
+    // Get upcoming items
+    const daysAhead = isWeekly ? 7 : 3
+    const items = await getUpcomingItems(types, daysAhead)
+
+    // Check if there's anything to report
+    const hasContent = items.lessons.length > 0 || items.payments.length > 0 ||
+                       items.homework.length > 0 || items.events.length > 0
+
+    if (!hasContent) {
+      functions.logger.info('No items for digest, skipping send')
+      return 0
+    }
+
+    // Generate email content
+    const html = generateDigestHtml(items, isWeekly)
+    const subject = isWeekly
+      ? `Светлинки CRM: Седмичен преглед - ${new Date().toLocaleDateString('bg-BG')}`
+      : `Светлинки CRM: Дневен преглед - ${new Date().toLocaleDateString('bg-BG')}`
+
+    // Send to each user with email enabled
+    for (const userDoc of usersSnapshot.docs) {
+      const user = userDoc.data()
+      const userId = userDoc.id
+
+      // Check if user has email enabled
+      const settingsDoc = await db.collection('userNotificationSettings').doc(userId).get()
+      const settings = settingsDoc.exists ? settingsDoc.data() : null
+
+      if (settings?.channels?.email === false) {
+        continue
+      }
+
+      if (!user.email) {
+        continue
+      }
+
+      // Send email
+      await sendEmailNotification({
+        to: user.email,
+        subject,
+        body: `${isWeekly ? 'Седмичен' : 'Дневен'} преглед от Светлинки CRM`,
+        html,
+      })
+
+      sentCount++
+    }
+
+    functions.logger.info(`Digest sent to ${sentCount} users`)
+  } catch (error) {
+    functions.logger.error('Error sending digest:', error)
+  }
+
+  return sentCount
+}
+
+/**
+ * Scheduled function to send daily digest
+ * Runs every hour and checks if it's time to send
+ */
+export const sendDailyDigest = functions.pubsub
+  .schedule('0 * * * *') // Every hour at minute 0
+  .timeZone('Europe/Sofia')
+  .onRun(async () => {
+    const db = admin.firestore()
+
+    try {
+      // Get digest config
+      const configDoc = await db.collection('system_config').doc('notifications').get()
+      const config = configDoc.exists ? configDoc.data() : null
+      const dailyDigest = config?.dailyDigest as DigestConfig | undefined
+
+      if (!dailyDigest?.enabled) {
+        functions.logger.info('Daily digest is disabled')
+        return null
+      }
+
+      // Check if it's the right hour
+      const now = new Date()
+      const sofiaTime = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Sofia' }))
+      const currentHour = sofiaTime.getHours()
+
+      if (currentHour !== dailyDigest.hour) {
+        functions.logger.info(`Not time for daily digest (current: ${currentHour}, configured: ${dailyDigest.hour})`)
+        return null
+      }
+
+      functions.logger.info('Sending daily digest...')
+      const sentCount = await sendDigestToUsers(false, dailyDigest.types || [])
+
+      return { sent: sentCount }
+    } catch (error) {
+      functions.logger.error('Error in sendDailyDigest:', error)
+      return null
+    }
+  })
+
+/**
+ * Scheduled function to send weekly digest
+ * Runs every hour and checks if it's the right day/time
+ */
+export const sendWeeklyDigest = functions.pubsub
+  .schedule('0 * * * *') // Every hour at minute 0
+  .timeZone('Europe/Sofia')
+  .onRun(async () => {
+    const db = admin.firestore()
+
+    try {
+      // Get digest config
+      const configDoc = await db.collection('system_config').doc('notifications').get()
+      const config = configDoc.exists ? configDoc.data() : null
+      const weeklyDigest = config?.weeklyDigest as DigestConfig | undefined
+
+      if (!weeklyDigest?.enabled) {
+        functions.logger.info('Weekly digest is disabled')
+        return null
+      }
+
+      // Check if it's the right day and hour
+      const now = new Date()
+      const sofiaTime = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Sofia' }))
+      const currentDay = sofiaTime.getDay() // 0 = Sunday
+      const currentHour = sofiaTime.getHours()
+
+      if (currentDay !== weeklyDigest.dayOfWeek || currentHour !== weeklyDigest.hour) {
+        functions.logger.info(`Not time for weekly digest (current: day ${currentDay} hour ${currentHour}, configured: day ${weeklyDigest.dayOfWeek} hour ${weeklyDigest.hour})`)
+        return null
+      }
+
+      functions.logger.info('Sending weekly digest...')
+      const sentCount = await sendDigestToUsers(true, weeklyDigest.types || [])
+
+      return { sent: sentCount }
+    } catch (error) {
+      functions.logger.error('Error in sendWeeklyDigest:', error)
+      return null
+    }
+  })

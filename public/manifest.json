@@ -1,0 +1,15 @@
+{
+  "name": "Светлинки CRM - Образователна система",
+  "short_name": "Светлинки",
+  "description": "Модерна CRM система за управление на образователен център. Плащания, домашни, присъствия, събития и повече.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2F529E",
+  "orientation": "portrait-primary",
+  "lang": "bg",
+  "dir": "ltr",
+  "icons": [],
+  "categories": ["education", "business", "productivity"]
+}

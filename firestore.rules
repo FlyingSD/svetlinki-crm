@@ -1,0 +1,211 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // --- HELPER FUNCTIONS ---
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && getUserData().role == 'admin';
+    }
+
+    function isTeacher() {
+      return isAuthenticated() && getUserData().role == 'teacher';
+    }
+
+    function isParent() {
+      return isAuthenticated() && getUserData().role == 'parent';
+    }
+
+    function isAdminOrTeacher() {
+      return isAdmin() || isTeacher();
+    }
+
+    // --- USER MANAGEMENT ---
+    match /users/{userId} {
+      allow read: if isAuthenticated(); // All authenticated users can read user data (needed for role checks, teacher names, etc.)
+      allow create: if isAdmin() || (request.auth != null && request.auth.uid == userId); // Admins create any user, users create their own profile
+      allow update: if isAdmin() || (isAuthenticated() && request.auth.uid == userId); // Admins or self
+      allow delete: if isAdmin(); // Only admins delete users
+    }
+
+    // --- STUDENTS ---
+    match /students/{studentId} {
+      allow read: if isAdmin() || isTeacher() || (isParent() && request.auth.uid in resource.data.parentIds);
+      allow create: if isAdmin(); // Only admins create students
+
+      // Soft Delete: Only admins can mark students as deleted/restored
+      allow update: if isAdmin() &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasAny(['isDeleted', 'deletedAt', 'deletedBy']);
+
+      // Regular Updates: Admins and teachers can edit other student fields
+      allow update: if (isAdmin() || isTeacher()) &&
+                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isDeleted', 'deletedAt', 'deletedBy']);
+
+      allow delete: if isAdmin(); // Only admins can hard delete (not used with soft delete)
+    }
+
+    // --- GROUPS ---
+    match /groups/{groupId} {
+      allow read: if isAuthenticated(); // Everyone reads groups
+      allow create: if isAdmin(); // Only admins create groups
+      allow update: if isAdmin() || (isTeacher() && resource.data.teacherId == request.auth.uid); // Admins or assigned teacher
+      allow delete: if isAdmin(); // Only admins delete groups
+    }
+
+    // --- DISCOUNTS ---
+    match /discounts/{discountId} {
+      allow read: if isAuthenticated(); // Everyone reads discounts
+      allow write: if isAdmin(); // Only admins manage discounts
+    }
+
+    // --- PAYMENTS ---
+    match /payments/{paymentId} {
+      allow read: if isAdminOrTeacher() || (isParent() && request.auth.uid in get(/databases/$(database)/documents/students/$(resource.data.studentId)).data.parentIds);
+      allow create: if isAdminOrTeacher(); // Admins and teachers create payments
+      allow update: if isAdminOrTeacher(); // Admins and teachers edit payments
+      allow delete: if isAdmin(); // Only admins delete payments
+    }
+
+    // --- ATTENDANCE ---
+    match /attendance/{attendanceId} {
+      allow read: if isAuthenticated(); // Everyone reads attendance
+      allow write: if isAdminOrTeacher(); // Only admins and teachers manage attendance
+    }
+
+    // --- HOMEWORK ---
+    match /homework/{homeworkId} {
+      allow read: if isAuthenticated(); // Everyone reads homework
+      allow write: if isAdminOrTeacher(); // Only admins and teachers manage homework
+    }
+
+    // --- EVENTS ---
+    match /events/{eventId} {
+      allow read: if isAuthenticated(); // Everyone reads events
+      allow write: if isAdminOrTeacher(); // Only admins and teachers manage events
+    }
+
+    // --- PARENTS ---
+    match /parents/{parentId} {
+      allow read: if isAdminOrTeacher() || (isAuthenticated() && request.auth.uid == parentId); // Admins, teachers, or self
+      allow create: if true; // Allow public registration (validated by function)
+      allow update: if isAdmin() || (isAuthenticated() && request.auth.uid == parentId); // Admin or self
+      allow delete: if isAdmin(); // Only admins delete parents
+    }
+
+    // --- INVENTORY & STOCK ---
+    match /inventory/{itemId} {
+      allow read: if isAuthenticated(); // Everyone reads inventory
+      allow write: if isAdminOrTeacher(); // Only admins and teachers manage inventory
+    }
+
+    match /stock_transactions/{transactionId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdminOrTeacher();
+    }
+
+    // --- EXPENSES ---
+    match /expenses/{expenseId} {
+      allow read: if isAdminOrTeacher(); // Only admins and teachers see expenses
+      allow write: if isAdmin(); // Only admins manage expenses
+    }
+
+    // --- REPORTS & ANALYTICS ---
+    match /reports/{reportId} {
+      allow read: if isAdminOrTeacher(); // Only admins and teachers see reports
+      allow write: if isAdmin(); // Only admins generate reports
+    }
+
+    match /activity_logs/{logId} {
+      allow read: if isAdmin(); // Only admins see audit logs
+      allow write: if isAuthenticated(); // All authenticated users can create logs
+    }
+
+    // --- SYSTEM CONFIGURATION (Admin Only) ---
+    match /settings/{docId} {
+      allow read: if isAuthenticated(); // Everyone reads settings (needed for school name, logo, etc.)
+      allow write: if isAdmin(); // Only admins modify settings
+    }
+
+    match /system_settings/{docId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /system_config/{docId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /labels/{docId} {
+      allow read: if isAuthenticated(); // Everyone reads labels (UI text)
+      allow write: if isAdmin(); // Only admins modify labels
+    }
+
+    // --- FINANCIAL ---
+    match /invoices/{invoiceId} {
+      allow read: if isAdminOrTeacher() || (isParent() && request.auth.uid in get(/databases/$(database)/documents/students/$(resource.data.studentId)).data.parentIds);
+      allow write: if isAdmin(); // Only admins manage invoices
+    }
+
+    match /payment_plans/{planId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /paymentItems/{itemId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdminOrTeacher();
+    }
+
+    // --- GRADES ---
+    match /grades/{gradeId} {
+      allow read: if isAuthenticated(); // Everyone reads grades
+      allow write: if isAdminOrTeacher(); // Only admins and teachers manage grades
+    }
+
+    // --- GOOGLE CALENDAR TOKENS (Sensitive) ---
+    match /googleCalendarTokens/{userId} {
+      // Only the token owner can read their tokens
+      allow read: if isAuthenticated() && request.auth.uid == userId;
+      // Only Cloud Functions write tokens (no client write)
+      allow write: if false;
+    }
+
+    // --- NOTIFICATIONS (FCM) ---
+    match /notifications/{notificationId} {
+      // Users can only read their own notifications
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      // Users can update their own notifications (mark as read)
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      // Only Cloud Functions create notifications (or admin for testing)
+      allow create: if isAdmin();
+      // Only admins delete notifications
+      allow delete: if isAdmin();
+    }
+
+    // --- USER NOTIFICATION SETTINGS ---
+    match /userNotificationSettings/{userId} {
+      // Users can read/write only their own settings
+      allow read, write: if isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // --- SCHEDULED REMINDERS (Cloud Functions only) ---
+    match /scheduledReminders/{reminderId} {
+      // Only admins can read (for debugging)
+      allow read: if isAdmin();
+      // Only Cloud Functions write
+      allow write: if false;
+    }
+
+    // --- FALLBACK: Admin can access everything ---
+    match /{document=**} {
+      allow read, write: if isAdmin();
+    }
+  }
+}

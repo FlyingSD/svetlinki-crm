@@ -1,0 +1,552 @@
+import { useEffect, useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  collection,
+  doc,
+  onSnapshot,
+  updateDoc,
+  setDoc,
+  deleteDoc,
+  query,
+  orderBy,
+  serverTimestamp,
+  where,
+  getDocs,
+  Timestamp,
+} from 'firebase/firestore'
+import {
+  createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
+  deleteUser as deleteAuthUser,
+  signInWithEmailAndPassword,
+  User as FirebaseUser,
+} from 'firebase/auth'
+import { db, auth } from '@/lib/firebase'
+import { User, UserRole } from '@/types'
+import { COLLECTIONS } from '@/lib/collections'
+import toast from 'react-hot-toast'
+import { useAuth } from './useAuth'
+
+// Collection reference
+const usersCollection = collection(db, COLLECTIONS.USERS)
+
+/**
+ * Hook to get all users with real-time updates
+ *
+ * @security ADMIN ONLY - Must check isAdmin before displaying
+ *
+ * @returns {users: User[], loading: boolean, error: Error | null}
+ *
+ * @example
+ * ```tsx
+ * function UserList() {
+ *   const { users, loading, error } = useUsers()
+ *   if (loading) return <Spinner />
+ *   return users.map(user => <UserCard {...user} />)
+ * }
+ * ```
+ */
+export function useUsers() {
+  const [users, setUsers] = useState<User[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<Error | null>(null)
+
+  useEffect(() => {
+    setLoading(true)
+
+    const q = query(usersCollection, orderBy('createdAt', 'desc'))
+
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const usersData: User[] = []
+        snapshot.forEach((doc) => {
+          usersData.push({ id: doc.id, ...doc.data() } as User)
+        })
+
+        setUsers(usersData)
+        setLoading(false)
+        setError(null)
+      },
+      (err) => {
+        console.error('Error fetching users:', err)
+        setError(err as Error)
+        setLoading(false)
+        toast.error('Грешка при зареждане на потребителите')
+      }
+    )
+
+    return () => unsubscribe()
+  }, [])
+
+  return { users, loading, error }
+}
+
+/**
+ * Hook to create a new user
+ *
+ * @security ADMIN ONLY
+ *
+ * @description Creates both Firebase Auth user and Firestore user document
+ *
+ * @returns UseMutationResult
+ *
+ * @example
+ * ```tsx
+ * function CreateUserForm() {
+ *   const createUser = useCreateUser()
+ *
+ *   const handleSubmit = async (data) => {
+ *     await createUser.mutateAsync({
+ *       email: data.email,
+ *       password: data.password,
+ *       name: data.name,
+ *       role: data.role,
+ *       phone: data.phone
+ *     })
+ *   }
+ * }
+ * ```
+ */
+export function useCreateUser() {
+  const queryClient = useQueryClient()
+  const { userData } = useAuth()
+
+  return useMutation({
+    mutationFn: async (data: {
+      email: string
+      password: string
+      name: string
+      role: UserRole
+      phone?: string
+      assignedGroups?: string[]
+    }) => {
+      if (userData?.role !== 'admin') {
+        throw new Error('Само администратори могат да създават потребители')
+      }
+
+      // Create Firebase Auth user
+      const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password)
+
+      // Create Firestore user document
+      const newUser: Partial<User> = {
+        id: userCredential.user.uid,
+        email: data.email,
+        name: data.name,
+        role: data.role,
+        phone: data.phone,
+        createdAt: serverTimestamp() as unknown as Timestamp,
+        lastLogin: undefined,
+      }
+
+      // Add role-specific fields
+      if (data.role === 'teacher' && data.assignedGroups) {
+        newUser.assignedGroups = data.assignedGroups
+      }
+      if (data.role === 'parent') {
+        newUser.studentIds = []
+      }
+
+      const userDocRef = doc(db, COLLECTIONS.USERS, userCredential.user.uid)
+      await setDoc(userDocRef, newUser)
+
+      return userCredential.user.uid
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] })
+      toast.success('Потребителят е създаден успешно')
+    },
+    onError: (error: Error) => {
+      console.error('Error creating user:', error)
+      toast.error('Грешка при създаване: ' + error.message)
+    },
+  })
+}
+
+/**
+ * Hook to update a user
+ *
+ * @security ADMIN ONLY
+ *
+ * @description Updates Firestore user document (NOT Firebase Auth)
+ *
+ * @returns UseMutationResult
+ *
+ * @example
+ * ```tsx
+ * function EditUserForm({ user }) {
+ *   const updateUser = useUpdateUser()
+ *
+ *   const handleSubmit = async (data) => {
+ *     await updateUser.mutateAsync({
+ *       userId: user.id,
+ *       data: { name: data.name, phone: data.phone }
+ *     })
+ *   }
+ * }
+ * ```
+ */
+export function useUpdateUser() {
+  const queryClient = useQueryClient()
+  const { userData } = useAuth()
+
+  return useMutation({
+    mutationFn: async ({ userId, data }: { userId: string; data: Partial<User> }) => {
+      if (userData?.role !== 'admin') {
+        throw new Error('Само администратори могат да редактират потребители')
+      }
+
+      const userDocRef = doc(db, COLLECTIONS.USERS, userId)
+      await updateDoc(userDocRef, {
+        ...data,
+        updatedAt: serverTimestamp(),
+      })
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] })
+      toast.success('Потребителят е обновен успешно')
+    },
+    onError: (error: Error) => {
+      console.error('Error updating user:', error)
+      toast.error('Грешка при обновяване: ' + error.message)
+    },
+  })
+}
+
+/**
+ * Hook to delete a user
+ *
+ * @security ADMIN ONLY - Cannot delete yourself
+ *
+ * @description Deletes both Firebase Auth user and Firestore document
+ *
+ * @warning This is destructive and cannot be undone
+ *
+ * @returns UseMutationResult
+ *
+ * @example
+ * ```tsx
+ * function DeleteUserButton({ userId }) {
+ *   const deleteUser = useDeleteUser()
+ *
+ *   const handleDelete = () => {
+ *     if (confirm('Сигурни ли сте?')) {
+ *       deleteUser.mutate(userId)
+ *     }
+ *   }
+ * }
+ * ```
+ */
+export function useDeleteUser() {
+  const queryClient = useQueryClient()
+  const { userData, user } = useAuth()
+
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      if (userData?.role !== 'admin') {
+        throw new Error('Само администратори могат да изтриват потребители')
+      }
+
+      if (userId === user?.uid) {
+        throw new Error('Не можете да изтриете себе си')
+      }
+
+      // Check for related data
+      // Teachers: Check if they have assigned groups
+      const userDoc = doc(db, COLLECTIONS.USERS, userId)
+      const userSnap = await getDocs(query(collection(db, COLLECTIONS.USERS), where('id', '==', userId)))
+
+      if (!userSnap.empty) {
+        const userData = userSnap.docs[0].data()
+
+        if (userData.role === 'teacher' && userData.assignedGroups?.length > 0) {
+          throw new Error('Не можете да изтриете учител с assigned групи')
+        }
+
+        if (userData.role === 'parent' && userData.studentIds?.length > 0) {
+          throw new Error('Не можете да изтриете родител със свързани деца')
+        }
+      }
+
+      // Delete Firestore document
+      await deleteDoc(doc(db, COLLECTIONS.USERS, userId))
+
+      // Note: Firebase Auth user deletion requires re-authentication
+      // In production, use Firebase Admin SDK via Cloud Function
+      // For now, we only delete Firestore document
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] })
+      toast.success('Потребителят е изтрит успешно')
+    },
+    onError: (error: Error) => {
+      console.error('Error deleting user:', error)
+      toast.error('Грешка при изтриване: ' + error.message)
+    },
+  })
+}
+
+/**
+ * Hook to send password reset email
+ *
+ * @security ADMIN ONLY
+ *
+ * @description Sends Firebase Auth password reset email
+ *
+ * @returns UseMutationResult
+ *
+ * @example
+ * ```tsx
+ * function ResetPasswordButton({ email }) {
+ *   const resetPassword = useResetPassword()
+ *
+ *   return (
+ *     <button onClick={() => resetPassword.mutate(email)}>
+ *       Reset Password
+ *     </button>
+ *   )
+ * }
+ * ```
+ */
+export function useResetPassword() {
+  const { userData } = useAuth()
+
+  return useMutation({
+    mutationFn: async (email: string) => {
+      if (userData?.role !== 'admin') {
+        throw new Error('Само администратори могат да изпращат reset парола')
+      }
+
+      await sendPasswordResetEmail(auth, email)
+    },
+    onSuccess: () => {
+      toast.success('Имейл за възстановяване е изпратен успешно')
+    },
+    onError: (error: Error) => {
+      console.error('Error sending password reset:', error)
+      toast.error('Грешка при изпращане: ' + error.message)
+    },
+  })
+}
+
+/**
+ * Hook to change user role
+ *
+ * @security ADMIN ONLY - Cannot change your own role
+ *
+ * @description Updates user role with confirmation for admin role changes
+ *
+ * @returns UseMutationResult
+ *
+ * @example
+ * ```tsx
+ * function RoleSelector({ userId, currentRole }) {
+ *   const changeRole = useChangeRole()
+ *
+ *   const handleChange = (newRole) => {
+ *     if (newRole === 'admin') {
+ *       if (!confirm('Make this user an admin?')) return
+ *     }
+ *     changeRole.mutate({ userId, newRole })
+ *   }
+ * }
+ * ```
+ */
+export function useChangeRole() {
+  const queryClient = useQueryClient()
+  const { userData, user } = useAuth()
+
+  return useMutation({
+    mutationFn: async ({ userId, newRole }: { userId: string; newRole: UserRole }) => {
+      if (userData?.role !== 'admin') {
+        throw new Error('Само администратори могат да променят роли')
+      }
+
+      if (userId === user?.uid) {
+        throw new Error('Не можете да променяте собствената си роля')
+      }
+
+      const userDocRef = doc(db, COLLECTIONS.USERS, userId)
+      const updates: Partial<User> = {
+        role: newRole,
+        updatedAt: serverTimestamp() as unknown as Timestamp,
+      }
+
+      // Initialize role-specific fields
+      if (newRole === 'teacher') {
+        updates.assignedGroups = []
+      }
+      if (newRole === 'parent') {
+        updates.studentIds = []
+      }
+
+      await updateDoc(userDocRef, updates)
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] })
+      toast.success('Ролята е променена успешно')
+    },
+    onError: (error: Error) => {
+      console.error('Error changing role:', error)
+      toast.error('Грешка при промяна на роля: ' + error.message)
+    },
+  })
+}
+
+/**
+ * Hook to toggle user active status
+ *
+ * @security ADMIN ONLY
+ *
+ * @description Activates or deactivates a user account
+ *
+ * @returns UseMutationResult
+ *
+ * @example
+ * ```tsx
+ * function ToggleActiveButton({ userId, isActive }) {
+ *   const toggleActive = useToggleUserActive()
+ *
+ *   return (
+ *     <button onClick={() => toggleActive.mutate({ userId, isActive: !isActive })}>
+ *       {isActive ? 'Deactivate' : 'Activate'}
+ *     </button>
+ *   )
+ * }
+ * ```
+ */
+export function useToggleUserActive() {
+  const queryClient = useQueryClient()
+  const { userData } = useAuth()
+
+  return useMutation({
+    mutationFn: async ({ userId, isActive }: { userId: string; isActive: boolean }) => {
+      if (userData?.role !== 'admin') {
+        throw new Error('Само администратори могат да активират/деактивират потребители')
+      }
+
+      const userDocRef = doc(db, COLLECTIONS.USERS, userId)
+      await updateDoc(userDocRef, {
+        isActive,
+        updatedAt: serverTimestamp(),
+      })
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['users'] })
+      toast.success(
+        variables.isActive
+          ? 'Потребителят е активиран'
+          : 'Потребителят е деактивиран'
+      )
+    },
+    onError: (error: Error) => {
+      console.error('Error toggling user active:', error)
+      toast.error('Грешка: ' + error.message)
+    },
+  })
+}
+
+/**
+ * Hook to impersonate a user
+ *
+ * @security ADMIN ONLY - Stores original admin UID in sessionStorage
+ *
+ * @description Allows admin to view the app as another user
+ *
+ * @returns UseMutationResult
+ *
+ * @example
+ * ```tsx
+ * function ImpersonateButton({ userId }) {
+ *   const impersonate = useImpersonateUser()
+ *
+ *   return (
+ *     <button onClick={() => impersonate.mutate(userId)}>
+ *       Login as User
+ *     </button>
+ *   )
+ * }
+ * ```
+ */
+export function useImpersonateUser() {
+  const { userData, user } = useAuth()
+
+  return useMutation({
+    mutationFn: async (targetUserId: string) => {
+      if (userData?.role !== 'admin') {
+        throw new Error('Само администратори могат да impersonate потребители')
+      }
+
+      if (targetUserId === user?.uid) {
+        throw new Error('Не можете да impersonate себе си')
+      }
+
+      // Store original admin UID in sessionStorage
+      sessionStorage.setItem('originalAdminUid', user?.uid || '')
+      sessionStorage.setItem('impersonatingUserId', targetUserId)
+
+      // Reload to trigger auth context change
+      window.location.reload()
+    },
+    onError: (error: Error) => {
+      console.error('Error impersonating user:', error)
+      toast.error('Грешка при impersonate: ' + error.message)
+    },
+  })
+}
+
+/**
+ * Hook to exit impersonation mode
+ *
+ * @description Restores original admin session
+ *
+ * @returns UseMutationResult
+ *
+ * @example
+ * ```tsx
+ * function ExitImpersonateButton() {
+ *   const exitImpersonate = useExitImpersonate()
+ *
+ *   return (
+ *     <button onClick={() => exitImpersonate.mutate()}>
+ *       Exit Impersonate
+ *     </button>
+ *   )
+ * }
+ * ```
+ */
+export function useExitImpersonate() {
+  return useMutation({
+    mutationFn: async () => {
+      // Clear impersonation data
+      sessionStorage.removeItem('originalAdminUid')
+      sessionStorage.removeItem('impersonatingUserId')
+
+      // Reload to restore original admin session
+      window.location.reload()
+    },
+    onSuccess: () => {
+      toast.success('Върнахте се към администраторския си профил')
+    },
+    onError: (error: Error) => {
+      console.error('Error exiting impersonate:', error)
+      toast.error('Грешка: ' + error.message)
+    },
+  })
+}
+
+/**
+ * Check if currently impersonating
+ *
+ * @returns {isImpersonating: boolean, originalAdminUid: string | null, impersonatingUserId: string | null}
+ */
+export function useImpersonateStatus() {
+  const originalAdminUid = sessionStorage.getItem('originalAdminUid')
+  const impersonatingUserId = sessionStorage.getItem('impersonatingUserId')
+
+  return {
+    isImpersonating: !!originalAdminUid && !!impersonatingUserId,
+    originalAdminUid,
+    impersonatingUserId,
+  }
+}

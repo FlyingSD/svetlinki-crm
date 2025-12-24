@@ -1,0 +1,57 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Firebase
+.firebase/
+.firebaserc
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Environment
+.env
+.env.local
+.env.production
+
+# Service account keys (NEVER commit these)
+**/serviceAccountKey.json
+**/service-account*.json
+**/*-credentials.json
+
+# Build
+build/
+.cache/
+
+# Test outputs
+playwright-report/
+test-results/
+screenshots/
+
+# Temp files
+*.dot
+lint-*.txt
+
+# Husky
+.husky/_/

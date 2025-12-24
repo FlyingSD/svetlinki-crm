@@ -1,0 +1,470 @@
+/**
+ * Dashboard Calendar Styles
+ *
+ * Custom styles for react-big-calendar integrated with Tailwind
+ * Mobile-first responsive design
+ */
+
+/* Import base react-big-calendar styles */
+@import 'react-big-calendar/lib/css/react-big-calendar.css';
+
+/* ============================================================================
+   CALENDAR CONTAINER
+   ============================================================================ */
+
+.dashboard-calendar {
+  @apply bg-white rounded-2xl border border-gray-100 shadow-sm;
+}
+
+.dashboard-calendar .rbc-calendar {
+  font-family: inherit;
+}
+
+/* Ensure month view can show all 6 rows */
+.dashboard-calendar .rbc-month-view {
+  min-height: 360px; /* 6 rows × 60px each */
+}
+
+/* ============================================================================
+   HEADER / TOOLBAR
+   ============================================================================ */
+
+.dashboard-calendar .rbc-toolbar {
+  @apply flex flex-wrap items-center justify-between gap-2 p-4 border-b border-gray-100;
+  margin-bottom: 0;
+}
+
+.dashboard-calendar .rbc-toolbar-label {
+  @apply text-lg font-bold text-gray-900;
+}
+
+.dashboard-calendar .rbc-btn-group {
+  @apply flex gap-1;
+}
+
+.dashboard-calendar .rbc-btn-group button {
+  @apply px-3 py-1.5 text-sm font-medium rounded-lg transition-all;
+  @apply bg-gray-50 text-gray-600 hover:bg-gray-100 hover:text-gray-900;
+  @apply border border-gray-200;
+}
+
+.dashboard-calendar .rbc-btn-group button.rbc-active {
+  @apply bg-indigo-600 text-white border-indigo-600;
+  @apply hover:bg-indigo-700;
+}
+
+/* Navigation buttons */
+.dashboard-calendar .rbc-toolbar button:first-child,
+.dashboard-calendar .rbc-toolbar button:nth-child(2) {
+  @apply px-2;
+}
+
+/* ============================================================================
+   MONTH VIEW
+   ============================================================================ */
+
+.dashboard-calendar .rbc-month-view {
+  @apply border-0;
+}
+
+.dashboard-calendar .rbc-month-header {
+  @apply border-b border-gray-100;
+}
+
+.dashboard-calendar .rbc-header {
+  @apply py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider;
+  @apply border border-gray-200 bg-gray-50;
+}
+
+.dashboard-calendar .rbc-month-row {
+  @apply border-0;
+  min-height: 80px;
+}
+
+.dashboard-calendar .rbc-day-bg {
+  @apply border border-gray-200;
+  @apply transition-colors hover:bg-indigo-50/30 cursor-pointer;
+}
+
+.dashboard-calendar .rbc-day-bg.rbc-today {
+  @apply bg-indigo-50;
+}
+
+.dashboard-calendar .rbc-day-bg.rbc-off-range-bg {
+  @apply bg-gray-50/50;
+}
+
+.dashboard-calendar .rbc-date-cell {
+  @apply p-1 text-right;
+}
+
+.dashboard-calendar .rbc-date-cell > a {
+  @apply text-sm font-medium text-gray-700 hover:text-indigo-600;
+}
+
+.dashboard-calendar .rbc-date-cell.rbc-now > a {
+  @apply text-indigo-600 font-bold;
+}
+
+.dashboard-calendar .rbc-date-cell.rbc-off-range > a {
+  @apply text-gray-400;
+}
+
+/* ============================================================================
+   WEEK VIEW
+   ============================================================================ */
+
+.dashboard-calendar .rbc-time-view {
+  @apply border-0;
+}
+
+.dashboard-calendar .rbc-time-header {
+  @apply border-b border-gray-100;
+}
+
+.dashboard-calendar .rbc-time-header-content {
+  @apply border-l-0;
+}
+
+.dashboard-calendar .rbc-time-content {
+  @apply border-t-0;
+}
+
+.dashboard-calendar .rbc-timeslot-group {
+  min-height: 60px;
+  @apply border-b border-gray-50;
+}
+
+.dashboard-calendar .rbc-time-slot {
+  @apply border-t-0;
+}
+
+.dashboard-calendar .rbc-label {
+  @apply text-xs text-gray-500 px-2;
+}
+
+.dashboard-calendar .rbc-day-slot .rbc-time-slot {
+  @apply border-t border-gray-50;
+}
+
+/* ============================================================================
+   EVENTS
+   ============================================================================ */
+
+.dashboard-calendar .rbc-event {
+  @apply rounded-lg px-2 py-1 text-xs font-medium;
+  @apply border-0 shadow-sm;
+  @apply transition-transform hover:scale-[1.02];
+}
+
+.dashboard-calendar .rbc-event-content {
+  @apply truncate;
+}
+
+.dashboard-calendar .rbc-event.rbc-selected {
+  @apply ring-2 ring-offset-1 ring-indigo-400;
+}
+
+/* Event type colors */
+.dashboard-calendar .rbc-event.event-lesson {
+  @apply bg-blue-500 text-white;
+}
+
+.dashboard-calendar .rbc-event.event-event {
+  @apply bg-violet-500 text-white;
+}
+
+.dashboard-calendar .rbc-event.event-payment {
+  @apply bg-red-500 text-white;
+}
+
+.dashboard-calendar .rbc-event.event-homework {
+  @apply bg-orange-500 text-white;
+}
+
+/* All-day events */
+.dashboard-calendar .rbc-allday-cell {
+  @apply border-b border-gray-100;
+}
+
+.dashboard-calendar .rbc-row-segment .rbc-event {
+  @apply mx-0.5;
+}
+
+/* Show more link */
+.dashboard-calendar .rbc-show-more {
+  @apply text-xs font-medium text-indigo-600 hover:text-indigo-800;
+  @apply bg-transparent hover:underline;
+}
+
+/* ============================================================================
+   AGENDA VIEW
+   ============================================================================ */
+
+.dashboard-calendar .rbc-agenda-view {
+  @apply border-0;
+}
+
+.dashboard-calendar .rbc-agenda-view table {
+  @apply w-full;
+}
+
+.dashboard-calendar .rbc-agenda-table {
+  @apply border-0;
+}
+
+.dashboard-calendar .rbc-agenda-table thead {
+  @apply bg-gray-50;
+}
+
+.dashboard-calendar .rbc-agenda-table thead th {
+  @apply py-3 px-4 text-left text-xs font-semibold text-gray-500 uppercase;
+  @apply border-b border-gray-100;
+}
+
+.dashboard-calendar .rbc-agenda-table tbody tr {
+  @apply border-b border-gray-50 hover:bg-gray-50/50;
+}
+
+.dashboard-calendar .rbc-agenda-table tbody td {
+  @apply py-3 px-4 text-sm text-gray-700;
+  @apply border-0;
+}
+
+.dashboard-calendar .rbc-agenda-date-cell {
+  @apply font-medium text-gray-900;
+}
+
+.dashboard-calendar .rbc-agenda-time-cell {
+  @apply text-gray-500;
+}
+
+.dashboard-calendar .rbc-agenda-event-cell {
+  @apply font-medium;
+}
+
+/* ============================================================================
+   CURRENT TIME INDICATOR
+   ============================================================================ */
+
+.dashboard-calendar .rbc-current-time-indicator {
+  @apply bg-red-500;
+  height: 2px;
+}
+
+.dashboard-calendar .rbc-current-time-indicator::before {
+  content: '';
+  @apply absolute -left-1 -top-1 w-3 h-3 rounded-full bg-red-500;
+}
+
+/* ============================================================================
+   MOBILE RESPONSIVE
+   ============================================================================ */
+
+@media (max-width: 640px) {
+  .dashboard-calendar .rbc-toolbar {
+    @apply flex-col items-stretch gap-3;
+  }
+
+  .dashboard-calendar .rbc-toolbar-label {
+    @apply text-center order-first;
+  }
+
+  .dashboard-calendar .rbc-btn-group {
+    @apply justify-center;
+  }
+
+  .dashboard-calendar .rbc-btn-group button {
+    @apply flex-1 text-xs px-2;
+  }
+
+  /* Fix month view to show all 6 rows properly */
+  .dashboard-calendar .rbc-month-view {
+    min-width: 100%;
+    min-height: 330px; /* 6 rows × 55px each */
+    overflow: visible;
+  }
+
+  .dashboard-calendar .rbc-month-header {
+    min-width: 100%;
+  }
+
+  .dashboard-calendar .rbc-month-row {
+    min-height: 55px;
+    min-width: 100%;
+  }
+
+  /* Make header cells smaller on mobile */
+  .dashboard-calendar .rbc-header {
+    @apply text-[11px] py-1.5 px-0.5;
+    min-width: 14.28%; /* 100% / 7 days */
+  }
+
+  /* Make day cells fit */
+  .dashboard-calendar .rbc-day-bg {
+    min-width: 14.28%;
+  }
+
+  .dashboard-calendar .rbc-date-cell {
+    @apply p-0.5;
+  }
+
+  .dashboard-calendar .rbc-date-cell > a {
+    @apply text-[10px];
+  }
+
+  .dashboard-calendar .rbc-event {
+    @apply text-[10px] px-0.5 py-0;
+    margin: 1px 0;
+    line-height: 1.2;
+  }
+
+  .dashboard-calendar .rbc-event-content {
+    @apply truncate;
+    max-width: 100%;
+  }
+
+  .dashboard-calendar .rbc-show-more {
+    @apply text-[10px];
+  }
+
+  /* Row content */
+  .dashboard-calendar .rbc-row-content {
+    min-height: 40px;
+  }
+
+  /* Make rows wrap properly */
+  .dashboard-calendar .rbc-row {
+    display: flex;
+    flex-wrap: nowrap;
+  }
+
+  .dashboard-calendar .rbc-row-segment {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* Extra small screens */
+@media (max-width: 380px) {
+  .dashboard-calendar .rbc-header {
+    @apply text-[10px] py-1;
+  }
+
+  .dashboard-calendar .rbc-date-cell > a {
+    @apply text-[10px];
+  }
+
+  .dashboard-calendar .rbc-event {
+    @apply text-[9px];
+  }
+
+  .dashboard-calendar .rbc-month-row {
+    min-height: 50px;
+  }
+
+  /* Ensure all 6 rows fit on extra small screens */
+  .dashboard-calendar .rbc-month-view {
+    min-height: 300px; /* 6 rows × 50px each */
+  }
+}
+
+/* ============================================================================
+   CALENDAR FILTERS
+   ============================================================================ */
+
+.calendar-filters {
+  @apply flex flex-wrap gap-2 p-3 bg-gray-50 border-b border-gray-100;
+}
+
+.calendar-filter-btn {
+  @apply flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium;
+  @apply transition-all cursor-pointer select-none;
+  @apply border border-transparent;
+}
+
+.calendar-filter-btn.active {
+  @apply border-current shadow-sm;
+}
+
+.calendar-filter-btn.filter-lesson {
+  @apply text-blue-600 bg-blue-50;
+}
+.calendar-filter-btn.filter-lesson.active {
+  @apply bg-blue-100;
+}
+
+.calendar-filter-btn.filter-event {
+  @apply text-violet-600 bg-violet-50;
+}
+.calendar-filter-btn.filter-event.active {
+  @apply bg-violet-100;
+}
+
+.calendar-filter-btn.filter-payment {
+  @apply text-red-600 bg-red-50;
+}
+.calendar-filter-btn.filter-payment.active {
+  @apply bg-red-100;
+}
+
+.calendar-filter-btn.filter-homework {
+  @apply text-orange-600 bg-orange-50;
+}
+.calendar-filter-btn.filter-homework.active {
+  @apply bg-orange-100;
+}
+
+/* ============================================================================
+   FLOATING ACTION BUTTON
+   ============================================================================ */
+
+.calendar-fab {
+  @apply fixed right-4 z-50;
+  bottom: calc(5rem + env(safe-area-inset-bottom)); /* Above bottom nav (4rem) + spacing */
+  @apply w-14 h-14 rounded-full;
+  @apply bg-indigo-600 text-white shadow-lg shadow-indigo-500/30;
+  @apply flex items-center justify-center;
+  @apply transition-all hover:bg-indigo-700 hover:scale-110;
+  @apply active:scale-95;
+}
+
+@media (min-width: 1024px) {
+  .calendar-fab {
+    @apply hidden;
+  }
+}
+
+/* ============================================================================
+   POPOVERS
+   ============================================================================ */
+
+.calendar-popover {
+  @apply absolute z-50 bg-white rounded-xl shadow-xl border border-gray-100;
+  @apply p-4 min-w-[200px] max-w-[300px];
+  @apply animate-fade-in;
+}
+
+.calendar-popover-arrow {
+  @apply absolute w-3 h-3 bg-white transform rotate-45;
+  @apply border-l border-t border-gray-100;
+}
+
+/* ============================================================================
+   ANIMATIONS
+   ============================================================================ */
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.15s ease-out;
+}

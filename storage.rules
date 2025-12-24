@@ -1,0 +1,93 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isTeacher() {
+      return isAuthenticated() &&
+        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'teacher';
+    }
+
+    function isParent() {
+      return isAuthenticated() &&
+        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'parent';
+    }
+
+    function isAdminOrTeacher() {
+      return isAdmin() || isTeacher();
+    }
+
+    // File size limits
+    function isValidSize(maxSizeMB) {
+      return request.resource.size < maxSizeMB * 1024 * 1024;
+    }
+
+    // Content type checks
+    function isImage() {
+      return request.resource.contentType.matches('image/.*');
+    }
+
+    function isVideo() {
+      return request.resource.contentType.matches('video/.*');
+    }
+
+    function isDocument() {
+      return request.resource.contentType.matches('application/pdf') ||
+             request.resource.contentType.matches('application/.*document.*') ||
+             request.resource.contentType.matches('text/.*');
+    }
+
+    // --- STUDENT PHOTOS ---
+    match /students/{studentId}/{allPaths=**} {
+      allow read: if isAuthenticated();
+      allow write: if isAdminOrTeacher() && isImage() && isValidSize(5);
+      allow delete: if isAdmin();
+    }
+
+    // --- PARENT VIDEOS ---
+    match /parents/{parentId}/videos/{videoId} {
+      allow read: if isAuthenticated();
+      allow write: if (isAdminOrTeacher() || (isParent() && request.auth.uid == parentId))
+                   && isVideo() && isValidSize(100);
+      allow delete: if isAdmin() || (isParent() && request.auth.uid == parentId);
+    }
+
+    // --- HOMEWORK ATTACHMENTS ---
+    match /homework/{homeworkId}/{allPaths=**} {
+      allow read: if isAuthenticated();
+      allow write: if isAdminOrTeacher() && isValidSize(10);
+      allow delete: if isAdminOrTeacher();
+    }
+
+    // --- INVOICES / DOCUMENTS ---
+    match /invoices/{invoiceId}/{allPaths=**} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() && isDocument() && isValidSize(10);
+      allow delete: if isAdmin();
+    }
+
+    // --- SCHOOL ASSETS (logo, images) ---
+    match /assets/{allPaths=**} {
+      allow read: if true; // Public read for logo, etc.
+      allow write: if isAdmin() && isImage() && isValidSize(5);
+      allow delete: if isAdmin();
+    }
+
+    // --- BACKUPS (admin only) ---
+    match /backups/{allPaths=**} {
+      allow read: if isAdmin();
+      allow write: if isAdmin() && isValidSize(50);
+      allow delete: if isAdmin();
+    }
+  }
+}
