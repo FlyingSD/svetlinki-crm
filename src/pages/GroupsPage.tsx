@@ -16,12 +16,14 @@ import {
   ClipboardList,
   FileText,
   ChevronDown,
+  UserPlus,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import PullToRefreshIndicator from '@/components/PullToRefresh'
 import { useGroups, useDeleteGroup } from '@/hooks/useGroups'
-import { useStudents } from '@/hooks/useStudents'
+import { useStudents, useUpdateStudent } from '@/hooks/useStudents'
+import toast from 'react-hot-toast'
 import { formatCurrency } from '@/utils/formatters'
 import GroupModal from '@/components/GroupModal'
 import StudentProfileModal from '@/components/StudentProfileModal'
@@ -33,6 +35,7 @@ export default function GroupsPage() {
   const { userData, isAdmin } = useAuth()
   const { groups, loading } = useGroups({ limit: 50 })
   const { students } = useStudents()
+  const updateStudent = useUpdateStudent()
   const deleteGroup = useDeleteGroup()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -43,6 +46,10 @@ export default function GroupsPage() {
   const [editingGroup, setEditingGroup] = useState<Group | null>(null)
   const [activeFilter, setActiveFilter] = useState<'all' | 'active' | 'today' | 'inactive'>('all')
   const [openDropdown, setOpenDropdown] = useState<string | null>(null)
+
+  // State for add student dropdown
+  const [openAddStudentDropdown, setOpenAddStudentDropdown] = useState<string | null>(null)
+  const [addStudentSearchTerm, setAddStudentSearchTerm] = useState('')
 
   // State for viewing individual student profile
   const [viewingStudent, setViewingStudent] = useState<Student | null>(null)
@@ -181,6 +188,39 @@ export default function GroupsPage() {
   const handleClosePaymentModal = () => {
     setIsPaymentModalOpen(false)
     setStudentIdForPayment(null)
+  }
+
+  // Handle adding student to group
+  const handleAddStudentToGroup = async (student: Student, groupName: string) => {
+    try {
+      await updateStudent.mutateAsync({
+        id: student.id,
+        data: {
+          group: groupName,
+          groups: [groupName], // Also update groups array
+        },
+      })
+      toast.success(`${student.name} добавен в ${groupName}`)
+      setOpenAddStudentDropdown(null)
+      setAddStudentSearchTerm('')
+    } catch (error) {
+      console.error('Error adding student to group:', error)
+      toast.error('Грешка при добавяне на ученик')
+    }
+  }
+
+  // Get students not in this group (for add student dropdown)
+  const getAvailableStudentsForGroup = (groupName: string) => {
+    const availableStudents = students?.filter(
+      (s) => s.group !== groupName && !s.isDeleted && s.status === 'active'
+    ) || []
+
+    if (!addStudentSearchTerm) {return availableStudents.slice(0, 10)} // Show first 10 by default
+
+    const term = addStudentSearchTerm.toLowerCase()
+    return availableStudents.filter((s) =>
+      s.name.toLowerCase().includes(term)
+    ).slice(0, 10)
   }
 
   const formatSchedule = (schedule?: Group['schedule']) => {
@@ -495,13 +535,74 @@ export default function GroupsPage() {
 
                 {/* Action Buttons */}
                 <div className="flex gap-2 pt-2">
-                  <button
-                    onClick={() => handleViewStudents(group.name)}
-                    className="flex-1 bg-cream-100 hover:bg-cream-200 text-gray-900 py-2.5 rounded-xl text-sm font-medium transition flex items-center justify-center gap-2"
-                  >
-                    <Users className="w-4 h-4" />
-                    Ученици
-                  </button>
+                  {/* Add Student Dropdown */}
+                  <div className="relative flex-1">
+                    <button
+                      onClick={() => {
+                        setOpenAddStudentDropdown(openAddStudentDropdown === group.id ? null : group.id)
+                        setAddStudentSearchTerm('')
+                      }}
+                      className="w-full bg-cream-100 hover:bg-cream-200 text-gray-900 py-2.5 rounded-xl text-sm font-medium transition flex items-center justify-center gap-2"
+                    >
+                      <UserPlus className="w-4 h-4" />
+                      Добави ученик
+                    </button>
+                    {openAddStudentDropdown === group.id && (
+                      <>
+                        <div
+                          className="fixed inset-0 z-10"
+                          onClick={() => {
+                            setOpenAddStudentDropdown(null)
+                            setAddStudentSearchTerm('')
+                          }}
+                        />
+                        <div className="absolute bottom-full left-0 right-0 mb-2 bg-white border border-gray-200 rounded-xl shadow-xl z-20 overflow-hidden">
+                          {/* Search Input */}
+                          <div className="p-2 border-b border-gray-100">
+                            <div className="relative">
+                              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                              <input
+                                type="text"
+                                placeholder="Търси ученик..."
+                                className="w-full pl-9 pr-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-400"
+                                value={addStudentSearchTerm}
+                                onChange={(e) => setAddStudentSearchTerm(e.target.value)}
+                                onClick={(e) => e.stopPropagation()}
+                                autoFocus
+                              />
+                            </div>
+                          </div>
+                          {/* Students List */}
+                          <div className="max-h-48 overflow-y-auto">
+                            {getAvailableStudentsForGroup(group.name).length === 0 ? (
+                              <div className="p-4 text-center text-gray-500 text-sm">
+                                {addStudentSearchTerm ? 'Няма намерени ученици' : 'Няма налични ученици'}
+                              </div>
+                            ) : (
+                              getAvailableStudentsForGroup(group.name).map((student) => (
+                                <button
+                                  key={student.id}
+                                  onClick={() => handleAddStudentToGroup(student, group.name)}
+                                  className="w-full px-3 py-2.5 text-left hover:bg-blue-50 flex items-center gap-3 transition border-b border-gray-50 last:border-0"
+                                >
+                                  <div className="w-8 h-8 bg-gradient-to-br from-blue-400 to-cyan-500 rounded-lg flex items-center justify-center text-white font-medium text-sm">
+                                    {student.name.charAt(0)}
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <p className="font-medium text-gray-900 text-sm truncate">{student.name}</p>
+                                    {student.group && (
+                                      <p className="text-xs text-gray-500 truncate">Сега в: {student.group}</p>
+                                    )}
+                                  </div>
+                                  <Plus className="w-4 h-4 text-blue-500" />
+                                </button>
+                              ))
+                            )}
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </div>
                   <button
                     onClick={() => handleAttendance(group.id)}
                     className="flex-1 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 py-2.5 rounded-xl text-sm font-medium transition flex items-center justify-center gap-2 border border-emerald-500/30"

@@ -80,7 +80,7 @@ export async function logActivity(params: LogActivityParams): Promise<void> {
       ipAddress = undefined
     }
 
-    // Create log entry
+    // Create log entry - 🔧 FIX: Don't include ipAddress if undefined (Firebase doesn't accept undefined)
     const logEntry: Omit<ActivityLog, 'id'> = {
       userId,
       userName,
@@ -90,8 +90,12 @@ export async function logActivity(params: LogActivityParams): Promise<void> {
       description,
       metadata: metadata || {},
       severity: severity || 'info',
-      ipAddress: ipAddress || undefined, // 🔧 FIX: Never allow undefined - use null instead
       timestamp: serverTimestamp() as any, // Firestore will set server timestamp
+    }
+
+    // Only add ipAddress if it has a value
+    if (ipAddress) {
+      ;(logEntry as any).ipAddress = ipAddress
     }
 
     // Write to Firestore (non-blocking)

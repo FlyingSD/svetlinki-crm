@@ -53,5 +53,9 @@ screenshots/
 *.dot
 lint-*.txt
 
+# Backups
+backups/
+*.backup.json
+
 # Husky
 .husky/_/

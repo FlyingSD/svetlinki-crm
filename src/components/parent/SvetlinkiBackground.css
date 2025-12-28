@@ -1,0 +1,1059 @@
+/**
+ * Svetlinki Background System
+ *
+ * Visual effects matching svetlinki.com for Parent Portal
+ * - Radial gradients for glow effects
+ * - Floating math symbols
+ * - Floating particles
+ *
+ * Typography System:
+ * - Nunito: Display/headings (bold, playful)
+ * - Quicksand: Body text (friendly, readable)
+ *
+ * Character Color System:
+ * - Искрица (Yellow) #FFD832 - Rewards, tokens
+ * - Жара (Orange) #FF8C00 - Homework, actions
+ * - Лъчко (Teal) #00CDB8 - Progress, success
+ * - Сияна (Blue) #6E8EF0 - Info, calm
+ */
+
+/* ============================================================================
+ * Google Fonts Import
+ * ============================================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Quicksand:wght@500;600;700&display=swap');
+
+/* ============================================================================
+ * CSS Custom Properties - Svetlinki Design System
+ * ============================================================================ */
+:root {
+  /* === Character Colors === */
+  /* Искрица (Yellow) - Rewards & Tokens */
+  --sv-yellow: #FFD832;
+  --sv-yellow-light: #FFE566;
+  --sv-yellow-dark: #E5C02D;
+  --sv-yellow-glow: rgba(255, 216, 50, 0.6);
+  --sv-yellow-subtle: rgba(255, 216, 50, 0.15);
+
+  /* Жара (Orange) - Homework & Actions */
+  --sv-orange: #FF8C00;
+  --sv-orange-light: #FFA033;
+  --sv-orange-dark: #E57A00;
+  --sv-orange-glow: rgba(255, 140, 0, 0.6);
+  --sv-orange-subtle: rgba(255, 140, 0, 0.15);
+
+  /* Лъчко (Teal) - Progress & Success */
+  --sv-teal: #00CDB8;
+  --sv-teal-light: #33D9C7;
+  --sv-teal-dark: #00B5A2;
+  --sv-teal-glow: rgba(0, 205, 184, 0.6);
+  --sv-teal-subtle: rgba(0, 205, 184, 0.15);
+
+  /* Сияна (Blue) - Info & Calm */
+  --sv-blue: #6E8EF0;
+  --sv-blue-light: #8BA5F5;
+  --sv-blue-dark: #5B7DE8;
+  --sv-blue-glow: rgba(110, 142, 240, 0.6);
+  --sv-blue-subtle: rgba(110, 142, 240, 0.15);
+
+  /* Background colors */
+  --sv-bg-dark: #1A254F;
+  --sv-bg-darker: #141D3D;
+
+  /* Typography */
+  --font-display: 'Nunito', sans-serif;
+  --font-body: 'Quicksand', sans-serif;
+
+  /* Font sizes - Mobile first scale */
+  --text-xs: 0.625rem;    /* 10px */
+  --text-sm: 0.75rem;     /* 12px */
+  --text-base: 0.875rem;  /* 14px */
+  --text-lg: 1rem;        /* 16px */
+  --text-xl: 1.125rem;    /* 18px */
+  --text-2xl: 1.375rem;   /* 22px */
+  --text-3xl: 1.75rem;    /* 28px */
+  --text-4xl: 2.25rem;    /* 36px */
+  --text-5xl: 3rem;       /* 48px */
+}
+
+/* ============================================================================
+ * Typography Utilities
+ * ============================================================================ */
+
+/* Display text - for headings and important numbers */
+.sv-display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+/* Body text - for readable content */
+.sv-body {
+  font-family: var(--font-body);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.5;
+}
+
+/* Labels - for small uppercase text - ENHANCED SIZE */
+.sv-label {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: var(--text-sm); /* Increased from xs */
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* Numbers - for stats and values */
+.sv-number {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Game title - for playful headings */
+.sv-game-title {
+  font-family: var(--font-display);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* ============================================================================
+ * Character-Themed Text Colors
+ * ============================================================================ */
+
+/* Reward text - Yellow (Искрица) */
+.sv-text-reward {
+  color: var(--sv-yellow);
+  text-shadow: 0 0 12px var(--sv-yellow-glow);
+}
+
+/* Action text - Orange (Жара) */
+.sv-text-action {
+  color: var(--sv-orange);
+  text-shadow: 0 0 12px var(--sv-orange-glow);
+}
+
+/* Progress text - Teal (Лъчко) */
+.sv-text-progress {
+  color: var(--sv-teal);
+  text-shadow: 0 0 12px var(--sv-teal-glow);
+}
+
+/* Info text - Blue (Сияна) */
+.sv-text-info {
+  color: var(--sv-blue);
+  text-shadow: 0 0 12px var(--sv-blue-glow);
+}
+
+/* ============================================================================
+ * Enhanced Progress Bar System
+ * ============================================================================ */
+
+.sv-progress {
+  position: relative;
+  height: 14px;
+  background: rgba(0, 0, 0, 0.5);
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.4),
+    0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.sv-progress-fill {
+  height: 100%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--sv-teal), var(--sv-teal-light));
+  box-shadow:
+    0 0 20px var(--sv-teal-glow),
+    0 0 40px var(--sv-teal-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  position: relative;
+  transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sv-progress-fill::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.4) 50%,
+    transparent 100%
+  );
+  animation: progress-shine 2s ease-in-out infinite;
+}
+
+@keyframes progress-shine {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+
+/* Homework progress - Orange theme */
+.sv-progress-fill-homework {
+  background: linear-gradient(90deg, var(--sv-orange), #FF6B00);
+  box-shadow:
+    0 0 20px var(--sv-orange-glow),
+    0 0 40px var(--sv-orange-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+/* ============================================================================
+ * Game-Like UI Elements
+ * ============================================================================ */
+
+/* Counter buttons for homework */
+.sv-counter-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--sv-orange-subtle);
+  border: 2px solid var(--sv-orange);
+  color: white;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sv-counter-btn:hover {
+  background: var(--sv-orange);
+  transform: scale(1.05);
+  box-shadow: 0 0 20px var(--sv-orange-glow);
+}
+
+.sv-counter-btn:active {
+  transform: scale(0.95);
+}
+
+/* Counter display */
+.sv-counter-display {
+  min-width: 80px;
+  height: 48px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 28px;
+  color: white;
+  text-shadow: 0 2px 8px rgba(255, 255, 255, 0.3);
+}
+
+/* Action button - primary */
+.sv-btn-action {
+  padding: 12px 24px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--sv-orange), var(--sv-orange-dark));
+  border: none;
+  color: white;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 4px 15px var(--sv-orange-glow);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sv-btn-action:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px var(--sv-orange-glow);
+}
+
+.sv-btn-action:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.sv-btn-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ============================================================================
+ * Badges and Status Indicators
+ * ============================================================================ */
+
+.sv-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--text-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.sv-badge-reward {
+  background: var(--sv-yellow-subtle);
+  color: var(--sv-yellow);
+  border: 1.5px solid var(--sv-yellow);
+  box-shadow: 0 0 12px var(--sv-yellow-glow);
+}
+
+.sv-badge-progress {
+  background: var(--sv-teal-subtle);
+  color: var(--sv-teal);
+  border: 1.5px solid var(--sv-teal);
+  box-shadow: 0 0 12px var(--sv-teal-glow);
+}
+
+.sv-badge-action {
+  background: var(--sv-orange-subtle);
+  color: var(--sv-orange);
+  border: 1.5px solid var(--sv-orange);
+  box-shadow: 0 0 12px var(--sv-orange-glow);
+}
+
+.sv-badge-info {
+  background: var(--sv-blue-subtle);
+  color: var(--sv-blue);
+  border: 1.5px solid var(--sv-blue);
+  box-shadow: 0 0 12px var(--sv-blue-glow);
+}
+
+/* ============================================================================
+ * Urgency Banner
+ * ============================================================================ */
+
+.sv-urgency {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: var(--text-sm);
+}
+
+.sv-urgency-low {
+  background: var(--sv-teal-subtle);
+  border: 1px solid var(--sv-teal);
+  color: var(--sv-teal);
+}
+
+.sv-urgency-high {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  color: #ef4444;
+  animation: urgency-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes urgency-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+/* ============================================================================
+ * Background gradient layer
+ * ============================================================================ */
+.svetlinki-bg-layer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -2;
+  pointer-events: none;
+  background-color: var(--sv-bg-dark);
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(253, 214, 73, 0.6) 0%, rgba(232, 93, 38, 0.3) 50%, transparent 90%),
+    radial-gradient(circle at 50% 100%, rgba(253, 214, 73, 0.2) 0%, rgba(232, 93, 38, 0.1) 50%, transparent 80%),
+    radial-gradient(circle at 90% 50%, rgba(47, 82, 158, 0.4) 0%, transparent 60%),
+    radial-gradient(circle at 10% 50%, rgba(47, 82, 158, 0.4) 0%, transparent 60%);
+}
+
+/* Optional glow overlay for extra effect */
+.svetlinki-glow-overlay {
+  position: fixed;
+  top: -30%;
+  left: 0;
+  width: 100vw;
+  height: 100vw;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 30%, #FDD649 0%, transparent 60%);
+  filter: blur(80px);
+  opacity: 0.6;
+  mix-blend-mode: screen;
+}
+
+/* Floating symbols container */
+.floating-symbols {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Floating particles container */
+.floating-particles {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Math symbols animation */
+@keyframes symbol-float {
+  0%, 100% {
+    transform: translateY(0) rotate(var(--rotate, 0deg));
+    opacity: var(--base-opacity, 0.2);
+  }
+  50% {
+    transform: translateY(-15px) rotate(calc(var(--rotate, 0deg) + 5deg));
+    opacity: calc(var(--base-opacity, 0.2) + 0.15);
+  }
+}
+
+.academic-symbol {
+  position: absolute;
+  color: #FFF38C;
+  user-select: none;
+  pointer-events: none;
+  animation: symbol-float 8s ease-in-out infinite;
+  text-shadow: 0 0 15px rgba(253, 214, 73, 0.6);
+  font-weight: 600;
+  font-family: 'Clash Display', serif;
+}
+
+/* Particles animation */
+@keyframes float {
+  0% {
+    transform: translateY(0px) rotate(0deg);
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateY(-100px) rotate(45deg);
+    opacity: 0;
+  }
+}
+
+.particle {
+  position: absolute;
+  background: #FFF;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 0 15px #FDD649;
+  animation: float linear infinite;
+}
+
+/* Glass morphism for cards - ENHANCED */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.3),
+    0 0 0 1px rgba(255, 255, 255, 0.1) inset,
+    0 -1px 0 rgba(255, 255, 255, 0.15) inset;
+}
+
+.glass-panel-hover:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.35);
+  transform: translateY(-2px);
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.35),
+    0 0 0 1px rgba(255, 255, 255, 0.15) inset;
+}
+
+/* Bottom navigation glass effect */
+.glass-nav {
+  background: rgba(26, 37, 79, 0.9);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.3);
+}
+
+/* Progress bar gradient */
+.progress-grad {
+  background: linear-gradient(90deg, #FDD649, #E85D26);
+}
+
+/* Safe area padding for mobile */
+.safe-pb {
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+}
+
+/* Hide scrollbar */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Animations for modals and menus */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.2s ease-out forwards;
+}
+
+.animate-slide-up {
+  animation: slide-up 0.3s ease-out forwards;
+}
+
+/* ============================================================================
+ * UI Component Classes
+ * ============================================================================ */
+
+/* Stat card value - large bold white text with glow */
+.stat-value {
+  font-family: var(--font-display);
+  font-size: 1.875rem; /* text-3xl */
+  font-weight: 900; /* font-black */
+  color: #ffffff;
+  line-height: 1.25;
+  text-shadow: 0 2px 10px rgba(255, 255, 255, 0.3);
+}
+
+/* Stat card label - small uppercase gradient text - ENHANCED */
+.stat-label {
+  font-family: var(--font-body);
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin-top: 0.25rem;
+}
+
+/* Info box - fee/due date containers - ENHANCED */
+.info-box {
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 0.75rem;
+  padding: 0.875rem;
+  border: 1.5px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.info-box-label {
+  font-family: var(--font-body);
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.375rem;
+}
+
+.info-box-value {
+  font-family: var(--font-display);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 1.25rem;
+  text-shadow: 0 2px 10px rgba(255, 255, 255, 0.25);
+}
+
+/* Homework widget buttons */
+.hw-btn {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.hw-btn:hover {
+  background: #FDD649;
+  color: #000000;
+}
+
+/* ============================================================================
+ * Gradient Text Classes - High Contrast for Parent Portal
+ * Using character colors: Teal (Лъчко), Blue (Сияна), Orange (Жара)
+ * ============================================================================ */
+
+/* Teal label - HIGH CONTRAST on yellow gradient background */
+.gradient-text-teal {
+  background: linear-gradient(to right, #00CDB8, #00A89D);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Blue label - HIGH CONTRAST on yellow gradient background */
+.gradient-text-blue {
+  background: linear-gradient(to right, #6E8EF0, #5B7DE8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Gold/Orange - use sparingly, add shadow for contrast */
+.gradient-text-gold {
+  background: linear-gradient(to right, #FDD649, #E85D26);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+}
+
+.gradient-text-purple {
+  background: linear-gradient(to right, #8B5CF6, #A78BFA);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.gradient-text-green {
+  background: linear-gradient(to right, #10B981, #34D399);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ============================================================================
+ * High Contrast Text Colors for Parent Portal
+ * ============================================================================ */
+
+/* Teal text - Лъчко color - excellent contrast on yellow */
+.text-sv-teal {
+  color: #00CDB8;
+}
+
+/* Blue text - Сияна color - excellent contrast on yellow */
+.text-sv-blue {
+  color: #6E8EF0;
+}
+
+/* Muted text with better visibility */
+.text-muted-light {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.text-muted-medium {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* ============================================================================
+ * Shadow/Glow Classes
+ * ============================================================================ */
+
+.drop-shadow-glow {
+  text-shadow: 0 2px 15px rgba(255, 255, 255, 0.4);
+}
+
+.drop-shadow-glow-yellow {
+  filter: drop-shadow(0 0 15px rgba(253, 214, 73, 0.6));
+}
+
+.shadow-glow-orange {
+  box-shadow: 0 0 15px rgba(232, 93, 38, 0.6);
+}
+
+/* ============================================================================
+ * Pulsating FAB Animation
+ * ============================================================================ */
+
+@keyframes fab-pulse {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(253, 214, 73, 0.4);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 40px rgba(253, 214, 73, 0.8), 0 0 60px rgba(232, 93, 38, 0.5);
+    transform: scale(1.05);
+  }
+}
+
+@keyframes fab-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+.fab-pulse {
+  animation: fab-pulse 2s ease-in-out infinite;
+}
+
+.fab-pulse::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: linear-gradient(to right, #FDD649, #E85D26);
+  animation: fab-ring 2s ease-out infinite;
+  z-index: -1;
+}
+
+/* ============================================================================
+ * Dynamic Streak Lightbulb Animation - Character-Based Glow
+ * Balanced glow - visible but not overwhelming
+ * ============================================================================ */
+
+.streak-flame {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  /* Prevent layout shift from glow/scale animations */
+  overflow: visible;
+}
+
+/* Colored glow behind the bulb - contained size */
+.streak-flame .flame-glow {
+  position: absolute;
+  width: var(--glow-size, 0);
+  height: var(--glow-size, 0);
+  border-radius: 50%;
+  background: var(--glow-color, transparent);
+  filter: blur(var(--glow-blur, 0));
+  opacity: var(--glow-opacity, 0);
+  animation: var(--glow-animation, none);
+  z-index: 0;
+}
+
+.streak-flame .flame-emoji {
+  /* Absolute positioning prevents layout shift regardless of size */
+  position: absolute;
+  width: var(--bulb-size, 32px);
+  height: var(--bulb-size, 32px);
+  object-fit: contain;
+  filter: var(--bulb-filter, none);
+  animation: var(--bulb-animation, none);
+  transform-origin: center center;
+  z-index: 1;
+}
+
+/* === Level 0 - OFF === */
+.streak-flame[data-streak="0"] .flame-glow {
+  opacity: 0;
+}
+.streak-flame[data-streak="0"] .flame-emoji {
+  --bulb-size: 28px;
+  filter: grayscale(100%) brightness(0.35) opacity(0.45);
+}
+
+/* === Level 1-3 - ИСКРИЦА (Yellow) === */
+.streak-flame[data-streak="1"] .flame-glow,
+.streak-flame[data-streak="2"] .flame-glow,
+.streak-flame[data-streak="3"] .flame-glow {
+  --glow-size: 44px;
+  --glow-blur: 10px;
+  --glow-opacity: 0.9;
+  --glow-color: #FFD832;
+  --glow-animation: glow-pulse 1.5s ease-in-out infinite;
+}
+.streak-flame[data-streak="1"] .flame-emoji,
+.streak-flame[data-streak="2"] .flame-emoji,
+.streak-flame[data-streak="3"] .flame-emoji {
+  --bulb-size: 32px;
+  --bulb-filter: drop-shadow(0 0 6px rgba(255, 216, 50, 0.7));
+  --bulb-animation: bulb-bounce 1.5s ease-in-out infinite;
+}
+
+/* === Level 4-6 - ЖАРА (Orange) === */
+.streak-flame[data-streak="4"] .flame-glow,
+.streak-flame[data-streak="5"] .flame-glow,
+.streak-flame[data-streak="6"] .flame-glow {
+  --glow-size: 50px;
+  --glow-blur: 12px;
+  --glow-opacity: 0.95;
+  --glow-color: #FF8C00;
+  --glow-animation: glow-pulse 1.2s ease-in-out infinite;
+}
+.streak-flame[data-streak="4"] .flame-emoji,
+.streak-flame[data-streak="5"] .flame-emoji,
+.streak-flame[data-streak="6"] .flame-emoji {
+  --bulb-size: 36px;
+  --bulb-filter: drop-shadow(0 0 8px rgba(255, 140, 0, 0.8));
+  --bulb-animation: bulb-pulse 1.2s ease-in-out infinite;
+}
+
+/* === Level 7-13 - ЛЪЧКО (Teal) === */
+.streak-flame[data-streak="7"] .flame-glow,
+.streak-flame[data-streak="8"] .flame-glow,
+.streak-flame[data-streak="9"] .flame-glow,
+.streak-flame[data-streak="10"] .flame-glow,
+.streak-flame[data-streak="11"] .flame-glow,
+.streak-flame[data-streak="12"] .flame-glow,
+.streak-flame[data-streak="13"] .flame-glow {
+  --glow-size: 54px;
+  --glow-blur: 14px;
+  --glow-opacity: 1;
+  --glow-color: #00CDB8;
+  --glow-animation: glow-pulse 1.8s ease-in-out infinite;
+}
+.streak-flame[data-streak="7"] .flame-emoji,
+.streak-flame[data-streak="8"] .flame-emoji,
+.streak-flame[data-streak="9"] .flame-emoji,
+.streak-flame[data-streak="10"] .flame-emoji,
+.streak-flame[data-streak="11"] .flame-emoji,
+.streak-flame[data-streak="12"] .flame-emoji,
+.streak-flame[data-streak="13"] .flame-emoji {
+  --bulb-size: 40px;
+  --bulb-filter: drop-shadow(0 0 10px rgba(0, 205, 184, 0.8));
+  --bulb-animation: bulb-glow 1.8s ease-in-out infinite;
+}
+
+/* === Level 14+ - СИЯНА EPIC (Rainbow) === */
+.streak-flame[data-streak="epic"] .flame-glow {
+  --glow-size: 58px;
+  --glow-blur: 14px;
+  --glow-opacity: 1;
+  --glow-animation: glow-rainbow 3s ease-in-out infinite;
+}
+.streak-flame[data-streak="epic"] .flame-emoji {
+  --bulb-size: 44px;
+  --bulb-animation: bulb-rainbow 3s ease-in-out infinite;
+}
+
+/* Shared pulse animation */
+@keyframes glow-pulse {
+  0%, 100% { transform: scale(0.95); opacity: var(--glow-opacity, 0.8); }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+
+@keyframes bulb-bounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  20% { transform: translateY(-4px) scale(1.08); }
+  40% { transform: translateY(0); }
+  60% { transform: translateY(-2px) rotate(4deg); }
+  80% { transform: translateY(0) rotate(-4deg); }
+}
+
+@keyframes bulb-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+@keyframes bulb-glow {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+@keyframes glow-rainbow {
+  0%, 100% { background: #FFD832; transform: scale(1); }
+  25% { background: #FF8C00; transform: scale(1.05); }
+  50% { background: #00CDB8; transform: scale(1.1); }
+  75% { background: #6E8EF0; transform: scale(1.05); }
+}
+
+@keyframes bulb-rainbow {
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 8px rgba(255, 216, 50, 0.8));
+  }
+  25% {
+    transform: scale(1.05);
+    filter: drop-shadow(0 0 10px rgba(255, 140, 0, 0.8));
+  }
+  50% {
+    transform: scale(1.1);
+    filter: drop-shadow(0 0 12px rgba(0, 205, 184, 0.8));
+  }
+  75% {
+    transform: scale(1.05);
+    filter: drop-shadow(0 0 10px rgba(110, 142, 240, 0.8));
+  }
+}
+
+/* Sparkles for EPIC - smaller */
+.streak-flame[data-streak="epic"]::before {
+  content: '✨';
+  position: absolute;
+  font-size: 12px;
+  top: 2px;
+  right: 6px;
+  animation: sparkle 1.8s ease-in-out infinite;
+  z-index: 2;
+}
+
+@keyframes sparkle {
+  0%, 100% { opacity: 0.5; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+/* Streak info text - ENHANCED for readability */
+.streak-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.streak-days {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 900;
+  color: white;
+  text-shadow: 0 2px 8px rgba(255, 255, 255, 0.3);
+}
+
+.streak-label {
+  font-family: var(--font-body);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.7);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+
+.streak-bonus {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: #5AD67D;
+  font-weight: 700;
+  margin-top: 2px;
+  text-shadow: 0 0 8px rgba(90, 214, 125, 0.5);
+}
+
+/* ============================================================================
+ * Spinning Coin Animation for Tokens
+ * ============================================================================ */
+
+.token-coin {
+  display: inline-block;
+  animation: coin-spin 3s ease-in-out infinite;
+  filter: drop-shadow(0 0 8px rgba(255, 215, 73, 0.6));
+}
+
+@keyframes coin-spin {
+  0%, 100% {
+    transform: rotateY(0deg) scale(1);
+  }
+  25% {
+    transform: rotateY(180deg) scale(1.1);
+  }
+  50% {
+    transform: rotateY(360deg) scale(1);
+  }
+}
+
+/* ============================================================================
+ * Math Celebration Animation
+ * ============================================================================ */
+
+.math-celebration-container {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 100;
+  width: 0;
+  height: 0;
+  overflow: visible;
+}
+
+.math-particle {
+  position: absolute;
+  font-family: var(--font-display);
+  font-weight: 900;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+/* Success flash effect on save button */
+.save-success-flash {
+  animation: success-flash 0.4s ease-out;
+}
+
+@keyframes success-flash {
+  0% {
+    box-shadow: 0 0 0 0 var(--sv-teal);
+  }
+  50% {
+    box-shadow: 0 0 20px 10px var(--sv-teal-glow);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+/* ============================================================================
+ * Accessibility - Reduced Motion
+ * ============================================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  .academic-symbol,
+  .particle,
+  .token-coin,
+  .streak-flame .flame-glow,
+  .streak-flame .flame-emoji,
+  .fab-pulse,
+  .fab-pulse::before,
+  .sv-progress-fill::after {
+    animation: none !important;
+  }
+
+  .sv-counter-btn:hover,
+  .sv-counter-btn:active,
+  .sv-btn-action:hover,
+  .sv-btn-action:active {
+    transform: none !important;
+  }
+}

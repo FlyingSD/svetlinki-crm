@@ -5,7 +5,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import QrScanner from 'qr-scanner'
-import { Camera, X, Keyboard } from 'lucide-react'
+import { Camera, X, Keyboard, QrCode } from 'lucide-react'
 import { extractStudentCodeFromUrl } from '@/utils/qrCode'
 import { normalizeStudentCode, isValidStudentCode } from '@/utils/studentCode'
 
@@ -129,38 +129,80 @@ export function QRScanner({ onScan, onClose }: QRScannerProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black bg-opacity-75 flex items-center justify-center p-4">
-      <div className="bg-white rounded-lg max-w-lg w-full">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div
+        className="glass-panel rounded-3xl max-w-lg w-full shadow-2xl bg-[#1A254F] relative overflow-hidden"
+        style={{
+          borderLeft: '3px solid #6E8EF0',
+          boxShadow: '0 4px 16px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(110, 142, 240, 0.3) inset',
+        }}
+      >
+        {/* Subtle glow */}
+        <div className="absolute top-0 right-0 w-40 h-40 bg-blue-500/20 blur-2xl rounded-full pointer-events-none" />
+
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b">
-          <h3 className="text-lg font-semibold">
-            {mode === 'camera' ? 'Сканирайте QR Код' : 'Въведете Код'}
-          </h3>
-          <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-lg transition-colors">
+        <div className="flex items-center justify-between p-5 border-b border-white/10 relative z-10">
+          <div className="flex items-center gap-3">
+            <div
+              className="w-10 h-10 rounded-full flex items-center justify-center"
+              style={{
+                background: 'linear-gradient(135deg, #6E8EF0, #8BA5F5)',
+                boxShadow: '0 0 15px rgba(110, 142, 240, 0.4)',
+              }}
+            >
+              <QrCode className="w-5 h-5 text-white" strokeWidth={2.5} />
+            </div>
+            <h3
+              className="text-lg font-bold text-white"
+              style={{ fontFamily: 'Nunito, sans-serif' }}
+            >
+              {mode === 'camera' ? 'Сканирай QR код' : 'Въведете код'}
+            </h3>
+          </div>
+          <button
+            onClick={onClose}
+            className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white/70 hover:bg-white/20 transition-colors"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Mode Toggle */}
-        <div className="p-4 flex gap-2">
+        <div className="p-5 flex gap-2 relative z-10">
           <button
             onClick={() => setMode('camera')}
-            className={`flex-1 py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors ${
-              mode === 'camera'
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
+            className="flex-1 py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-all font-bold"
+            style={{
+              fontFamily: 'Quicksand, sans-serif',
+              ...(mode === 'camera' && {
+                background: 'linear-gradient(135deg, #6E8EF0, #8BA5F5)',
+                boxShadow: '0 0 20px rgba(110, 142, 240, 0.4)',
+                color: 'white',
+              }),
+              ...(mode !== 'camera' && {
+                background: 'rgba(255, 255, 255, 0.1)',
+                color: 'rgba(255, 255, 255, 0.6)',
+              }),
+            }}
           >
             <Camera className="w-5 h-5" />
             Камера
           </button>
           <button
             onClick={() => setMode('manual')}
-            className={`flex-1 py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors ${
-              mode === 'manual'
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
+            className="flex-1 py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-all font-bold"
+            style={{
+              fontFamily: 'Quicksand, sans-serif',
+              ...(mode === 'manual' && {
+                background: 'linear-gradient(135deg, #6E8EF0, #8BA5F5)',
+                boxShadow: '0 0 20px rgba(110, 142, 240, 0.4)',
+                color: 'white',
+              }),
+              ...(mode !== 'manual' && {
+                background: 'rgba(255, 255, 255, 0.1)',
+                color: 'rgba(255, 255, 255, 0.6)',
+              }),
+            }}
           >
             <Keyboard className="w-5 h-5" />
             Ръчно
@@ -168,47 +210,68 @@ export function QRScanner({ onScan, onClose }: QRScannerProps) {
         </div>
 
         {/* Content */}
-        <div className="p-4">
+        <div className="p-5 relative z-10">
           {mode === 'camera' ? (
             <div className="space-y-4">
               <video
                 ref={videoRef}
-                className="w-full rounded-lg bg-black max-h-[60dvh] sm:max-h-[400px]"
+                className="w-full rounded-2xl bg-black max-h-[60dvh] sm:max-h-[400px] border border-white/10"
               />
 
               {!isScanning && cameraReady && (
                 <button
                   onClick={handleStartCamera}
-                  className="btn-primary w-full flex items-center justify-center gap-2 py-3"
+                  className="w-full flex items-center justify-center gap-2 py-3 px-6 rounded-xl font-bold text-white transition-all"
+                  style={{
+                    fontFamily: 'Quicksand, sans-serif',
+                    background: 'linear-gradient(135deg, #6E8EF0, #8BA5F5)',
+                    boxShadow: '0 0 20px rgba(110, 142, 240, 0.4)',
+                  }}
                 >
                   <Camera className="w-5 h-5" />
-                  Стартирай Камерата
+                  Стартирай камерата
                 </button>
               )}
 
               {isScanning && (
                 <div className="text-center">
-                  <p className="text-sm text-gray-600 mb-2">
+                  <p
+                    className="text-sm text-white/70 mb-2"
+                    style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 600 }}
+                  >
                     Насочете камерата към QR кода
                   </p>
-                  <div className="flex items-center justify-center gap-2 text-green-600">
-                    <div className="w-2 h-2 bg-green-600 rounded-full animate-pulse" />
-                    <span className="text-sm font-medium">Камерата е активна</span>
+                  <div className="flex items-center justify-center gap-2">
+                    <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
+                    <span
+                      className="text-sm font-bold text-green-400"
+                      style={{ fontFamily: 'Quicksand, sans-serif' }}
+                    >
+                      Камерата е активна
+                    </span>
                   </div>
                 </div>
               )}
 
               {!cameraReady && (
                 <div className="text-center py-4">
-                  <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-                  <p className="text-sm text-gray-600">Подготовка на камерата...</p>
+                  <div className="w-12 h-12 border-4 border-[#6E8EF0] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+                  <p
+                    className="text-sm text-white/70"
+                    style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 600 }}
+                  >
+                    Подготовка на камерата...
+                  </p>
                 </div>
               )}
             </div>
           ) : (
             <form onSubmit={handleManualSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label
+                  className="block text-sm font-bold text-white/80 mb-2"
+                  style={{ fontFamily: 'Quicksand, sans-serif' }}
+                >
                   Код на ученик
                 </label>
                 <input
@@ -219,24 +282,46 @@ export function QRScanner({ onScan, onClose }: QRScannerProps) {
                     setError(null)
                   }}
                   placeholder="K8M2B6"
-                  maxLength={7} // 6 chars + 1 optional space
-                  className="input text-center text-2xl tracking-widest font-mono"
+                  maxLength={7}
+                  className="w-full px-4 py-3 rounded-xl text-center text-2xl tracking-widest font-mono bg-white/10 border border-white/20 text-white placeholder-white/30 focus:outline-none focus:border-[#6E8EF0] focus:ring-2 focus:ring-[#6E8EF0]/50 transition-all"
                   autoFocus
                 />
-                <p className="text-xs text-gray-500 mt-1 text-center">
+                <p
+                  className="text-xs text-white/50 mt-2 text-center"
+                  style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 600 }}
+                >
                   Въведете 6-символния код от формуляра
                 </p>
               </div>
-              <button type="submit" className="btn-primary w-full">
-                Свържи Дете
+              <button
+                type="submit"
+                className="w-full py-3 px-6 rounded-xl font-bold text-white transition-all"
+                style={{
+                  fontFamily: 'Quicksand, sans-serif',
+                  background: 'linear-gradient(135deg, #6E8EF0, #8BA5F5)',
+                  boxShadow: '0 0 20px rgba(110, 142, 240, 0.4)',
+                }}
+              >
+                Свържи дете
               </button>
             </form>
           )}
 
           {/* Error Message */}
           {error && (
-            <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-              <p className="text-sm text-red-800">{error}</p>
+            <div
+              className="mt-4 p-3 rounded-xl"
+              style={{
+                background: 'rgba(255, 140, 0, 0.15)',
+                border: '1px solid rgba(255, 140, 0, 0.3)',
+              }}
+            >
+              <p
+                className="text-sm text-white"
+                style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 600 }}
+              >
+                {error}
+              </p>
             </div>
           )}
         </div>

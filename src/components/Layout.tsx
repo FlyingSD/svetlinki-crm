@@ -27,6 +27,7 @@ import {
   FileBarChart,
   UsersRound,
   MoreHorizontal,
+  Gamepad2,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useNotifications } from '@/hooks/useNotifications'
@@ -131,6 +132,13 @@ const getMainNavigation = (labels: any): NavItem[] => [
     icon: Calendar,
     roles: ['admin', 'teacher', 'parent'],
     feature: 'events',
+  },
+  {
+    name: labels?.navigation.gameCenter,
+    href: '/game-center',
+    icon: Gamepad2,
+    roles: ['admin', 'teacher'],
+    feature: 'game-center',
   },
   {
     name: labels?.navigation.discounts,

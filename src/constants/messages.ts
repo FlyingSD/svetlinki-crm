@@ -128,6 +128,21 @@ export const ERROR_MESSAGES = {
 
   // Generic Fallback
   GENERIC_ERROR: 'Възникна грешка',
+
+  // GameCenter (Parent Portal) Errors
+  LOAD_TOKEN_TRANSACTIONS_ERROR: 'Грешка при зареждане на токен транзакции',
+  LOAD_GAME_SETTINGS_ERROR: 'Грешка при зареждане на настройки за игрите',
+  LOAD_LEADERBOARD_ERROR: 'Грешка при зареждане на класация',
+  LOAD_PENDING_HOMEWORK_ERROR: 'Грешка при зареждане на чакащи домашни',
+  ADD_TOKEN_TRANSACTION_ERROR: 'Грешка при добавяне на токени',
+  VERIFY_HOMEWORK_ERROR: 'Грешка при потвърждаване на домашно',
+  REJECT_HOMEWORK_ERROR: 'Грешка при отхвърляне на домашно',
+  PURCHASE_REWARD_ERROR: 'Грешка при закупуване на награда',
+  INSUFFICIENT_TOKENS: 'Недостатъчно токени за тази награда',
+  REWARD_NOT_AVAILABLE: 'Наградата не е налична в момента',
+  UPDATE_GAME_SETTINGS_ERROR: 'Грешка при обновяване на настройки за игрите',
+  ADD_SHOP_ITEM_ERROR: 'Грешка при добавяне на артикул в магазина',
+  DELETE_SHOP_ITEM_ERROR: 'Грешка при изтриване на артикул от магазина',
 } as const
 
 // ============================================================================
@@ -205,6 +220,20 @@ export const SUCCESS_MESSAGES = {
 
   // Settings Operations
   SETTINGS_UPDATED: 'Настройките бяха запазени успешно!',
+
+  // GameCenter (Parent Portal) Success
+  HOMEWORK_VERIFIED: 'Домашното беше потвърдено! Токените са добавени.',
+  HOMEWORK_REJECTED: 'Домашното беше отхвърлено.',
+  BULK_HOMEWORK_VERIFIED: (count: number) => `${count} домашни бяха потвърдени успешно!`,
+  TOKENS_ADDED: (amount: number) => `+${amount} токена добавени!`,
+  TOKENS_SPENT: (amount: number) => `${amount} токена използвани!`,
+  REWARD_PURCHASED: 'Наградата беше закупена успешно! 🎉',
+  STREAK_BONUS: (days: number, bonus: number) => `🔥 ${days}-дневна серия! +${bonus} бонус токени!`,
+  LEVEL_UP: (level: number) => `🎊 Поздравления! Достигна ниво ${level}!`,
+  SHOP_ITEM_ADDED: 'Артикулът беше добавен в магазина!',
+  SHOP_ITEM_UPDATED: 'Артикулът беше обновен успешно!',
+  SHOP_ITEM_DELETED: 'Артикулът беше премахнат от магазина!',
+  GAME_SETTINGS_UPDATED: 'Настройките за игрите бяха запазени!',
 } as const
 
 // ============================================================================

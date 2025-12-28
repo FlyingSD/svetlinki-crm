@@ -5,8 +5,9 @@
 2. [Инсталация на проекта](#инсталация-на-проекта)
 3. [Конфигурация на Firebase](#конфигурация-на-firebase)
 4. [Конфигурация на Google Drive](#конфигурация-на-google-drive)
-5. [Стартиране на приложението](#стартиране-на-приложението)
-6. [Deployment на Firebase](#deployment-на-firebase)
+5. [Конфигурация на Claude AI](#конфигурация-на-claude-ai)
+6. [Стартиране на приложението](#стартиране-на-приложението)
+7. [Deployment на Firebase](#deployment-на-firebase)
 
 ---
 
@@ -160,6 +161,45 @@ VITE_GOOGLE_DRIVE_CLIENT_ID=your-client-id-here.apps.googleusercontent.com
 ```
 
 ⚠️ **ВАЖНО**: `.env` файлът НЕ трябва да се качва в GitHub!
+
+## Конфигурация на Claude AI
+
+Claude AI интеграцията позволява използването на AI за помощ в CRM системата (генериране на съдържание, анализ на текст, чат асистент и др.).
+
+### 1. Създаване на API ключ
+
+1. Отидете на [Anthropic Console](https://console.anthropic.com/)
+2. Създайте акаунт или влезте в съществуващия си акаунт
+3. Отидете на **API Keys** секцията
+4. Кликнете **Create Key**
+5. Копирайте API ключа (ще изглежда като: `sk-ant-api03-...`)
+
+### 2. Добавяне на API ключ в .env файл
+
+Добавете следния ред към вашия `.env` файл:
+
+```env
+VITE_ANTHROPIC_API_KEY=your-anthropic-api-key-here
+```
+
+### 3. Използване на Claude AI
+
+Claude AI услугата е достъпна чрез `src/utils/claudeService.ts`. Примерно използване:
+
+```typescript
+import { sendMessageToClaude, generatePaymentReminder, isClaudeConfigured } from '@/utils/claudeService'
+
+// Проверка дали е конфигурирана
+if (isClaudeConfigured()) {
+  // Генериране на напомняне за плащане
+  const reminder = await generatePaymentReminder('Иван Иванов', 100, '2024-01-15', 'Мария Иванова')
+  
+  // Или общ чат
+  const response = await sendMessageToClaude('Помогни ми с...')
+}
+```
+
+⚠️ **СИГУРНОСТ**: За production среда, препоръчително е да извиквате Claude API от backend (Firebase Functions) вместо директно от frontend, за да запазите API ключа си защитен.
 
 ## Стартиране на приложението
 

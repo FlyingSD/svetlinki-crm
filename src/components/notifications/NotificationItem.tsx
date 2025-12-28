@@ -18,6 +18,10 @@ import {
   AlertTriangle,
   RefreshCw,
   Settings,
+  CheckCircle,
+  Coins,
+  ClipboardList,
+  MessageSquare,
 } from 'lucide-react'
 import { useNotificationCenter } from '@/hooks/useNotificationCenter'
 import { getNotificationLink } from '@/lib/fcm'
@@ -36,6 +40,11 @@ const typeConfig: Record<
   inventory_low: { icon: Package, color: 'text-red-500', bgColor: 'bg-red-50' },
   event_rescheduled: { icon: RefreshCw, color: 'text-purple-500', bgColor: 'bg-purple-50' },
   system: { icon: Settings, color: 'text-gray-500', bgColor: 'bg-gray-50' },
+  // Parent notifications
+  homework_verified: { icon: CheckCircle, color: 'text-green-500', bgColor: 'bg-green-50' },
+  tokens_awarded: { icon: Coins, color: 'text-yellow-500', bgColor: 'bg-yellow-50' },
+  homework_logged_daily: { icon: ClipboardList, color: 'text-teal-500', bgColor: 'bg-teal-50' },
+  teacher_note: { icon: MessageSquare, color: 'text-indigo-500', bgColor: 'bg-indigo-50' },
 }
 
 interface NotificationItemProps {

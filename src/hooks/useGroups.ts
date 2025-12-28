@@ -356,7 +356,12 @@ export function useUpdateGroup() {
 
       updateData.updatedAt = serverTimestamp()
 
-      await updateDoc(docRef, updateData)
+      // 🔧 FIX: Remove undefined values before sending to Firestore
+      const cleanData = Object.fromEntries(
+        Object.entries(updateData).filter(([, v]) => v !== undefined)
+      )
+
+      await updateDoc(docRef, cleanData)
     },
     onSuccess: (_, variables) => {
       queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups })
@@ -414,20 +419,38 @@ export function useDeleteGroup() {
         throw new Error('Само администратори могат да изтриват групи')
       }
 
-      // 🔧 FIX: CASCADE DELETE - Check for related records before deletion
-      // Prevent deletion if group has students or events
+      // First, get the group to find its name
+      const groupRef = doc(db, COLLECTIONS?.GROUPS, groupId)
+      const groupSnap = await getDoc(groupRef)
+
+      if (!groupSnap?.exists()) {
+        throw new Error('Групата не е намерена')
+      }
+
+      const groupData = groupSnap.data() as Group
+      const groupName = groupData.name
+
+      // 🔧 FIX: Find students by group NAME (not ID) - this is how students store group reference
       const studentsQuery = query(
         collection(db, COLLECTIONS?.STUDENTS),
-        where('group', '==', groupId)
+        where('group', '==', groupName)
       )
       const studentsSnapshot = await getDocs(studentsQuery)
 
+      // 🔧 FIX: Instead of blocking, update all students to remove group reference
       if (!studentsSnapshot?.empty) {
-        throw new Error(
-          `Не може да изтриете група с ${studentsSnapshot?.size} ученици. Моля, първо преместете учениците в друга група.`
+        const updatePromises = studentsSnapshot.docs.map((studentDoc) =>
+          updateDoc(doc(db, COLLECTIONS?.STUDENTS, studentDoc.id), {
+            group: '',
+            groups: [],
+            updatedAt: serverTimestamp(),
+          })
         )
+        await Promise.all(updatePromises)
+        console.log(`Cleared group for ${studentsSnapshot.size} students`)
       }
 
+      // Check for events with this group ID
       const eventsQuery = query(
         collection(db, COLLECTIONS?.EVENTS),
         where('group', '==', groupId)
@@ -440,13 +463,19 @@ export function useDeleteGroup() {
         )
       }
 
-      // Delete group after all checks
-      const docRef = doc(db, COLLECTIONS?.GROUPS, groupId)
-      await deleteDoc(docRef)
+      // Delete group after all checks and updates
+      await deleteDoc(groupRef)
+
+      return { deletedGroupName: groupName, studentsUpdated: studentsSnapshot.size }
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
       queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups })
-      toast?.success('Групата е изтрита успешно')
+      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
+      if (result?.studentsUpdated > 0) {
+        toast?.success(`Групата е изтрита. ${result.studentsUpdated} ученика бяха преместени без група.`)
+      } else {
+        toast?.success('Групата е изтрита успешно')
+      }
     },
     onError: (error: Error) => {
       console.error('Error deleting group:', error)

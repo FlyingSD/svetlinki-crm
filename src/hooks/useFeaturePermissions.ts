@@ -23,6 +23,7 @@ const DEFAULT_PERMISSIONS: RoleFeaturePermissions = {
     reports: false, // Only admins by default
     errors: true,
     'my-children': false, // Not applicable for teachers
+    'game-center': true, // Teachers can verify homework and manage tokens
   },
   parent: {
     dashboard: true, // Parent dashboard
@@ -39,6 +40,7 @@ const DEFAULT_PERMISSIONS: RoleFeaturePermissions = {
     reports: false, // Parents don't see financial reports
     errors: false, // Parents don't see error dashboard
     'my-children': true, // Main page for parents
+    'game-center': false, // Parents see gamification in my-children detail view
   },
 }
 

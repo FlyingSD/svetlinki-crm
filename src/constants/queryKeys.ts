@@ -82,6 +82,18 @@ export const QUERY_KEYS = {
   // Reports
   reports: ['reports'] as const,
   report: (id: string) => ['report', id] as const,
+
+  // GameCenter (Parent Portal Gamification)
+  tokenTransactions: ['tokenTransactions'] as const,
+  tokenTransactionsByStudent: (studentId: string) => ['tokenTransactions', 'byStudent', studentId] as const,
+  tokenBalance: (studentId: string) => ['tokenBalance', studentId] as const,
+  gameSettings: ['gameSettings'] as const,
+  shopItems: ['gameSettings', 'shopItems'] as const,
+  leaderboard: ['gameCenter', 'leaderboard'] as const,
+  pendingHomework: ['gameCenter', 'pendingHomework'] as const,
+  pendingHomeworkByTeacher: (teacherId: string) => ['gameCenter', 'pendingHomework', teacherId] as const,
+  studentProgress: (studentId: string) => ['gameCenter', 'progress', studentId] as const,
+  streakData: (studentId: string) => ['gameCenter', 'streak', studentId] as const,
 } as const
 
 export type QueryKey = (typeof QUERY_KEYS)[keyof typeof QUERY_KEYS]

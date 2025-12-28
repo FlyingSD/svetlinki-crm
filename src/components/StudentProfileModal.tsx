@@ -21,8 +21,10 @@ import {
   Copy,
   Check,
   Save,
+  MessageSquare,
+  Send,
 } from 'lucide-react'
-import { Student, Payment } from '@/types'
+import { Student, Payment, ParentNote } from '@/types'
 import { formatDate, formatCurrency } from '@/utils/formatters'
 import { useAuth } from '@/hooks/useAuth'
 import { usePaymentsByStudent } from '@/hooks/usePayments'
@@ -52,7 +54,7 @@ interface StudentProfileModalProps {
  * - Edit/Delete actions (admin only)
  */
 export default function StudentProfileModal({ student, onClose, onEdit, onPay }: StudentProfileModalProps) {
-  const { isAdmin } = useAuth()
+  const { isAdmin, userData } = useAuth()
   const { payments, loading: loadingPayments } = usePaymentsByStudent(student.id)
   const { parents, loading: loadingParents } = useParents()
   const deleteStudent = useDeleteStudent()
@@ -61,6 +63,11 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
   // Notes state (inline editing)
   const [notes, setNotes] = useState(student.notes || '')
   const [isSavingNotes, setIsSavingNotes] = useState(false)
+
+  // 📬 Parent Notes state
+  const [parentNotes, setParentNotes] = useState<ParentNote[]>(student.parentNotes || [])
+  const [newNoteText, setNewNoteText] = useState('')
+  const [isSavingParentNote, setIsSavingParentNote] = useState(false)
 
   // QR Code state
   const [showQR, setShowQR] = useState(false)
@@ -177,6 +184,57 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
       toast.error('Грешка при запазване')
     }
     setIsSavingNotes(false)
+  }
+
+  // 📬 Handle adding a new parent note
+  const handleAddParentNote = async () => {
+    if (!newNoteText.trim()) {
+      toast.error('Моля, въведете текст на бележката')
+      return
+    }
+
+    setIsSavingParentNote(true)
+
+    const newNote: ParentNote = {
+      id: `note_${Date.now()}`,
+      text: newNoteText.trim(),
+      createdAt: new Date(),
+      createdBy: userData?.id || 'unknown',
+      createdByName: userData?.name || 'Учител',
+    }
+
+    const updatedNotes = [...parentNotes, newNote]
+
+    try {
+      await updateStudent.mutateAsync({
+        id: student.id,
+        data: { parentNotes: updatedNotes },
+      })
+      setParentNotes(updatedNotes)
+      setNewNoteText('')
+      toast.success('Бележката е добавена')
+    } catch (error) {
+      console.error('Error adding parent note:', error)
+      toast.error('Грешка при добавяне')
+    }
+    setIsSavingParentNote(false)
+  }
+
+  // 📬 Handle removing a parent note
+  const handleRemoveParentNote = async (noteId: string) => {
+    const updatedNotes = parentNotes.filter((n) => n.id !== noteId)
+
+    try {
+      await updateStudent.mutateAsync({
+        id: student.id,
+        data: { parentNotes: updatedNotes },
+      })
+      setParentNotes(updatedNotes)
+      toast.success('Бележката е премахната')
+    } catch (error) {
+      console.error('Error removing parent note:', error)
+      toast.error('Грешка при премахване')
+    }
   }
 
   // Calculate if payment is overdue
@@ -493,14 +551,15 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
               </div>
             </div>
 
-            {/* Notes Section - Inline Editable */}
+            {/* Notes Section - Inline Editable (Internal for Teachers) */}
             <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 md:col-span-2">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 bg-cyan-100 rounded-lg flex items-center justify-center">
                     <StickyNote className="w-4 h-4 text-cyan-600" />
                   </div>
-                  <h3 className="font-bold text-gray-900">Бележки</h3>
+                  <h3 className="font-bold text-gray-900">Вътрешни бележки</h3>
+                  <span className="text-xs text-gray-400">(само за учители)</span>
                 </div>
                 <button
                   onClick={handleSaveNotes}
@@ -517,6 +576,96 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
                 placeholder="Добавете бележки за този ученик... (здравни проблеми, алергии, специални нужди, и т.н.)"
                 className="w-full h-32 p-4 bg-gray-50 border border-gray-200 rounded-xl resize-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all"
               />
+            </div>
+
+            {/* 📬 Parent Notes Section - Visible to Parents */}
+            <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 md:col-span-2">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="w-8 h-8 bg-gradient-to-br from-violet-500 to-purple-600 rounded-lg flex items-center justify-center">
+                  <MessageSquare className="w-4 h-4 text-white" />
+                </div>
+                <h3 className="font-bold text-gray-900">Бележки за родител</h3>
+                <span className="text-xs text-violet-500 bg-violet-100 px-2 py-0.5 rounded-full">
+                  {parentNotes.length} {parentNotes.length === 1 ? 'бележка' : 'бележки'}
+                </span>
+              </div>
+
+              {/* Input for new note */}
+              <div className="flex gap-2 mb-4">
+                <input
+                  type="text"
+                  value={newNoteText}
+                  onChange={(e) => setNewNoteText(e.target.value)}
+                  placeholder="Напишете бележка за родителя..."
+                  className="flex-1 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault()
+                      handleAddParentNote()
+                    }
+                  }}
+                />
+                <button
+                  onClick={handleAddParentNote}
+                  disabled={isSavingParentNote || !newNoteText.trim()}
+                  className="px-4 py-3 bg-gradient-to-r from-violet-500 to-purple-600 hover:from-violet-600 hover:to-purple-700 disabled:from-gray-300 disabled:to-gray-400 disabled:cursor-not-allowed text-white rounded-xl transition-all shadow-lg shadow-violet-500/25 disabled:shadow-none"
+                >
+                  {isSavingParentNote ? (
+                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  ) : (
+                    <Send className="w-5 h-5" />
+                  )}
+                </button>
+              </div>
+
+              {/* Notes List */}
+              <div className="space-y-2 max-h-[300px] overflow-y-auto">
+                {parentNotes.length > 0 ? (
+                  [...parentNotes]
+                    .sort((a, b) => {
+                      const dateA = a.createdAt instanceof Date ? a.createdAt : a.createdAt.toDate()
+                      const dateB = b.createdAt instanceof Date ? b.createdAt : b.createdAt.toDate()
+                      return dateB.getTime() - dateA.getTime() // Newest first in admin view
+                    })
+                    .map((note) => {
+                      const noteDate = note.createdAt instanceof Date ? note.createdAt : note.createdAt.toDate()
+                      return (
+                        <div
+                          key={note.id}
+                          className="group flex items-start gap-3 p-3 bg-gradient-to-r from-violet-50 to-purple-50 rounded-xl hover:from-violet-100 hover:to-purple-100 transition-colors"
+                        >
+                          <div className="w-8 h-8 bg-gradient-to-br from-violet-500 to-purple-600 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
+                            {note.createdByName?.charAt(0) || 'У'}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="font-medium text-gray-900 text-sm">{note.createdByName}</span>
+                              <span className="text-xs text-gray-400">
+                                {noteDate.toLocaleDateString('bg-BG', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                {' в '}
+                                {noteDate.toLocaleTimeString('bg-BG', { hour: '2-digit', minute: '2-digit' })}
+                              </span>
+                            </div>
+                            <p className="text-gray-700 break-words">{note.text}</p>
+                          </div>
+                          <button
+                            onClick={() => handleRemoveParentNote(note.id)}
+                            className="opacity-0 group-hover:opacity-100 p-1.5 text-red-400 hover:text-red-600 hover:bg-red-100 rounded-lg transition-all"
+                            title="Изтрий бележката"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      )
+                    })
+                ) : (
+                  <div className="text-center py-8">
+                    <MessageSquare className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                    <p className="text-gray-400">Няма бележки за родителя</p>
+                    <p className="text-xs text-gray-300 mt-1">Добавете първата бележка горе</p>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Deleted Info */}

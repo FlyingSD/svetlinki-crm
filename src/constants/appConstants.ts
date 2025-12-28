@@ -388,21 +388,32 @@ export const GROUP_STATUS_OPTIONS = [
 ] as const
 
 /**
- * Group Level Values
+ * Group Level Values - Age Groups (aligned with StudyAgeGroup type)
+ * Used for GameCenter and group categorization
  */
 export const GROUP_LEVELS = {
-  BEGINNER: 'Начинаещи',
-  ADVANCED: 'Напреднали',
-  EXPERT: 'Експерти',
+  AGE_5_6: '5-6',
+  AGE_7_8: '7-8',
+  AGE_9_12: '9-12',
   MIXED: 'Смесено',
 } as const
 
 export const GROUP_LEVEL_OPTIONS = [
-  GROUP_LEVELS?.BEGINNER,
-  GROUP_LEVELS?.ADVANCED,
-  GROUP_LEVELS?.EXPERT,
-  GROUP_LEVELS?.MIXED,
+  GROUP_LEVELS.AGE_5_6,
+  GROUP_LEVELS.AGE_7_8,
+  GROUP_LEVELS.AGE_9_12,
+  GROUP_LEVELS.MIXED,
 ] as const
+
+/**
+ * Labels for age group display
+ */
+export const GROUP_LEVEL_LABELS: Record<string, string> = {
+  '5-6': '5-6 години',
+  '7-8': '7-8 години',
+  '9-12': '9-12 години',
+  'Смесено': 'Смесено',
+} as const
 
 /**
  * Days of Week (Bulgarian)

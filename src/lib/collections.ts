@@ -42,12 +42,33 @@ export const COLLECTIONS = {
   SYSTEM_CONFIG: 'system_config', // 🆕 System configuration for dropdown options
   ACTIVITY_LOG: 'activity_logs', // 🔧 FIX: Match Firestore rules naming
   ERROR_LOG: 'errorLog',
+  LABELS: 'labels', // 🆕 Custom UI text labels
+  REPORTS: 'reports', // 🆕 Generated reports
 
   // Notifications (FCM)
   NOTIFICATIONS: 'notifications', // 🆕 In-app notification history
   USER_NOTIFICATION_SETTINGS: 'userNotificationSettings', // 🆕 User notification preferences
   SCHEDULED_REMINDERS: 'scheduledReminders', // 🆕 Pending reminders queue
+  MAIL: 'mail', // 🆕 Firebase Email Extension queue
+
+  // Google Integration
+  GOOGLE_CALENDAR_TOKENS: 'googleCalendarTokens', // 🆕 OAuth tokens for Google Calendar
+
+  // GameCenter (Parent Portal Gamification)
+  TOKEN_TRANSACTIONS: 'tokenTransactions', // 🆕 Token earning/spending history
+  GAME_SETTINGS: 'gameSettings', // 🆕 Gamification settings (shop items, rewards)
 } as const
+
+// Subcollection paths (for nested collections)
+export const SUBCOLLECTIONS = {
+  // GameCenter subcollections
+  HOMEWORK_ROWS: 'rows', // homework/{homeworkId}/rows
+  GAME_PROFILE: 'gameProfile', // students/{studentId}/gameProfile
+  SHOP_ITEMS: 'shopItems', // gameSettings/{settingId}/shopItems
+  LESSONS: 'lessons', // students/{studentId}/lessons - lesson history
+} as const
+
+export type SubcollectionName = (typeof SUBCOLLECTIONS)[keyof typeof SUBCOLLECTIONS]
 
 // Export type for TypeScript autocomplete
 export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS]

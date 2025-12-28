@@ -28,6 +28,8 @@ import {
   Zap,
   Clock,
   UserCog,
+  Coins,
+  MessageSquare,
 } from 'lucide-react'
 import { db, app } from '@/lib/firebase'
 import { COLLECTIONS } from '@/lib/collections'
@@ -90,6 +92,34 @@ const testNotifications: Array<{
     body: 'Нотни листи - остават само 5 броя',
     priority: 'high',
     icon: Package,
+  },
+  {
+    type: 'homework_verified',
+    title: 'Домашното е проверено',
+    body: 'Иван Петров - 15 реда одобрени',
+    priority: 'medium',
+    icon: CheckCircle,
+  },
+  {
+    type: 'tokens_awarded',
+    title: '🪙 Токените са получени',
+    body: 'Мария Иванова получи +5 токена',
+    priority: 'low',
+    icon: Coins,
+  },
+  {
+    type: 'teacher_note',
+    title: '📬 Имате нова бележка от учителя',
+    body: 'Учител Георгиев: Моля носете нотните...',
+    priority: 'high',
+    icon: MessageSquare,
+  },
+  {
+    type: 'homework_logged_daily',
+    title: 'Иван Петров приключи с домашното',
+    body: '25/30 реда (5 реда днес)',
+    priority: 'low',
+    icon: BookOpen,
   },
 ]
 

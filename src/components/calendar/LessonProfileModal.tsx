@@ -67,10 +67,17 @@ export default function LessonProfileModal({
   const [notes, setNotes] = useState('')
   const [isSavingNotes, setIsSavingNotes] = useState(false)
 
-  // Get students in this group
+  // Get students in this group (check both 'group' string and 'groups' array)
   const groupStudents = useMemo(() => {
     if (!students || !group) {return []}
-    return students.filter(s => s.group === group.name && s.status === 'active' && !s.isDeleted)
+    return students.filter(s => {
+      if (s.status !== 'active' || s.isDeleted) {return false}
+      // Check if student belongs to this group via groups array OR group string
+      if (s.groups && Array.isArray(s.groups)) {
+        return s.groups.includes(group.name)
+      }
+      return s.group === group.name
+    })
   }, [students, group])
 
   // Get today's date string for attendance

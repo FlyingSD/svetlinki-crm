@@ -5,7 +5,7 @@
  */
 
 import { useState, useEffect } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import { useViewAs } from '@/hooks/useViewAs'
 import { QRScanner } from '@/components/QRScanner'
@@ -48,38 +48,54 @@ export default function LinkStudentPage() {
   // Note: Moved AFTER all hooks to comply with Rules of Hooks
   if (userData && effectiveRole !== 'parent' && actualRole !== 'admin') {
     return (
-      <div className="p-6 flex items-center justify-center min-h-[400px]">
+      <div className="min-h-screen bg-[#1A254F] flex items-center justify-center p-6">
         <div className="text-center max-w-md mx-auto">
-          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <div
+            className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4"
+            style={{
+              background: 'linear-gradient(135deg, #FF8C00, #FFA033)',
+              boxShadow: '0 0 20px rgba(255, 140, 0, 0.4)',
+            }}
+          >
             <svg
-              className="w-8 h-8 text-red-600"
+              className="w-10 h-10 text-white"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
+              strokeWidth={2.5}
             >
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                strokeWidth={2}
                 d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
               />
             </svg>
           </div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Достъп само за родители</h2>
-          <p className="text-gray-600 mb-4">
+          <h2
+            className="text-2xl font-bold text-white mb-2"
+            style={{ fontFamily: 'Nunito, sans-serif' }}
+          >
+            Достъп само за родители
+          </h2>
+          <p
+            className="text-white/70 mb-4"
+            style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 600 }}
+          >
             Тази страница е достъпна само за потребители с роля "Родител".
           </p>
-          <p className="text-sm text-gray-500">
-            Текуща роля: <span className="font-semibold capitalize">{effectiveRole}</span>
+          <p
+            className="text-sm text-white/50"
+            style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 600 }}
+          >
+            Текуща роля: <span className="font-bold text-white capitalize">{effectiveRole}</span>
           </p>
         </div>
       </div>
     )
   }
 
-  if (!user || !userData) {
-    return <Navigate to="/login/parent" replace />
-  }
+  // NOTE: Auth check removed - ProtectedRoute already handles authentication
+  // Having duplicate checks caused timing issues with userData loading
 
   // Handle scanned/entered code
   async function handleCodeScanned(code: string) {
@@ -115,10 +131,28 @@ export default function LinkStudentPage() {
         ...studentDoc?.data(),
       } as Student
 
-      // Check if already linked
+      // Check if already linked (student has parent in parentIds)
       if (user?.uid && studentData?.parentIds?.includes(user.uid)) {
-        toast?.error('Това дете вече е свързано с вашия профил')
-        setLoading(false)
+        // Check if parent's document also has the student (complete link)
+        const userRef = doc(db, COLLECTIONS?.USERS, user.uid)
+        const userDoc = await getDoc(userRef)
+        const userDocData = userDoc?.data()
+
+        if (userDocData?.studentIds?.includes(studentData.id)) {
+          // Both directions are linked - truly already linked
+          toast?.error('Това дете вече е свързано с вашия профил')
+          setLoading(false)
+          return
+        }
+
+        // Student has parent, but parent doesn't have student - fix the inconsistency
+        console.log('Fixing data inconsistency: adding student to parent studentIds')
+        await updateDoc(userRef, {
+          studentIds: arrayUnion(studentData.id),
+        })
+
+        toast?.success(`${studentData.name} е успешно свързано с вашия профил!`)
+        navigate('/my-children')
         return
       }
 
@@ -169,51 +203,114 @@ export default function LinkStudentPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 flex items-center justify-center p-4">
-      <div className="max-w-lg w-full">
-        <div className="bg-white rounded-2xl shadow-xl p-8">
+    <div className="min-h-screen bg-[#1A254F] flex items-center justify-center p-4 relative overflow-hidden">
+      {/* Background effects */}
+      <div className="absolute top-0 right-0 w-96 h-96 bg-blue-500/10 blur-3xl rounded-full" />
+      <div className="absolute bottom-0 left-0 w-96 h-96 bg-purple-500/10 blur-3xl rounded-full" />
+
+      <div className="max-w-lg w-full relative z-10">
+        <div
+          className="glass-panel rounded-3xl p-8 shadow-2xl relative overflow-hidden"
+          style={{
+            borderLeft: '3px solid #6E8EF0',
+            boxShadow: '0 4px 16px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(110, 142, 240, 0.3) inset',
+          }}
+        >
+          {/* Subtle glow */}
+          <div className="absolute top-0 right-0 w-40 h-40 bg-blue-500/20 blur-2xl rounded-full pointer-events-none" />
+
           {/* Header */}
-          <div className="text-center mb-8">
-            <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
-              <Users className="w-8 h-8 text-white" />
+          <div className="text-center mb-8 relative z-10">
+            <div
+              className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4"
+              style={{
+                background: 'linear-gradient(135deg, #6E8EF0, #8BA5F5)',
+                boxShadow: '0 0 20px rgba(110, 142, 240, 0.5)',
+              }}
+            >
+              <Users className="w-10 h-10 text-white" strokeWidth={2.5} />
             </div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Свържете вашето дете</h1>
-            <p className="text-gray-600">Сканирайте QR кода или въведете кода от формуляра</p>
+            <h1
+              className="text-3xl font-extrabold text-white mb-2"
+              style={{ fontFamily: 'Nunito, sans-serif' }}
+            >
+              Свържете вашето дете
+            </h1>
+            <p
+              className="text-white/70 text-sm"
+              style={{ fontFamily: 'Quicksand, sans-serif' }}
+            >
+              Сканирайте QR кода или въведете кода от формуляра
+            </p>
           </div>
 
           {student ? (
             // Confirmation View
-            <div className="space-y-6">
-              <div className="p-6 bg-blue-50 border-2 border-blue-200 rounded-lg">
+            <div className="space-y-6 relative z-10">
+              <div
+                className="p-6 rounded-2xl relative overflow-hidden"
+                style={{
+                  background: 'rgba(110, 142, 240, 0.15)',
+                  border: '2px solid rgba(110, 142, 240, 0.3)',
+                }}
+              >
                 <div className="flex items-start gap-4">
-                  <div className="w-16 h-16 bg-blue-500 rounded-full flex items-center justify-center flex-shrink-0">
-                    <span className="text-2xl font-bold text-white">{student?.name.charAt(0)}</span>
+                  <div
+                    className="w-16 h-16 rounded-full flex items-center justify-center flex-shrink-0"
+                    style={{
+                      background: 'linear-gradient(135deg, #6E8EF0, #8BA5F5)',
+                      boxShadow: '0 0 15px rgba(110, 142, 240, 0.5)',
+                    }}
+                  >
+                    <span
+                      className="text-2xl font-extrabold text-white"
+                      style={{ fontFamily: 'Nunito, sans-serif' }}
+                    >
+                      {student?.name.charAt(0)}
+                    </span>
                   </div>
                   <div className="flex-1">
-                    <h3 className="text-xl font-bold text-gray-900 mb-2">{student?.name}</h3>
-                    <div className="space-y-1 text-sm text-gray-700">
+                    <h3
+                      className="text-xl font-extrabold text-white mb-2"
+                      style={{ fontFamily: 'Nunito, sans-serif' }}
+                    >
+                      {student?.name}
+                    </h3>
+                    <div
+                      className="space-y-1 text-sm text-white/80"
+                      style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 600 }}
+                    >
                       <p>
-                        <strong>Група:</strong> {student?.group}
+                        <span className="text-white/60">Група:</span> {student?.group}
                       </p>
                       {student?.dateOfBirth && (
                         <p>
-                          <strong>Дата на раждане:</strong> {formatDate(student?.dateOfBirth)}
+                          <span className="text-white/60">Дата на раждане:</span> {formatDate(student?.dateOfBirth)}
                         </p>
                       )}
                       <p>
-                        <strong>Тип обучение:</strong> {student?.studyType}
+                        <span className="text-white/60">Тип обучение:</span> {student?.studyType}
                       </p>
                       <p>
-                        <strong>Код:</strong> {student?.studentCode}
+                        <span className="text-white/60">Код:</span> {student?.studentCode}
                       </p>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-                <p className="text-sm text-yellow-900">
-                  <strong>Потвърдете:</strong> Искате ли да свържете това дете с вашия профил? След
+              <div
+                className="p-4 rounded-xl"
+                style={{
+                  background: 'rgba(255, 216, 50, 0.15)',
+                  border: '1px solid rgba(255, 216, 50, 0.3)',
+                }}
+              >
+                <p
+                  className="text-sm text-white"
+                  style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 600 }}
+                >
+                  <span className="font-bold" style={{ color: '#FFE566' }}>Потвърдете:</span> Искате ли да свържете това дете с вашия профил? След
                   това ще имате достъп до информация за плащания, домашни и събития.
                 </p>
               </div>
@@ -222,15 +319,21 @@ export default function LinkStudentPage() {
                 <button
                   onClick={handleCancel}
                   disabled={linking}
-                  className="btn flex-1 border-2 border-gray-300 hover:bg-gray-50 disabled:opacity-50"
+                  className="flex-1 py-3 px-4 rounded-xl font-bold text-white bg-white/10 hover:bg-white/20 disabled:opacity-50 transition-all flex items-center justify-center gap-2"
+                  style={{ fontFamily: 'Quicksand, sans-serif' }}
                 >
-                  <X className="w-4 h-4 mr-2" />
+                  <X className="w-4 h-4" />
                   Отказ
                 </button>
                 <button
                   onClick={handleConfirmLink}
                   disabled={linking}
-                  className="btn-primary flex-1 flex items-center justify-center gap-2"
+                  className="flex-1 py-3 px-4 rounded-xl font-bold text-white flex items-center justify-center gap-2 disabled:opacity-50 transition-all"
+                  style={{
+                    fontFamily: 'Quicksand, sans-serif',
+                    background: 'linear-gradient(135deg, #6E8EF0, #8BA5F5)',
+                    boxShadow: '0 0 20px rgba(110, 142, 240, 0.4)',
+                  }}
                 >
                   <CheckCircle className="w-4 h-4" />
                   {linking ? 'Свързване...' : 'Потвърди'}
@@ -239,37 +342,69 @@ export default function LinkStudentPage() {
             </div>
           ) : (
             // Scanner/Input View
-            <div className="space-y-4">
+            <div className="space-y-4 relative z-10">
               <button
                 onClick={() => setShowScanner(true)}
                 disabled={loading}
-                className="btn-primary w-full flex items-center justify-center gap-2 py-4 text-lg"
+                className="w-full flex items-center justify-center gap-3 py-4 px-6 rounded-xl font-bold text-white text-lg transition-all disabled:opacity-50"
+                style={{
+                  fontFamily: 'Quicksand, sans-serif',
+                  background: 'linear-gradient(135deg, #6E8EF0, #8BA5F5)',
+                  boxShadow: '0 0 20px rgba(110, 142, 240, 0.4)',
+                }}
               >
-                <QrCode className="w-6 h-6" />
+                <div
+                  className="w-8 h-8 rounded-full flex items-center justify-center bg-white/20"
+                >
+                  <QrCode className="w-5 h-5" strokeWidth={2.5} />
+                </div>
                 {loading ? 'Зареждане...' : 'Сканирай QR Код'}
               </button>
 
               <div className="text-center">
                 <button
                   onClick={() => navigate('/my-children')}
-                  className="text-sm text-gray-600 hover:text-gray-900 underline"
+                  className="text-sm text-white/60 hover:text-white underline font-bold"
+                  style={{ fontFamily: 'Quicksand, sans-serif' }}
                 >
                   Назад към моите деца
                 </button>
               </div>
 
-              <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                <p className="text-sm text-blue-900">
-                  <strong>Как работи?</strong>
-                  <br />
-                  1. Натиснете "Сканирай QR Код"
-                  <br />
-                  2. Позволете достъп до камерата
-                  <br />
-                  3. Насочете камерата към QR кода от формуляра на детето
-                  <br />
-                  4. Потвърдете свързването
+              <div
+                className="p-5 rounded-xl"
+                style={{
+                  background: 'rgba(110, 142, 240, 0.15)',
+                  border: '1px solid rgba(110, 142, 240, 0.3)',
+                }}
+              >
+                <p
+                  className="text-sm text-white font-bold mb-3"
+                  style={{ fontFamily: 'Nunito, sans-serif', color: '#8BA5F5' }}
+                >
+                  Как работи?
                 </p>
+                <ol
+                  className="space-y-2 text-sm text-white/80"
+                  style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 600 }}
+                >
+                  <li className="flex items-start gap-2">
+                    <span className="text-[#8BA5F5] font-bold">1.</span>
+                    <span>Натиснете "Сканирай QR Код"</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-[#8BA5F5] font-bold">2.</span>
+                    <span>Позволете достъп до камерата</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-[#8BA5F5] font-bold">3.</span>
+                    <span>Насочете камерата към QR кода от формуляра на детето</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-[#8BA5F5] font-bold">4.</span>
+                    <span>Потвърдете свързването</span>
+                  </li>
+                </ol>
               </div>
             </div>
           )}

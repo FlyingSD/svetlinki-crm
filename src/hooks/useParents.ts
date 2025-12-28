@@ -17,7 +17,7 @@ import {
 } from 'firebase/firestore'
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage'
 import { db, storage } from '@/lib/firebase'
-import { Parent, ParentFormValues } from '@/types'
+import { Parent, ParentFormValues, User } from '@/types'
 import { ERROR_MESSAGES, SUCCESS_MESSAGES } from '@/constants/messages'
 import { COLLECTIONS } from '@/lib/collections'
 import { validateDocumentOwnership } from '@/utils/security'
@@ -27,8 +27,36 @@ import toast from 'react-hot-toast'
 import { QUERY_KEYS } from '@/constants/queryKeys'
 import { logParentActivity } from '@/utils/auditLogger'
 
-// Collection reference
+// Collection references
 const parentsCollection = collection(db, COLLECTIONS?.PARENTS)
+const usersCollection = collection(db, COLLECTIONS?.USERS)
+
+/**
+ * Helper function to convert a User with role: 'parent' to a Parent-like object
+ * This allows Parent Portal users to appear in StudentModal dropdown
+ */
+function userToParent(user: User): Parent {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    phone: user.phone || '',
+    studentIds: user.studentIds || [],
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+    // Optional fields - not available from User, set as undefined
+    phone2: undefined,
+    address: undefined,
+    city: undefined,
+    relationship: undefined,
+    paymentMethod: undefined,
+    companyName: undefined,
+    companyVAT: undefined,
+    companyAddress: undefined,
+    notes: undefined,
+    videoUrls: undefined,
+  }
+}
 
 /**
  * Hook to get all parents with real-time updates
@@ -76,40 +104,92 @@ export function useParents(options?: { limit?: number }) {
     // - Parents: See ONLY themselves
 
     if (isAdmin) {
-      // Admins see parents (with optional limit)
-      const q = pageSize
+      // Admins see parents from BOTH collections:
+      // 1. Legacy parents collection
+      // 2. Users with role: 'parent' (from Parent Portal)
+      const parentsQuery = pageSize
         ? query(parentsCollection, orderBy('name'), limit(pageSize))
         : query(parentsCollection, orderBy('name'))
 
-      const unsubscribe = onSnapshot(
-        q,
+      // Query for users with role: 'parent'
+      const parentUsersQuery = query(usersCollection, where('role', '==', 'parent'))
+
+      // Store results from both collections
+      let legacyParents: Parent[] = []
+      let portalParents: Parent[] = []
+
+      const updateCombinedParents = () => {
+        // Combine and dedupe by email (prefer legacy parents collection)
+        const emailSet = new Set<string>()
+        const combined: Parent[] = []
+
+        // Add legacy parents first (they have priority)
+        legacyParents.forEach((p) => {
+          combined.push(p)
+          if (p.email) {emailSet.add(p.email.toLowerCase())}
+        })
+
+        // Add portal parents that don't already exist in legacy
+        portalParents.forEach((p) => {
+          if (!p.email || !emailSet.has(p.email.toLowerCase())) {
+            combined.push(p)
+          }
+        })
+
+        // Sort by name
+        combined.sort((a, b) => (a.name || '').localeCompare(b.name || ''))
+        setParents(combined)
+        setLoading(false)
+        setError(null)
+      }
+
+      const unsubscribe1 = onSnapshot(
+        parentsQuery,
         (snapshot) => {
-          const parentsData: Parent[] = []
+          legacyParents = []
           snapshot?.forEach((doc) => {
-            parentsData?.push({
+            legacyParents.push({
               id: doc?.id,
               ...doc?.data(),
             } as Parent)
           })
-          setParents(parentsData)
-          setLoading(false)
-          setError(null)
+          updateCombinedParents()
         },
         (err) => {
-          console.error('Error fetching parents:', err)
+          console.error('Error fetching legacy parents:', err)
           setError(err as Error)
           setLoading(false)
           toast?.error(ERROR_MESSAGES?.LOAD_PARENTS_ERROR)
         }
       )
 
-      return () => unsubscribe()
+      const unsubscribe2 = onSnapshot(
+        parentUsersQuery,
+        (snapshot) => {
+          portalParents = []
+          snapshot?.forEach((doc) => {
+            const userData = { id: doc.id, ...doc.data() } as User
+            portalParents.push(userToParent(userData))
+          })
+          updateCombinedParents()
+        },
+        (err) => {
+          console.error('Error fetching portal parents:', err)
+          // Don't fail completely if portal parents fail
+          setLoading(false)
+        }
+      )
+
+      return () => {
+        unsubscribe1()
+        unsubscribe2()
+      }
     } else if (isTeacher && userData?.assignedGroups && userData.assignedGroups.length > 0) {
       // Teachers see only parents of students in their assigned groups
       // Step 1: Get students in teacher's groups
-      const studentsCollection = collection(db, COLLECTIONS?.STUDENTS)
+      const studentsCollectionRef = collection(db, COLLECTIONS?.STUDENTS)
       const studentsQuery = query(
-        studentsCollection,
+        studentsCollectionRef,
         where('group', 'in', userData.assignedGroups)
       )
 
@@ -130,7 +210,7 @@ export function useParents(options?: { limit?: number }) {
               return
             }
 
-            // Step 3: Query parents with those IDs (batch for 10+ parents)
+            // Step 3: Query parents with those IDs from BOTH collections
             const parentIds = Array.from(parentIdSet)
             const batches: string[][] = []
             for (let i = 0; i < parentIds?.length; i += 10) {
@@ -138,18 +218,49 @@ export function useParents(options?: { limit?: number }) {
             }
 
             const allParents: Parent[] = []
+            const foundEmails = new Set<string>()
+
+            // Query legacy parents collection
             for (const batch of batches) {
-              const parentsQuery = query(
-                parentsCollection,
-                where('__name__', 'in', batch),
-                orderBy('name')
-              )
-              const parentsSnapshot = await getDocs(parentsQuery)
-              parentsSnapshot?.forEach((doc) => {
-                allParents?.push({ id: doc?.id, ...doc?.data() } as Parent)
-              })
+              try {
+                const legacyParentsQuery = query(
+                  parentsCollection,
+                  where('__name__', 'in', batch)
+                )
+                const parentsSnapshot = await getDocs(legacyParentsQuery)
+                parentsSnapshot?.forEach((doc) => {
+                  const parent = { id: doc?.id, ...doc?.data() } as Parent
+                  allParents.push(parent)
+                  if (parent.email) {foundEmails.add(parent.email.toLowerCase())}
+                })
+              } catch (err) {
+                console.error('Error fetching from parents collection:', err)
+              }
             }
 
+            // Query users collection for parents (Parent Portal users)
+            for (const batch of batches) {
+              try {
+                const portalParentsQuery = query(
+                  usersCollection,
+                  where('__name__', 'in', batch),
+                  where('role', '==', 'parent')
+                )
+                const usersSnapshot = await getDocs(portalParentsQuery)
+                usersSnapshot?.forEach((doc) => {
+                  const userData = { id: doc.id, ...doc.data() } as User
+                  // Only add if not already found in legacy collection (by email)
+                  if (!userData.email || !foundEmails.has(userData.email.toLowerCase())) {
+                    allParents.push(userToParent(userData))
+                  }
+                })
+              } catch (err) {
+                console.error('Error fetching from users collection:', err)
+              }
+            }
+
+            // Sort by name
+            allParents.sort((a, b) => (a.name || '').localeCompare(b.name || ''))
             setParents(allParents)
             setLoading(false)
             setError(null)

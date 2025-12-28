@@ -397,6 +397,117 @@ export function useStudentsByParent(parentId: string) {
 }
 
 /**
+ * Hook to get students by group ID with real-time updates
+ *
+ * @description Fetches all students in a specific group.
+ * Supports both the deprecated single 'group' field and the new 'groups' array.
+ *
+ * @param {string} groupId - The group ID to filter by
+ * @returns {{students: Student[], loading: boolean}} Students in this group
+ *
+ * @example
+ * ```tsx
+ * function GroupStudentList({ groupId }: { groupId: string }) {
+ *   const { students, loading } = useStudentsByGroup(groupId)
+ *
+ *   if (loading) return <Spinner />
+ *
+ *   return students.map(s => <StudentCard key={s.id} {...s} />)
+ * }
+ * ```
+ */
+export function useStudentsByGroup(groupId: string) {
+  const [students, setStudents] = useState<Student[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (!groupId) {
+      setStudents([])
+      setLoading(false)
+      return
+    }
+
+    // We need to query both 'groups' array AND 'group' string field
+    // because students may have either (or both) depending on when they were created
+    const unsubscribes: (() => void)[] = []
+    const studentsFromGroups = new Map<string, Student>()
+    const studentsFromGroup = new Map<string, Student>()
+    let groupsQueryDone = false
+    let groupQueryDone = false
+
+    const updateStudents = () => {
+      if (groupsQueryDone && groupQueryDone) {
+        // Merge results from both queries (dedupe by id)
+        const merged = new Map<string, Student>()
+        studentsFromGroups.forEach((s, id) => merged.set(id, s))
+        studentsFromGroup.forEach((s, id) => merged.set(id, s))
+
+        // Filter for active, non-deleted students and sort by name
+        const result = Array.from(merged.values())
+          .filter(s => s.status === 'active' && !s.isDeleted)
+          .sort((a, b) => a.name.localeCompare(b.name))
+
+        setStudents(result)
+        setLoading(false)
+      }
+    }
+
+    // Query 1: Students with 'groups' array containing this groupId
+    const groupsQuery = query(
+      studentsCollection,
+      where('groups', 'array-contains', groupId)
+    )
+
+    const unsubGroups = onSnapshot(
+      groupsQuery,
+      (snapshot) => {
+        studentsFromGroups.clear()
+        snapshot?.forEach((doc) => {
+          studentsFromGroups.set(doc.id, migrateStudentData({ id: doc?.id, ...doc?.data() }))
+        })
+        groupsQueryDone = true
+        updateStudents()
+      },
+      (error) => {
+        // Index might not exist for 'groups' array - that's ok, skip it
+        console.warn('Groups array query failed (index may not exist):', error.message)
+        groupsQueryDone = true
+        updateStudents()
+      }
+    )
+    unsubscribes.push(unsubGroups)
+
+    // Query 2: Students with 'group' string field matching this groupId
+    const groupQuery = query(
+      studentsCollection,
+      where('group', '==', groupId)
+    )
+
+    const unsubGroup = onSnapshot(
+      groupQuery,
+      (snapshot) => {
+        studentsFromGroup.clear()
+        snapshot?.forEach((doc) => {
+          studentsFromGroup.set(doc.id, migrateStudentData({ id: doc?.id, ...doc?.data() }))
+        })
+        groupQueryDone = true
+        updateStudents()
+      },
+      (error) => {
+        console.warn('Group string query failed:', error.message)
+        groupQueryDone = true
+        updateStudents()
+      }
+    )
+    unsubscribes.push(unsubGroup)
+
+    return () => unsubscribes.forEach(unsub => unsub())
+  }, [groupId])
+
+  return { students, loading }
+}
+
+/**
  * Hook to add a new student
  *
  * @description Creates a new student record with automatic timestamp and ownership tracking.

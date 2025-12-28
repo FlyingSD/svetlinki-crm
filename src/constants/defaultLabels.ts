@@ -33,6 +33,7 @@ export const DEFAULT_LABELS = {
     errors: '⚠️ Грешки',
     adminPanel: '👑 Admin Panel',
     myChildren: 'Моите деца',
+    gameCenter: 'GameCenter',
   },
 
   // ============================================================================
@@ -102,6 +103,10 @@ export const DEFAULT_LABELS = {
     myChildren: {
       title: 'Моите деца',
       subtitle: 'Преглед на информация за всички деца',
+    },
+    gameCenter: {
+      title: 'GameCenter',
+      subtitle: 'Управление на токени, награди и класация',
     },
   },
 

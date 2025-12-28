@@ -27,6 +27,7 @@ export default function PermissionsTab() {
       reports: false,
       errors: true,
       'my-children': false,
+      'game-center': true,
     },
     parent: {
       dashboard: true,
@@ -43,6 +44,7 @@ export default function PermissionsTab() {
       reports: false,
       errors: false,
       'my-children': true,
+      'game-center': false,
     },
   }
 
@@ -113,6 +115,7 @@ export default function PermissionsTab() {
     reports: 'Репорти',
     errors: '⚠️ Грешки',
     'my-children': 'Моите деца',
+    'game-center': 'GameCenter',
   }
 
   const toggleFeature = (role: 'teacher' | 'parent', feature: FeatureName) => {

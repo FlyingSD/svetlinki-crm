@@ -9,6 +9,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import { Mail, Lock, ArrowLeft, GraduationCap, Eye, EyeOff } from 'lucide-react'
 import toast from 'react-hot-toast'
+import SvetlinkiBackground from '@/components/parent/SvetlinkiBackground'
 
 export default function TeacherLoginPage() {
   const [email, setEmail] = useState('')
@@ -61,40 +62,45 @@ export default function TeacherLoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-blue-50 flex items-center justify-center p-4">
-      <div className="max-w-md w-full">
+    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+      {/* Dark Animated Background from Parent Portal */}
+      <SvetlinkiBackground />
+
+      <div className="max-w-md w-full relative z-10">
         {/* Back Button */}
         <Link
           to="/"
-          className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-8 transition-colors"
+          className="inline-flex items-center gap-2 text-white/60 hover:text-blue-400 mb-8 transition-colors font-medium group"
         >
-          <ArrowLeft className="w-5 h-5" />
+          <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
           Назад към начална страница
         </Link>
 
         {/* Card */}
-        <div className="bg-white rounded-2xl shadow-xl p-8">
+        <div className="glass-panel rounded-3xl p-8 animate-slide-in">
           {/* Header */}
           <div className="text-center mb-8">
-            <div className="w-16 h-16 bg-gradient-to-br from-purple-500 to-pink-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
-              <GraduationCap className="w-8 h-8 text-white" />
+            <div className="w-20 h-20 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-blue-500/30 transform hover:scale-105 transition-transform duration-300">
+              <GraduationCap className="w-10 h-10 text-white" />
             </div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Вход за Учител</h1>
-            <p className="text-gray-600">Влезте в профила си за достъп до вашите групи и ученици</p>
+            <h1 className="text-3xl font-bold text-white mb-3">Вход за Учител</h1>
+            <p className="text-white/60 text-sm md:text-base">
+              Влезте в профила си за достъп до вашите групи и ученици
+            </p>
           </div>
 
           {/* Email/Password Form */}
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Имейл</label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+          <form onSubmit={handleLogin} className="space-y-5">
+            <div className="group">
+              <label className="block text-sm font-medium text-white/60 mb-1.5 ml-1">Имейл</label>
+              <div className="relative transition-all duration-300 focus-within:scale-[1.01]">
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40 group-focus-within:text-blue-400 transition-colors" />
                 <input
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e?.target.value)}
-                  placeholder="teacher@school?.com"
-                  className="input pl-10"
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="teacher@school.com"
+                  className="w-full bg-white/10 border border-white/20 rounded-2xl py-3.5 pl-12 pr-4 text-white placeholder-white/40 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-400/30 transition-all duration-300"
                   disabled={loading}
                   autoFocus
                   data-testid="login-email-input"
@@ -102,23 +108,23 @@ export default function TeacherLoginPage() {
               </div>
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Парола</label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+            <div className="group">
+              <label className="block text-sm font-medium text-white/60 mb-1.5 ml-1">Парола</label>
+              <div className="relative transition-all duration-300 focus-within:scale-[1.01]">
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40 group-focus-within:text-blue-400 transition-colors" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   value={password}
-                  onChange={(e) => setPassword(e?.target.value)}
+                  onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="input pl-10 pr-10"
+                  className="w-full bg-white/10 border border-white/20 rounded-2xl py-3.5 pl-12 pr-12 text-white placeholder-white/40 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-400/30 transition-all duration-300"
                   disabled={loading}
                   data-testid="login-password-input"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-white/40 hover:text-blue-400 transition-colors p-1"
                   tabIndex={-1}
                 >
                   {showPassword ? (
@@ -130,19 +136,19 @@ export default function TeacherLoginPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-sm">
-              <label className="flex items-center gap-2 cursor-pointer">
+            <div className="flex items-center justify-between text-sm pt-1">
+              <label className="flex items-center gap-2 cursor-pointer group">
                 <input
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-4 h-4 text-purple-600 border-gray-300 rounded focus:ring-purple-500"
+                  className="w-4 h-4 text-blue-500 bg-white/10 border-white/30 rounded focus:ring-blue-500 transition-all cursor-pointer"
                 />
-                <span className="text-gray-700">Запомни ме</span>
+                <span className="text-white/60 group-hover:text-white transition-colors">Запомни ме</span>
               </label>
               <Link
                 to="/forgot-password?role=teacher"
-                className="text-purple-600 hover:text-purple-700 font-medium"
+                className="text-blue-400 hover:text-blue-300 font-semibold hover:underline"
               >
                 Забравена парола?
               </Link>
@@ -151,21 +157,31 @@ export default function TeacherLoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="btn-primary w-full bg-gradient-to-r from-purple-500 to-pink-600 hover:from-purple-600 hover:to-pink-700"
+              className="w-full bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-bold py-4 px-6 rounded-2xl shadow-lg shadow-blue-500/30 hover:shadow-xl hover:shadow-blue-500/40 hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 disabled:opacity-70 disabled:cursor-not-allowed mt-2"
               data-testid="login-submit-button"
             >
-              {loading ? 'Влизане...' : 'Вход'}
+              {loading ? (
+                <div className="flex items-center justify-center gap-2">
+                  <div className="w-5 h-5 border-3 border-white/30 border-t-white rounded-full animate-spin" />
+                  <span>Влизане...</span>
+                </div>
+              ) : 'Вход'}
             </button>
           </form>
 
           {/* Info Box */}
-          <div className="mt-6 p-4 bg-purple-50 border border-purple-200 rounded-lg">
-            <p className="text-sm text-purple-900">
+          <div className="mt-8 p-5 bg-blue-500/10 rounded-2xl border border-blue-500/20">
+            <p className="text-sm text-blue-300 leading-relaxed">
               <strong>Забележка:</strong> Учителските профили се създават от администратор. Ако
               нямате профил, моля свържете се с администратора.
             </p>
           </div>
         </div>
+
+        {/* Footer info */}
+        <p className="text-center text-xs text-white/40 mt-8">
+          Светлинки CRM &bull; Учителски Портал
+        </p>
       </div>
     </div>
   )

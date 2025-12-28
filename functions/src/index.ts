@@ -16,7 +16,17 @@
 import * as functions from 'firebase-functions'
 import * as admin from 'firebase-admin'
 
+// Import parent notification triggers
+import {
+  onStudentHomeworkUpdate,
+  onTokenTransaction,
+  onParentNoteAdded,
+} from './parentNotifications'
+
 admin.initializeApp()
+
+// Re-export parent notification functions
+export { onStudentHomeworkUpdate, onTokenTransaction, onParentNoteAdded }
 
 // ============================================================================
 // TYPES
@@ -887,6 +897,178 @@ export const processReminders = functions.pubsub
             functions.logger.error(`Error sending lesson reminder:`, err)
             stats.errors++
           }
+
+          // === PARENT NOTIFICATIONS FOR LESSON ===
+          // Get students in this group to notify their parents
+          try {
+            const groupStudentsSnapshot = await admin.firestore()
+              .collection('students')
+              .where('group', '==', group.name)
+              .where('isDeleted', '==', false)
+              .get()
+
+            for (const studentDoc of groupStudentsSnapshot.docs) {
+              const student = studentDoc.data()
+              const parentIds = student.parentIds || []
+
+              for (const parentId of parentIds) {
+                // Unique key for parent lesson reminder
+                const parentReminderKey = `${groupDoc.id}-${currentDay}-${slotTime}-parent-${parentId}`
+
+                if (await wasReminderSentRecently(parentId, 'lesson', parentReminderKey)) {
+                  continue
+                }
+
+                try {
+                  await createNotification({
+                    userId: parentId,
+                    type: 'lesson',
+                    title: 'Имате урок след 1 час',
+                    body: `${student.name} - ${group.name} в ${slotTime}`,
+                    priority: 'medium',
+                    referenceType: 'group',
+                    referenceId: groupDoc.id,
+                  })
+                  stats.lessons++
+                } catch (err) {
+                  functions.logger.error(`Error sending parent lesson reminder:`, err)
+                  stats.errors++
+                }
+              }
+            }
+          } catch (err) {
+            functions.logger.error(`Error fetching students for group ${group.name}:`, err)
+          }
+          // === END PARENT NOTIFICATIONS ===
+        }
+      }
+
+      // ========================================
+      // 1b. PARENT LESSON REMINDERS - 1 DAY BEFORE
+      // ========================================
+      // Check for lessons tomorrow at this time
+      const tomorrowDay = (currentDay + 1) % 7
+      const tomorrowGroups = await admin.firestore()
+        .collection('groups')
+        .where('status', '==', 'active')
+        .get()
+
+      for (const groupDoc of tomorrowGroups.docs) {
+        const group = groupDoc.data()
+        const schedule = group.schedule || []
+
+        for (const slot of schedule) {
+          const slotDay = slot.day || slot.dayOfWeek
+          if (slotDay !== tomorrowDay && slotDay !== getDayName(tomorrowDay)) continue
+
+          const slotTime = slot.time || slot.startTime
+          if (!slotTime) continue
+
+          // Check if lesson time matches current hour (so notification sent 24h before)
+          const [slotHour] = slotTime.split(':').map(Number)
+          if (slotHour !== currentHour) continue
+
+          // Get students in this group to notify their parents
+          try {
+            const groupStudentsSnapshot = await admin.firestore()
+              .collection('students')
+              .where('group', '==', group.name)
+              .where('isDeleted', '==', false)
+              .get()
+
+            for (const studentDoc of groupStudentsSnapshot.docs) {
+              const student = studentDoc.data()
+              const parentIds = student.parentIds || []
+
+              for (const parentId of parentIds) {
+                const parentReminderKey = `${groupDoc.id}-${tomorrowDay}-${slotTime}-parent-1day-${parentId}`
+
+                if (await wasReminderSentRecently(parentId, 'lesson', parentReminderKey)) {
+                  continue
+                }
+
+                try {
+                  await createNotification({
+                    userId: parentId,
+                    type: 'lesson',
+                    title: 'Имате урок утре',
+                    body: `${student.name} - ${group.name} в ${slotTime}`,
+                    priority: 'low',
+                    referenceType: 'group',
+                    referenceId: groupDoc.id,
+                  })
+                  stats.lessons++
+                } catch (err) {
+                  functions.logger.error(`Error sending parent 1-day lesson reminder:`, err)
+                  stats.errors++
+                }
+              }
+            }
+          } catch (err) {
+            functions.logger.error(`Error fetching students for 1-day reminder ${group.name}:`, err)
+          }
+        }
+      }
+
+      // ========================================
+      // 1c. PARENT LESSON REMINDERS - 3 HOURS BEFORE
+      // ========================================
+      // Check for lessons starting in 3 hours
+      const threeHoursFromNow = (currentHour + 3) % 24
+
+      for (const groupDoc of groupsSnapshot.docs) {
+        const group = groupDoc.data()
+        const schedule = group.schedule || []
+
+        for (const slot of schedule) {
+          const slotDay = slot.day || slot.dayOfWeek
+          if (slotDay !== currentDay && slotDay !== getDayName(currentDay)) continue
+
+          const slotTime = slot.time || slot.startTime
+          if (!slotTime) continue
+
+          const [slotHour] = slotTime.split(':').map(Number)
+          if (slotHour !== threeHoursFromNow) continue
+
+          // Get students in this group to notify their parents
+          try {
+            const groupStudentsSnapshot = await admin.firestore()
+              .collection('students')
+              .where('group', '==', group.name)
+              .where('isDeleted', '==', false)
+              .get()
+
+            for (const studentDoc of groupStudentsSnapshot.docs) {
+              const student = studentDoc.data()
+              const parentIds = student.parentIds || []
+
+              for (const parentId of parentIds) {
+                const parentReminderKey = `${groupDoc.id}-${currentDay}-${slotTime}-parent-3hr-${parentId}`
+
+                if (await wasReminderSentRecently(parentId, 'lesson', parentReminderKey)) {
+                  continue
+                }
+
+                try {
+                  await createNotification({
+                    userId: parentId,
+                    type: 'lesson',
+                    title: 'Имате урок след 3 часа',
+                    body: `${student.name} - ${group.name} в ${slotTime}`,
+                    priority: 'medium',
+                    referenceType: 'group',
+                    referenceId: groupDoc.id,
+                  })
+                  stats.lessons++
+                } catch (err) {
+                  functions.logger.error(`Error sending parent 3-hour lesson reminder:`, err)
+                  stats.errors++
+                }
+              }
+            }
+          } catch (err) {
+            functions.logger.error(`Error fetching students for 3-hour reminder ${group.name}:`, err)
+          }
         }
       }
 
@@ -947,6 +1129,32 @@ export const processReminders = functions.pubsub
             stats.errors++
           }
         }
+
+        // === PARENT PAYMENT NOTIFICATIONS ===
+        const parentIds = student.parentIds || []
+        for (const parentId of parentIds) {
+          // Check if already sent to this parent
+          if (await wasReminderSentRecently(parentId, 'payment_reminder', studentDoc.id)) {
+            continue
+          }
+
+          try {
+            await createNotification({
+              userId: parentId,
+              type: 'payment_reminder',
+              title: `Предстои плащане след ${daysUntilDue} дни`,
+              body: `${student.name} - ${student.fee || 0} лв.`,
+              priority: daysUntilDue <= 1 ? 'high' : 'medium',
+              referenceType: 'student',
+              referenceId: studentDoc.id,
+            })
+            stats.payments++
+          } catch (err) {
+            functions.logger.error(`Error sending parent payment reminder:`, err)
+            stats.errors++
+          }
+        }
+        // === END PARENT PAYMENT NOTIFICATIONS ===
       }
 
       // ========================================
@@ -1945,6 +2153,120 @@ export const sendWeeklyDigest = functions.pubsub
       return { sent: sentCount }
     } catch (error) {
       functions.logger.error('Error in sendWeeklyDigest:', error)
+      return null
+    }
+  })
+
+// ============================================================================
+// DAILY HOMEWORK SUMMARY FOR TEACHERS
+// ============================================================================
+
+/**
+ * Scheduled function to send daily homework summary to teachers
+ * Runs once daily and summarizes all homework logged by parents in the past 24 hours
+ */
+export const processDailyHomeworkSummary = functions.pubsub
+  .schedule('0 8 * * *') // Every day at 8:00 AM Sofia time
+  .timeZone('Europe/Sofia')
+  .onRun(async () => {
+    const db = admin.firestore()
+    const now = new Date()
+    const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000)
+
+    functions.logger.info('Processing daily homework summary...', {
+      from: yesterday.toISOString(),
+      to: now.toISOString(),
+    })
+
+    try {
+      // Query token transactions from past 24 hours with type 'homework'
+      const transactionsSnapshot = await db.collection('tokenTransactions')
+        .where('type', '==', 'homework')
+        .where('createdAt', '>=', admin.firestore.Timestamp.fromDate(yesterday))
+        .get()
+
+      if (transactionsSnapshot.empty) {
+        functions.logger.info('No homework logged in past 24 hours')
+        return { sent: 0, students: 0 }
+      }
+
+      // Group transactions by studentId
+      const studentHomework: Record<string, {
+        studentId: string
+        studentName: string
+        count: number
+        totalTokens: number
+      }> = {}
+
+      for (const doc of transactionsSnapshot.docs) {
+        const tx = doc.data()
+        const studentId = tx.studentId
+
+        if (!studentHomework[studentId]) {
+          studentHomework[studentId] = {
+            studentId,
+            studentName: tx.studentName || 'Ученик',
+            count: 0,
+            totalTokens: 0,
+          }
+        }
+
+        studentHomework[studentId].count++
+        studentHomework[studentId].totalTokens += tx.amount || 0
+      }
+
+      const studentIds = Object.keys(studentHomework)
+      functions.logger.info(`Found ${studentIds.length} students with homework logged`)
+
+      // Get all teachers and admins
+      const usersSnapshot = await db.collection('users')
+        .where('role', 'in', ['admin', 'teacher'])
+        .where('isActive', '==', true)
+        .get()
+
+      let sentCount = 0
+
+      // Send individual notification per student to each teacher
+      for (const userDoc of usersSnapshot.docs) {
+        const userId = userDoc.id
+
+        for (const studentId of studentIds) {
+          const student = studentHomework[studentId]
+
+          // Check if already sent (avoid duplicates)
+          const alreadySent = await wasReminderSentRecently(
+            userId,
+            'homework_logged_daily',
+            `${studentId}-${now.toISOString().split('T')[0]}`,
+            24
+          )
+
+          if (alreadySent) {
+            continue
+          }
+
+          try {
+            await createNotification({
+              userId,
+              type: 'homework_logged_daily',
+              title: `${student.studentName} приключи с домашното`,
+              body: `Отбелязано домашно: ${student.count} пъти (+${student.totalTokens} токена)`,
+              priority: 'low',
+              referenceType: 'student',
+              referenceId: studentId,
+            })
+            sentCount++
+          } catch (err) {
+            functions.logger.error(`Error sending homework summary notification:`, err)
+          }
+        }
+      }
+
+      functions.logger.info(`Daily homework summary: sent ${sentCount} notifications for ${studentIds.length} students`)
+
+      return { sent: sentCount, students: studentIds.length }
+    } catch (error) {
+      functions.logger.error('Error processing daily homework summary:', error)
       return null
     }
   })

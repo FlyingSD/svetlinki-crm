@@ -1,12 +1,20 @@
 import { useState, useEffect, useMemo, memo } from 'react'
-import { X, Save, Calendar, BookOpen, User, FileText, Award, MessageSquare, CheckCircle2 } from 'lucide-react'
+import { X, Save, Calendar, BookOpen, User, FileText, MessageSquare, CheckCircle2, Plus, Trash2, ListChecks, Coins } from 'lucide-react'
 import { useAddHomework, useUpdateHomework } from '@/hooks/useHomework'
+import { useCreateHomeworkRows } from '@/hooks/useHomeworkRows'
 import { useStudents } from '@/hooks/useStudents'
 import { useAuth } from '@/hooks/useAuth'
+import { useGameSettings } from '@/hooks/useGameSettings'
 import { Homework, HomeworkFormValues } from '@/types'
 import ErrorAlert from '@/components/ErrorAlert'
 import { Timestamp } from 'firebase/firestore'
 import { ErrorMessage } from '@/utils/errorMessages'
+
+// Type for homework rows during creation
+interface HomeworkRowInput {
+  id: string // Temporary ID for React key
+  description: string
+}
 
 /**
  * HomeworkModal Component
@@ -36,10 +44,18 @@ function HomeworkModal({ homework, studentId: initialStudentId, onClose, default
   // HOOKS & STATE MANAGEMENT
   // ============================================================================
 
-  const { userData, isAdmin, isTeacher } = useAuth()
+  const { userData, isAdmin, isTeacher, loading: authLoading } = useAuth()
   const addHomework = useAddHomework()
   const updateHomework = useUpdateHomework()
+  const createHomeworkRows = useCreateHomeworkRows()
   const { students } = useStudents()
+  const { settings: gameSettings } = useGameSettings()
+
+  // State for homework rows (gamification)
+  const [rows, setRows] = useState<HomeworkRowInput[]>([
+    { id: crypto.randomUUID(), description: '' }
+  ])
+  const [newRowDescription, setNewRowDescription] = useState('')
 
   // Form state
   const [formData, setFormData] = useState<HomeworkFormValues>({
@@ -227,6 +243,42 @@ function HomeworkModal({ homework, studentId: initialStudentId, onClose, default
   }
 
   // ============================================================================
+  // ROW MANAGEMENT HANDLERS (GameCenter Integration)
+  // ============================================================================
+
+  /**
+   * Add a new row to the homework
+   */
+  const handleAddRow = () => {
+    if (newRowDescription.trim()) {
+      setRows([...rows, { id: crypto.randomUUID(), description: newRowDescription.trim() }])
+      setNewRowDescription('')
+    }
+  }
+
+  /**
+   * Remove a row from the homework
+   */
+  const handleRemoveRow = (rowId: string) => {
+    setRows(rows.filter(r => r.id !== rowId))
+  }
+
+  /**
+   * Update a row description
+   */
+  const handleUpdateRow = (rowId: string, description: string) => {
+    setRows(rows.map(r => r.id === rowId ? { ...r, description } : r))
+  }
+
+  /**
+   * Calculate total potential tokens for all rows
+   */
+  const totalPotentialTokens = useMemo(() => {
+    const validRows = rows.filter(r => r.description.trim())
+    return validRows.length * (gameSettings?.tokensPerHomeworkRow || 1)
+  }, [rows, gameSettings?.tokensPerHomeworkRow])
+
+  // ============================================================================
   // FORM SUBMISSION (SoC: Business Logic)
   // ============================================================================
 
@@ -274,14 +326,25 @@ function HomeworkModal({ homework, studentId: initialStudentId, onClose, default
     try {
       // Step 4: Submit (CREATE vs UPDATE)
       if (homework) {
-        // UPDATE MODE
+        // UPDATE MODE - No rows modification for existing homework
         await updateHomework?.mutateAsync({
           id: homework?.id,
           data: dataToSubmit,
         })
       } else {
-        // CREATE MODE
-        await addHomework?.mutateAsync(dataToSubmit)
+        // CREATE MODE - Create homework + rows
+        const homeworkId = await addHomework?.mutateAsync(dataToSubmit)
+
+        // Step 4b: Create homework rows (for GameCenter gamification)
+        const validRows = rows.filter(r => r.description.trim())
+        if (homeworkId && validRows.length > 0) {
+          await createHomeworkRows?.mutateAsync({
+            homeworkId,
+            studentId: formData.studentId,
+            studentName: selectedStudent?.name || formData.studentName,
+            rows: validRows.map(r => ({ description: r.description.trim() })),
+          })
+        }
       }
 
       // Step 5: Close modal on success
@@ -305,6 +368,18 @@ function HomeworkModal({ homework, studentId: initialStudentId, onClose, default
   // ============================================================================
   // PERMISSION CHECK (PoLP: Principle of Least Privilege)
   // ============================================================================
+
+  // Wait for auth to load before checking permissions
+  if (authLoading) {
+    return (
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 text-center">
+          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-gray-600">Зареждане...</p>
+        </div>
+      </div>
+    )
+  }
 
   // Only Teachers and Admins can create/edit homework
   if (!isAdmin && !isTeacher) {
@@ -509,6 +584,85 @@ function HomeworkModal({ homework, studentId: initialStudentId, onClose, default
                 />
               </div>
 
+              {/* ========== HOMEWORK ROWS (GameCenter) ========== */}
+              {!homework && (
+                <div className="lg:col-span-2 bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl p-5 shadow-sm border border-amber-200">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center">
+                        <ListChecks className="w-4 h-4 text-amber-600" />
+                      </div>
+                      <div>
+                        <h3 className="font-semibold text-gray-900">Задачи за токени</h3>
+                        <p className="text-xs text-gray-500">Всяка задача = {gameSettings?.tokensPerHomeworkRow || 1} токен при изпълнение</p>
+                      </div>
+                    </div>
+                    {rows.filter(r => r.description.trim()).length > 0 && (
+                      <div className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-100 rounded-full">
+                        <Coins className="w-4 h-4 text-amber-600" />
+                        <span className="text-sm font-semibold text-amber-700">{totalPotentialTokens} токена</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Existing rows */}
+                  <div className="space-y-2 mb-3">
+                    {rows.map((row, index) => (
+                      <div key={row.id} className="flex items-center gap-2">
+                        <span className="text-xs text-gray-400 w-5">{index + 1}.</span>
+                        <input
+                          type="text"
+                          className="flex-1 px-3 py-2 border border-amber-200 rounded-lg focus:ring-2 focus:ring-amber-400 focus:border-transparent transition-all bg-white text-sm"
+                          placeholder="Описание на задачата..."
+                          value={row.description}
+                          onChange={(e) => handleUpdateRow(row.id, e.target.value)}
+                        />
+                        {rows.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveRow(row.id)}
+                            className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            title="Премахни задача"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Add new row */}
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      className="flex-1 px-3 py-2 border border-amber-200 rounded-lg focus:ring-2 focus:ring-amber-400 focus:border-transparent transition-all bg-white text-sm"
+                      placeholder="Добави нова задача..."
+                      value={newRowDescription}
+                      onChange={(e) => setNewRowDescription(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          handleAddRow()
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddRow}
+                      disabled={!newRowDescription.trim()}
+                      className="p-2 bg-amber-500 text-white rounded-lg hover:bg-amber-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      title="Добави задача"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <p className="text-xs text-gray-500 mt-3">
+                    Учениците ще отбелязват задачите като завършени. Учителите верифицират и дават токени.
+                  </p>
+                </div>
+              )}
+
               {/* ========== ASSIGNED DATE ========== */}
               <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
                 <div className="flex items-center gap-2 mb-4">
@@ -596,13 +750,13 @@ function HomeworkModal({ homework, studentId: initialStudentId, onClose, default
             </button>
             <button
               type="submit"
-              disabled={addHomework?.isPending || updateHomework?.isPending || errors?.length > 0}
+              disabled={addHomework?.isPending || updateHomework?.isPending || createHomeworkRows?.isPending || errors?.length > 0}
               className="flex-1 px-6 py-3 bg-gradient-to-r from-teal-500 to-cyan-500 text-white rounded-xl hover:from-teal-600 hover:to-cyan-600 transition-all font-medium shadow-lg shadow-teal-500/25 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
-              {addHomework?.isPending || updateHomework?.isPending ? (
+              {addHomework?.isPending || updateHomework?.isPending || createHomeworkRows?.isPending ? (
                 <>
                   <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Запазва се...
+                  {createHomeworkRows?.isPending ? 'Създава задачи...' : 'Запазва се...'}
                 </>
               ) : (
                 <>

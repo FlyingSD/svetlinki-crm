@@ -132,14 +132,26 @@ export default function AttendancePage() {
   const handleSave = async () => {
     const recordsToSave = attendanceRecords
       .filter((record) => record?.status !== null)
-      .map((record) => ({
-        studentId: record?.studentId,
-        studentName: record?.studentName,
-        eventId: undefined,
-        date: selectedDate,
-        status: record?.status!,
-        notes: record?.notes?.trim() || undefined,
-      }))
+      .map((record) => {
+        // Build object without undefined values (Firestore doesn't accept undefined)
+        const data: {
+          studentId: string
+          studentName: string
+          date: Date
+          status: AttendanceStatus
+          notes?: string
+        } = {
+          studentId: record?.studentId,
+          studentName: record?.studentName,
+          date: selectedDate,
+          status: record?.status!,
+        }
+        // Only add notes if not empty
+        if (record?.notes?.trim()) {
+          data.notes = record.notes.trim()
+        }
+        return data
+      })
 
     if (recordsToSave.length === 0) {
       alert('Моля отбележете поне един ученик')

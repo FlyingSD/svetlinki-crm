@@ -10,6 +10,7 @@ import {
   GROUP_STATUS_OPTIONS,
   GROUP_STATUS_LABELS,
   GROUP_LEVEL_OPTIONS,
+  GROUP_LEVEL_LABELS,
   DAYS_OF_WEEK_OPTIONS,
 } from '@/constants/appConstants'
 
@@ -97,11 +98,37 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e?.preventDefault()
 
-    const groupData = {
-      ...formData,
+    // Build the update data (only include defined values)
+    const groupData: Partial<Group> = {
+      name: formData.name,
       level: formData.level as Group['level'],
-      schedule: schedule?.length > 0 ? (schedule as Group['schedule']) : undefined,
+      price: formData.price,
+      priceEUR: formData.priceEUR,
+      currentStudents: formData.currentStudents,
+      status: formData.status,
+      // Schedule - always include, empty array if no schedule
+      schedule: schedule.length > 0
+        ? schedule.map(s => ({
+            dayOfWeek: s.dayOfWeek as 'Понеделник' | 'Вторник' | 'Сряда' | 'Четвъртък' | 'Петък' | 'Събота' | 'Неделя',
+            startTime: s.startTime,
+            endTime: s.endTime,
+            ...(s.location ? { location: s.location } : {}),
+          }))
+        : [],
     }
+
+    // Only add optional fields if they have values (Firestore doesn't accept undefined)
+    if (formData.description) {groupData.description = formData.description}
+    if (formData.teacherId) {groupData.teacherId = formData.teacherId}
+    if (formData.teacherName) {groupData.teacherName = formData.teacherName}
+    if (formData.subject) {groupData.subject = formData.subject}
+    if (formData.capacity !== undefined) {groupData.capacity = formData.capacity}
+    if (formData.startDate) {groupData.startDate = formData.startDate}
+    if (formData.endDate) {groupData.endDate = formData.endDate}
+    if (formData.notes) {groupData.notes = formData.notes}
+
+    console.log('📅 GroupModal saving schedule:', schedule)
+    console.log('📦 GroupModal saving data:', groupData)
 
     if (group) {
       // Update existing group
@@ -282,18 +309,18 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
                   )}
                 </div>
 
-                {/* Level */}
+                {/* Level - Age Group */}
                 <div>
-                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">Ниво</label>
+                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">Възрастова група</label>
                   <select
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900"
                     value={formData?.level}
                     onChange={(e) => setFormData({ ...formData, level: e?.target.value })}
                   >
-                    <option value="">Без ниво</option>
+                    <option value="">Без възрастова група</option>
                     {GROUP_LEVEL_OPTIONS?.map((level) => (
                       <option key={level} value={level}>
-                        {level}
+                        {GROUP_LEVEL_LABELS[level] || level}
                       </option>
                     ))}
                   </select>
@@ -343,12 +370,11 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
                 {/* BGN */}
                 <div>
                   <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
-                    Сума в лева <span className="text-red-500">*</span>
+                    Сума в лева
                   </label>
                   <div className="flex gap-2">
                     <input
                       type="number"
-                      required
                       min="0"
                       step="0.01"
                       className="flex-1 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all text-gray-900"
@@ -368,7 +394,6 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
                   <div className="flex gap-2">
                     <input
                       type="number"
-                      required
                       min="0"
                       step="0.01"
                       className="flex-1 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900"

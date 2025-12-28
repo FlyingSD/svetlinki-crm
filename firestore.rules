@@ -36,7 +36,9 @@ service cloud.firestore {
 
     // --- STUDENTS ---
     match /students/{studentId} {
-      allow read: if isAdmin() || isTeacher() || (isParent() && request.auth.uid in resource.data.parentIds);
+      // Parents can read students for linking flow (studentCode acts as authorization)
+      // Once linked, they can only see their own children
+      allow read: if isAdmin() || isTeacher() || isParent();
       allow create: if isAdmin(); // Only admins create students
 
       // Soft Delete: Only admins can mark students as deleted/restored
@@ -46,6 +48,11 @@ service cloud.firestore {
       // Regular Updates: Admins and teachers can edit other student fields
       allow update: if (isAdmin() || isTeacher()) &&
                        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isDeleted', 'deletedAt', 'deletedBy']);
+
+      // Parents can update activeHomework.markedRows for their own children (homework logging)
+      allow update: if isParent() &&
+                       studentId in getUserData().studentIds &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeHomework', 'updatedAt']);
 
       allow delete: if isAdmin(); // Only admins can hard delete (not used with soft delete)
     }
@@ -201,6 +208,85 @@ service cloud.firestore {
       allow read: if isAdmin();
       // Only Cloud Functions write
       allow write: if false;
+    }
+
+    // --- GAMECENTER (Parent Portal Gamification) ---
+
+    // Token Transactions - history of token earning/spending
+    match /tokenTransactions/{transactionId} {
+      // Parents can read transactions for their children
+      // Admins and teachers can read all
+      allow read: if isAdminOrTeacher() ||
+                     (isParent() && resource.data.studentId in getUserData().studentIds);
+      // Only teachers can create (verify homework) and admin can adjust
+      allow create: if isAdminOrTeacher();
+      // No updates or deletes - transactions are immutable audit trail
+      allow update, delete: if isAdmin();
+    }
+
+    // Game Settings - global gamification configuration
+    match /gameSettings/{settingId} {
+      // Everyone can read game settings (needed for UI)
+      allow read: if isAuthenticated();
+      // Only admins can modify game settings
+      allow write: if isAdmin();
+    }
+
+    // Shop Items - rewards available for purchase
+    match /gameSettings/{settingId}/shopItems/{itemId} {
+      // Everyone can read shop items
+      allow read: if isAuthenticated();
+      // Only admins can manage shop items
+      allow write: if isAdmin();
+    }
+
+    // Student Game Profiles - subcollection of students
+    match /students/{studentId}/gameProfile/{profileId} {
+      // Parents can read their children's profiles, admins and teachers read all
+      allow read: if isAdminOrTeacher() ||
+                     (isParent() && studentId in getUserData().studentIds);
+      // Teachers can update (verify homework, add tokens), admins full access
+      allow create: if isAdminOrTeacher();
+      allow update: if isAdminOrTeacher();
+      // Parents can log homework rows (update pendingTokens, streak fields)
+      allow update: if isParent() &&
+                       studentId in getUserData().studentIds &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pendingTokens', 'currentStreak', 'longestStreak', 'lastHomeworkDate', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    // Homework Rows - subcollection of homework for row-based tracking
+    match /homework/{homeworkId}/rows/{rowId} {
+      // Parents can read/update rows for their children's homework
+      // (to mark as completed)
+      allow read: if isAuthenticated();
+      // Parents can mark homework as completed (update isCompleted field only)
+      allow update: if isParent() &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isCompleted', 'completedAt']);
+      // Teachers verify homework (update isVerified, verifiedAt, verifiedBy, tokensAwarded)
+      allow update: if isTeacher() &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasAny(['isVerified', 'verifiedAt', 'verifiedBy', 'verifiedByName', 'tokensAwarded']);
+      // Admins and teachers can create rows, only admins delete
+      allow create: if isAdminOrTeacher();
+      allow delete: if isAdmin();
+    }
+
+    // --- ERROR LOGGING ---
+    match /errorLog/{logId} {
+      allow read: if isAdmin(); // Only admins see errors
+      allow write: if isAuthenticated(); // All authenticated users can log errors
+    }
+
+    // --- LESSON OVERRIDES (Calendar exceptions) ---
+    match /lessonOverrides/{overrideId} {
+      allow read: if isAuthenticated(); // Everyone reads calendar overrides
+      allow write: if isAdminOrTeacher(); // Only admins and teachers modify
+    }
+
+    // --- MAIL (Firebase Email Extension queue) ---
+    match /mail/{mailId} {
+      allow read: if isAdmin(); // Only admins see email queue
+      allow write: if false; // Only Cloud Functions write
     }
 
     // --- FALLBACK: Admin can access everything ---

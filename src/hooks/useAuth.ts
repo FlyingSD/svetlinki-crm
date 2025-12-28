@@ -6,9 +6,13 @@ import {
   signOut as firebaseSignOut,
   onAuthStateChanged,
   sendPasswordResetEmail,
+  updatePassword,
+  reauthenticateWithCredential,
+  EmailAuthProvider,
+  deleteUser,
   User as FirebaseUser,
 } from 'firebase/auth'
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore'
+import { doc, getDoc, setDoc, serverTimestamp, deleteDoc } from 'firebase/firestore'
 import { auth, db, googleProvider } from '@/lib/firebase'
 import { User, UserRole } from '@/types'
 import toast from 'react-hot-toast'
@@ -221,6 +225,71 @@ export function useAuth() {
     }
   }
 
+  const changePassword = async (currentPassword: string, newPassword: string) => {
+    try {
+      if (!user) {
+        throw new Error('Не сте влезли в системата')
+      }
+
+      // Reauthenticate first
+      const credential = EmailAuthProvider.credential(user.email!, currentPassword)
+      await reauthenticateWithCredential(user, credential)
+
+      // Update password
+      await updatePassword(user, newPassword)
+      toast?.success('Паролата беше сменена успешно!')
+    } catch (error: unknown) {
+      console.error('Change password error:', error)
+
+      const err = error as { code?: string; message?: string }
+      if (err.code === 'auth/wrong-password') {
+        toast?.error('Грешна текуща парола')
+      } else if (err.code === 'auth/weak-password') {
+        toast?.error('Новата парола трябва да е поне 6 символа')
+      } else if (err.code === 'auth/requires-recent-login') {
+        toast?.error('Моля, излезте и влезте отново преди смяна на паролата')
+      } else {
+        toast?.error('Грешка при смяна на парола: ' + (err?.message || 'Неизвестна грешка'))
+      }
+
+      throw error
+    }
+  }
+
+  const deleteAccount = async (password: string) => {
+    try {
+      if (!user) {
+        throw new Error('Не сте влезли в системата')
+      }
+
+      // Reauthenticate first
+      const credential = EmailAuthProvider.credential(user.email!, password)
+      await reauthenticateWithCredential(user, credential)
+
+      // Delete user document from Firestore
+      const userDocRef = doc(db, 'users', user.uid)
+      await deleteDoc(userDocRef)
+
+      // Delete Firebase Auth user
+      await deleteUser(user)
+
+      toast?.success('Акаунтът беше изтрит успешно')
+    } catch (error: unknown) {
+      console.error('Delete account error:', error)
+
+      const err = error as { code?: string; message?: string }
+      if (err.code === 'auth/wrong-password') {
+        toast?.error('Грешна парола')
+      } else if (err.code === 'auth/requires-recent-login') {
+        toast?.error('Моля, излезте и влезте отново преди изтриване на акаунта')
+      } else {
+        toast?.error('Грешка при изтриване на акаунт: ' + (err?.message || 'Неизвестна грешка'))
+      }
+
+      throw error
+    }
+  }
+
   const signOut = async () => {
     try {
       await firebaseSignOut(auth)
@@ -228,6 +297,37 @@ export function useAuth() {
     } catch (error: unknown) {
       console.error('Sign out error:', error)
       toast?.error('Грешка при излизане')
+      throw error
+    }
+  }
+
+  const updateUserProfile = async (data: { name?: string; phone?: string }) => {
+    try {
+      if (!user) {
+        throw new Error('Не сте влезли в системата')
+      }
+
+      // Update users collection
+      // Note: Legacy parents in 'parents' collection are managed separately by admin
+      // Portal parents are stored in 'users' collection and synced via useParents hook
+      const userDocRef = doc(db, 'users', user.uid)
+      await setDoc(userDocRef, {
+        ...data,
+        updatedAt: serverTimestamp(),
+      }, { merge: true })
+
+      // Update local state
+      if (userData) {
+        setUserData({
+          ...userData,
+          ...data,
+        })
+      }
+
+      toast?.success('Профилът беше обновен успешно!')
+    } catch (error: unknown) {
+      console.error('Update profile error:', error)
+      toast?.error('Грешка при обновяване на профила')
       throw error
     }
   }
@@ -248,6 +348,9 @@ export function useAuth() {
     signUp,
     signOut,
     resetPassword,
+    changePassword,
+    deleteAccount,
+    updateUserProfile,
     isAdmin,
     isTeacher,
     isTeacherOrAbove, // NEW: Use this for teacher OR admin access

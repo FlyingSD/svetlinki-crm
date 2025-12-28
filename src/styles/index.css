@@ -1,6 +1,9 @@
 /* Calendar styles - must be before @tailwind */
 @import './calendar.css';
 
+/* Parent portal background styles - imported globally to ensure they load */
+@import '../components/parent/SvetlinkiBackground.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

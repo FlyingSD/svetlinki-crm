@@ -1,12 +1,14 @@
 import { useState, useEffect, memo, useMemo } from 'react'
-import { X, Save, Calendar, UserPlus, Tag, Plus, Trash2 } from 'lucide-react'
+import { X, Save, Calendar, UserPlus, Tag, Plus, Trash2, Gamepad2, MessageSquare, Send } from 'lucide-react'
 import { useAddStudent, useUpdateStudent } from '@/hooks/useStudents'
 import { useGroups } from '@/hooks/useGroups'
 import { useParents } from '@/hooks/useParents'
 import { useDiscountsByStudent, useAddDiscount, useDeleteDiscount } from '@/hooks/useDiscounts'
-import { Student, StudentFormValues, Discount } from '@/types'
+import { useInitGameProfile } from '@/hooks/useStudentGameProfile'
+import { useAuth } from '@/hooks/useAuth'
+import { Student, StudentFormValues, Discount, StudyAgeGroup, ParentNote } from '@/types'
 import ParentModal from './ParentModal'
-import { bgnToEur, eurToBgn, formatCurrency } from '@/utils/formatters'
+import { bgnToEur, eurToBgn, formatCurrency, formatDate } from '@/utils/formatters'
 import { Timestamp } from 'firebase/firestore'
 import {
   STUDENT_STATUS,
@@ -26,6 +28,7 @@ interface StudentModalProps {
 function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
   const addStudent = useAddStudent()
   const updateStudent = useUpdateStudent()
+  const initGameProfile = useInitGameProfile()
   const { groups, loading: loadingGroups } = useGroups()
   const { parents, loading: loadingParents } = useParents()
 
@@ -33,6 +36,9 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
   const { discounts, loading: loadingDiscounts } = useDiscountsByStudent(student?.id || '')
   const addDiscount = useAddDiscount()
   const deleteDiscount = useDeleteDiscount()
+
+  // 📬 Parent Notes - get current user for note creation
+  const { userData } = useAuth()
 
   const [formData, setFormData] = useState<StudentFormValues>({
     name: '',
@@ -50,9 +56,11 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
   })
 
   const [currencyInput, setCurrencyInput] = useState<'BGN' | 'EUR'>('BGN')
-  const [customGroup, setCustomGroup] = useState(false)
   const [showParentModal, setShowParentModal] = useState(false)
   const [newParentId, setNewParentId] = useState<string | null>(null)
+
+  // 🎮 GameCenter: Възрастова група за определяне на уроци за Level 1
+  const [studyAgeGroup, setStudyAgeGroup] = useState<StudyAgeGroup>('7-8')
 
   // 🆕 ПРИОРИТЕТ 3.1: Discount form state
   const [showDiscountForm, setShowDiscountForm] = useState(false)
@@ -72,6 +80,10 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
     startDate: Date
     endDate: Date
   }>>([])
+
+  // 📬 Parent Notes state
+  const [parentNotes, setParentNotes] = useState<ParentNote[]>([])
+  const [newNoteText, setNewNoteText] = useState('')
 
   // Add newly created parent to the student's parentIds
   useEffect(() => {
@@ -116,6 +128,8 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
         baseFee: student?.baseFee || 0,
         discountId: student?.discountId || '',
       })
+      // 📬 Load parent notes
+      setParentNotes(student?.parentNotes || [])
     }
   }, [student])
 
@@ -129,7 +143,15 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
       ...restFormData,
       fee: activeDiscount ? finalFee : formData.fee, // Use final discounted fee
       feeEUR: activeDiscount ? finalFeeEUR : formData.feeEUR,
+      parentNotes, // 📬 Include parent notes
     }
+
+    // 🔧 FIX: Remove undefined values - Firebase doesn't accept undefined in updateDoc()
+    Object.keys(submitData).forEach((key) => {
+      if (submitData[key] === undefined) {
+        delete submitData[key]
+      }
+    })
 
     // 🔧 FIX DISCOUNT BUG: Preserve baseFee and discountId in two cases:
     // 1. If there's an active discount right now
@@ -167,6 +189,22 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
       // Add new student
       const result = await addStudent?.mutateAsync(submitData)
       const newStudentId = result?.id // 🔧 FIX: Extract ID from result object
+
+      // 🎮 GameCenter: Initialize game profile for new student
+      if (newStudentId) {
+        try {
+          const isIndividual = formData.studyType === 'Индивидуално'
+          await initGameProfile.mutateAsync({
+            studentId: newStudentId,
+            ageGroup: studyAgeGroup,
+            isIndividual,
+          })
+        } catch (error) {
+          console.error('Error initializing game profile:', error)
+          // Don't block student creation if game profile fails
+          toast.error('Ученикът е създаден, но GameCenter профилът не беше инициализиран')
+        }
+      }
 
       // 🆕 Apply queued discounts after student creation
       if (newStudentId && queuedDiscounts.length > 0) {
@@ -304,6 +342,32 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
     toast.success('Отстъпката е премахната')
   }
 
+  // 📬 Handle adding a new parent note
+  const handleAddParentNote = () => {
+    if (!newNoteText.trim()) {
+      toast.error('Моля, въведете текст на бележката')
+      return
+    }
+
+    const newNote: ParentNote = {
+      id: `note_${Date.now()}`,
+      text: newNoteText.trim(),
+      createdAt: new Date(),
+      createdBy: userData?.id || 'unknown',
+      createdByName: userData?.name || 'Учител',
+    }
+
+    setParentNotes([...parentNotes, newNote])
+    setNewNoteText('')
+    toast.success('Бележката е добавена')
+  }
+
+  // 📬 Handle removing a parent note
+  const handleRemoveParentNote = (noteId: string) => {
+    setParentNotes(parentNotes.filter((n) => n.id !== noteId))
+    toast.success('Бележката е премахната')
+  }
+
   // 🆕 TASK 1: Calculate final fee based on active discounts
   const { finalFee, finalFeeEUR, activeDiscount } = useMemo(() => {
     // Get active discounts (for existing students)
@@ -409,7 +473,7 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
                 {/* Group */}
                 <div>
                   <label htmlFor="student-group" className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
-                    Група <span className="text-red-500">*</span>
+                    Група
                   </label>
                   {loadingGroups ? (
                     <div className="px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl flex items-center gap-2">
@@ -420,23 +484,16 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
                     <>
                       <select
                         id="student-group"
-                        required={!customGroup}
                         data-testid="student-group-select"
                         className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900"
-                        value={customGroup ? '__custom__' : formData?.group}
+                        value={formData?.group}
                         onChange={(e) => {
-                          if (e.target.value === '__custom__') {
-                            setCustomGroup(true)
-                            setFormData({ ...formData, group: '', groups: [] })
-                          } else {
-                            setCustomGroup(false)
-                            const groupValue = e?.target.value
-                            setFormData({
-                              ...formData,
-                              group: groupValue,
-                              groups: groupValue ? [groupValue] : []
-                            })
-                          }
+                          const groupValue = e?.target.value
+                          setFormData({
+                            ...formData,
+                            group: groupValue,
+                            groups: groupValue ? [groupValue] : []
+                          })
                         }}
                       >
                         <option value="">Изберете група</option>
@@ -447,24 +504,11 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
                               {group?.name} {group?.subject ? `(${group?.subject})` : ''}
                             </option>
                           ))}
-                        <option value="__custom__">+ Нова група</option>
                       </select>
-                      {customGroup && (
-                        <input
-                          type="text"
-                          required
-                          className="w-full mt-2 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                          placeholder="Име на нова група..."
-                          value={formData?.group}
-                          onChange={(e) => {
-                            const groupValue = e?.target.value
-                            setFormData({
-                              ...formData,
-                              group: groupValue,
-                              groups: groupValue ? [groupValue] : []
-                            })
-                          }}
-                        />
+                      {groups.filter((g) => g.status === 'active').length === 0 && (
+                        <p className="text-xs text-amber-600 mt-1">
+                          Няма активни групи. Създайте група от меню Групи.
+                        </p>
                       )}
                     </>
                   )}
@@ -494,6 +538,32 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
                     ))}
                   </select>
                 </div>
+
+                {/* 🎮 Age Group for GameCenter */}
+                {!student && (
+                  <div>
+                    <label htmlFor="student-age-group" className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                      <span className="flex items-center gap-1">
+                        <Gamepad2 className="w-3 h-3" />
+                        Възрастова група
+                      </span>
+                    </label>
+                    <select
+                      id="student-age-group"
+                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900"
+                      value={studyAgeGroup}
+                      onChange={(e) => setStudyAgeGroup(e.target.value as StudyAgeGroup)}
+                    >
+                      <option value="5-6">5-6 години (26 урока за Level 1)</option>
+                      <option value="7-8">7-8 години (16 урока за Level 1)</option>
+                      <option value="9-12">9-12 години (10 урока за Level 1)</option>
+                    </select>
+                    <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+                      <Gamepad2 className="w-3 h-3" />
+                      За GameCenter прогресия
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -946,20 +1016,111 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
               )}
             </div>
 
-            {/* Section: Бележки - Full Width */}
+            {/* Section: Вътрешни бележки (само за учители) */}
             <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100 lg:col-span-2">
               <div className="flex items-center gap-2 mb-4">
                 <div className="w-8 h-8 bg-cyan-100 rounded-lg flex items-center justify-center">
                   <Save className="w-4 h-4 text-cyan-600" />
                 </div>
-                <h3 className="font-bold text-gray-900">Бележки</h3>
+                <h3 className="font-bold text-gray-900">Вътрешни бележки</h3>
+                <span className="text-xs text-gray-400">(само за учители)</span>
               </div>
               <textarea
                 className="w-full h-24 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl resize-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all text-gray-900"
-                placeholder="Допълнителна информация за ученика..."
+                placeholder="Вътрешна информация за ученика (не се вижда от родители)..."
                 value={formData?.notes}
                 onChange={(e) => setFormData({ ...formData, notes: e?.target.value })}
               />
+            </div>
+
+            {/* Section: Бележки за родителя (видими в Parent Portal) */}
+            <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100 lg:col-span-2">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center">
+                    <MessageSquare className="w-4 h-4 text-indigo-600" />
+                  </div>
+                  <h3 className="font-bold text-gray-900">Бележки за родителя</h3>
+                  {parentNotes.length > 0 && (
+                    <span className="px-2 py-0.5 bg-indigo-100 text-indigo-700 text-xs rounded-full">
+                      {parentNotes.length}
+                    </span>
+                  )}
+                </div>
+                <span className="text-xs text-indigo-500">Вижда се в Parent Portal</span>
+              </div>
+
+              {/* Add new note input */}
+              <div className="flex gap-2 mb-4">
+                <input
+                  type="text"
+                  className="flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all text-gray-900"
+                  placeholder="Напиши бележка за родителя..."
+                  value={newNoteText}
+                  onChange={(e) => setNewNoteText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      handleAddParentNote()
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={handleAddParentNote}
+                  className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl transition-colors flex items-center gap-2"
+                >
+                  <Send className="w-4 h-4" />
+                  Добави
+                </button>
+              </div>
+
+              {/* Parent notes list (small icons/chips) */}
+              {parentNotes.length > 0 ? (
+                <div className="space-y-2 max-h-48 overflow-y-auto">
+                  {parentNotes.map((note, index) => {
+                    const noteDate = note.createdAt instanceof Date
+                      ? note.createdAt
+                      : 'toDate' in note.createdAt
+                        ? note.createdAt.toDate()
+                        : new Date()
+
+                    return (
+                      <div
+                        key={note.id}
+                        className={`flex items-start gap-3 p-3 rounded-xl ${
+                          index % 2 === 0 ? 'bg-indigo-50' : 'bg-purple-50'
+                        }`}
+                      >
+                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                          {index + 1}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm text-gray-800 break-words">{note.text}</p>
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className="text-xs text-gray-500">
+                              {formatDate(noteDate)}
+                            </span>
+                            <span className="text-xs text-gray-400">•</span>
+                            <span className="text-xs text-gray-500">{note.createdByName}</span>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveParentNote(note.id)}
+                          className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+              ) : (
+                <p className="text-sm text-gray-400 text-center py-4">
+                  Няма бележки за родителя
+                </p>
+              )}
             </div>
 
           </div>

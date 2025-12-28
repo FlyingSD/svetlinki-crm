@@ -23,6 +23,11 @@ export type NotificationType =
   | 'inventory_low'    // Low stock alert (admin only)
   | 'event_rescheduled' // Event time changed
   | 'system'           // System notifications
+  // Parent notifications
+  | 'homework_verified'      // Teacher verified homework → Parent
+  | 'tokens_awarded'         // Tokens awarded to student → Parent
+  | 'homework_logged_daily'  // Parent logged homework → Teacher (daily)
+  | 'teacher_note'           // Teacher added note → Parent
 
 /**
  * Priority levels for notifications

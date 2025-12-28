@@ -14,9 +14,44 @@ export interface User {
   isActive: boolean // User account status (default: true)
   assignedGroups?: string[] // For teachers - which groups they teach
   studentIds?: string[] // For parents - their children's IDs
+  lastNotesViewedAt?: Record<string, Date | Timestamp> // For parents - tracks when notes were last viewed per child
   createdAt: Date | Timestamp
   lastLogin?: Date | Timestamp
   updatedAt?: Date | Timestamp
+}
+
+// Запис за дневно въвеждане на домашно (история)
+export interface HomeworkDailyEntry {
+  date: string // ISO date string (YYYY-MM-DD) за лесно групиране
+  rows: number // Брой въведени редове този ден
+  loggedAt: Date | Timestamp // Точен момент на логване
+  isBonus?: boolean // Флаг за бонус работа (над totalRows)
+}
+
+// Активно домашно за ученик (GameCenter integration)
+export interface ActiveHomework {
+  id: string // homework document ID
+  title: string // "30 реда за следващия урок"
+  description?: string // Условие/бележка от учителя (показва се в Parent Portal)
+  totalRows: number // Общо редове за решаване (напр. 30)
+  markedRows: number // Колко е маркирал родителя (напр. 25)
+  bonusRows?: number // Бонус редове (над totalRows) - допълнителна работа
+  assignedDate: Date | Timestamp // Кога е зададено
+  dueDate: Date | Timestamp // Краен срок
+  lessonBefore: number // На кой урок беше преди домашното
+  lessonAfter: number // На кой урок ще бъде след (lessonBefore + 1)
+  groupId?: string // ID на групата (ако е групово)
+  groupName?: string // Име на групата (денормализирано)
+  dailyEntries?: HomeworkDailyEntry[] // История на дневните въвеждания
+}
+
+// 📬 Бележка от учител за родител (Z-style chat в Parent Portal)
+export interface ParentNote {
+  id: string
+  text: string // Съдържание на бележката
+  createdAt: Date | Timestamp
+  createdBy: string // Teacher/Admin User ID
+  createdByName: string // Име на учителя (денормализирано)
 }
 
 // Student interface
@@ -39,7 +74,10 @@ export interface Student {
   deletedByName?: string // 🆕 Име на изтрилия потребител (за показване в UI)
   studyType: string // Динамично от SystemConfig.studyTypes
   parentIds: string[] // 🔄 Масив от ID-та на родители (може да има 2+ родители)
-  notes?: string // Бележки
+  notes?: string // Вътрешни бележки (само за учители)
+  parentNotes?: ParentNote[] // 📬 Бележки видими за родителите (Z-style chat)
+  // 🎮 GameCenter integration
+  activeHomework?: ActiveHomework | null // Текущо активно домашно (само едно наведнъж)
   createdBy: string // User ID на създателя (за ownership validation)
   createdAt: Date | Timestamp
   updatedAt?: Date | Timestamp
@@ -408,6 +446,9 @@ export interface ActivityLog {
     | 'group'
     | 'homework'
     | 'attendance'
+    | 'tokenTransaction'
+    | 'shopItem'
+    | 'gameSettings'
   entityId: string
   description: string
   metadata?: Record<string, any> // Additional details (e.g., changed fields, old values)
@@ -434,6 +475,9 @@ export interface AuditLogFilters {
     | 'group'
     | 'homework'
     | 'attendance'
+    | 'tokenTransaction'
+    | 'shopItem'
+    | 'gameSettings'
   severity?: 'info' | 'warning' | 'error'
   searchTerm?: string // Search in description field
 }
@@ -568,6 +612,7 @@ export type FeatureName =
   | 'reports'
   | 'errors'
   | 'my-children'
+  | 'game-center'
 
 export interface RoleFeaturePermissions {
   teacher: Record<FeatureName, boolean>
@@ -604,6 +649,218 @@ export interface UserProfile extends User {
   // - assignedGroups?: string[] (optional - for teachers)
   // - studentIds?: string[] (optional - for parents)
 }
+
+// ============================================================================
+// GAMECENTER (Parent Portal Gamification) Types
+// ============================================================================
+
+// Възрастова група на ученик (определя брой уроци за Level 1)
+export type StudyAgeGroup = '5-6' | '7-8' | '9-12'
+
+// Тип на токен транзакция
+export type TokenTransactionType =
+  | 'homework_completed' // Домашно завършено (+1)
+  | 'homework_row_completed' // Ред домашно завършен (+1)
+  | 'streak_bonus' // Бонус за серия (+2/+3/+5)
+  | 'level_up_bonus' // Бонус за ниво (+10)
+  | 'teacher_bonus' // Ръчен бонус от учител
+  | 'reward_purchase' // Покупка от магазина (-)
+  | 'admin_adjustment' // Корекция от админ (+/-)
+
+// Токен транзакция - история на печелене/харчене
+export interface TokenTransaction {
+  id: string
+  studentId: string
+  studentName: string // Денормализирано
+  type: TokenTransactionType
+  amount: number // + за печелене, - за харчене
+  balance: number // Баланс след транзакцията
+  description: string // Човешко описание (напр. "Домашно: Упражнение 5")
+  relatedHomeworkId?: string // ID на домашното (ако има)
+  relatedShopItemId?: string // ID на артикула от магазина (ако има)
+  verifiedBy?: string // Teacher ID (за homework verification)
+  verifiedByName?: string // Teacher name (денормализирано)
+  createdAt: Date | Timestamp
+}
+
+// Профил за игрите - разширение на Student
+export interface StudentGameProfile {
+  studentId: string
+  // Token system
+  tokens: number // Потвърдени токени (могат да се харчат)
+  pendingTokens: number // Чакащи потвърждение от учител
+  totalEarned: number // Общо спечелени (за статистика)
+  totalSpent: number // Общо похарчени (за статистика)
+  // Level system
+  currentLevel: number // Текущо ниво (1, 2, 3...)
+  lessonsCompleted: number // Завършени уроци в текущото ниво
+  lessonsForNextLevel: number // Уроци нужни за следващо ниво
+  // Streak system
+  currentStreak: number // Текуща серия (дни)
+  longestStreak: number // Най-дълга серия (за статистика)
+  lastHomeworkDate?: Date | Timestamp // Последно домашно
+  // Age group (determines lesson counts)
+  studyAgeGroup: StudyAgeGroup
+  // Flags
+  isIndividual: boolean // Ученик без група (индивидуално обучение)
+  // Timestamps
+  createdAt: Date | Timestamp
+  updatedAt: Date | Timestamp
+}
+
+// Ред от домашно (row-based система)
+export interface HomeworkRow {
+  id: string
+  homeworkId: string // Parent homework ID
+  studentId: string
+  studentName: string // Денормализирано
+  rowNumber: number // Номер на реда (1, 2, 3...)
+  description: string // Описание на задачата
+  isCompleted: boolean // Маркирано от родител
+  completedAt?: Date | Timestamp // Кога е маркирано
+  isVerified: boolean // Потвърдено от учител
+  verifiedAt?: Date | Timestamp // Кога е потвърдено
+  verifiedBy?: string // Teacher ID
+  verifiedByName?: string // Teacher name (денормализирано)
+  tokensAwarded: number // Токени дадени (обикновено 1)
+  createdAt: Date | Timestamp
+}
+
+// Статус на домашно за верификация (Teacher view)
+export type HomeworkVerificationStatus = 'pending' | 'verified' | 'rejected'
+
+// Артикул от магазина за награди
+export interface ShopItem {
+  id: string
+  name: string // Име на наградата
+  description: string // Описание
+  imageUrl?: string // Снимка
+  price: number // Цена в токени
+  category: 'physical' | 'digital' | 'experience' // Тип награда
+  stock?: number // Наличност (undefined = неограничена)
+  isActive: boolean // Активен в магазина
+  sortOrder: number // Подредба в магазина
+  createdAt: Date | Timestamp
+  updatedAt?: Date | Timestamp
+}
+
+// Настройки за игрите (per-school)
+export interface GameSettings {
+  id: string // Usually 'default'
+  // Token rewards
+  tokensPerHomeworkRow: number // Default: 1
+  streakBonus2Days: number // Default: 2
+  streakBonus4Days: number // Default: 3
+  streakBonusPerfectWeek: number // Default: 5
+  levelUpBonus: number // Default: 10
+  // Level system per age group (lessons for Level 1)
+  lessonsLevel1_5to6: number // Default: 26
+  lessonsLevel1_7to8: number // Default: 16
+  lessonsLevel1_9to12: number // Default: 10
+  lessonsLevel2Plus: number // Default: 15 (for all age groups)
+  // Leaderboard settings
+  leaderboardEnabled: boolean
+  leaderboardShowTokens: boolean
+  leaderboardShowLevel: boolean
+  // Shop settings
+  shopEnabled: boolean
+  // Timestamps
+  updatedBy: string
+  updatedAt: Date | Timestamp
+}
+
+// Запис от класацията
+export interface LeaderboardEntry {
+  rank: number
+  studentId: string
+  studentName: string
+  studentAvatar?: string // URL or initials
+  tokens: number // Current balance (can go down when spent)
+  totalEarned: number // Lifetime earned (never decreases) - used for ranking
+  level: number
+  streak: number
+  // For UI display
+  isCurrentUser?: boolean // Highlight if viewing their own child
+  isReadyForExam?: boolean // Shows "ГОТОВ ЗА ИЗПИТ" badge when lessonsCompleted >= lessonsForNextLevel
+}
+
+// Pending homework for teacher verification
+export interface PendingHomeworkVerification {
+  homeworkRowId: string
+  homeworkId: string
+  studentId: string
+  studentName: string
+  groupId?: string
+  groupName?: string
+  rowDescription: string
+  completedAt: Date | Timestamp
+  // For batch operations
+  isSelected?: boolean
+}
+
+// Today's lesson for GameCenter dashboard
+export interface TodaysLesson {
+  type: 'group' | 'individual'
+  id: string // Group ID or Student ID
+  name: string // Group name or Student name
+  time: string // Start time (e.g., "17:00")
+  endTime?: string // End time (e.g., "18:00")
+  location?: string // Lesson location
+  studentCount: number // Number of students (1 for individual)
+  lessonRange?: string // "12-14" for groups (min-max current lesson)
+  currentLesson?: number // For individuals - their current lesson
+  teacherId?: string // Teacher assigned to this lesson
+  teacherName?: string // Teacher name (denormalized)
+  status?: 'scheduled' | 'in_progress' | 'completed' // Lesson status for today
+}
+
+// ============================================================================
+// LESSON TRACKING - Per-student lesson history
+// ============================================================================
+
+/**
+ * Тип на урока - определя дали прогресът се увеличава
+ *
+ * - 'new': Нов материал - +1 урок
+ * - 'repeat': Повторение - без промяна
+ * - 'skipped': Прескочен урок - +1 урок (с причина)
+ * - 'absent': Отсъстващ - без промяна
+ */
+export type LessonType = 'new' | 'repeat' | 'skipped' | 'absent'
+
+/**
+ * Запис на проведен урок - съхранява се в students/{id}/lessons subcollection
+ *
+ * @description Всеки урок се записва в историята на ученика.
+ * Само уроци с тип 'new' или 'skipped' увеличават lessonsCompleted.
+ */
+export interface LessonRecord {
+  id: string
+  studentId: string
+  studentName: string // Денормализирано
+  date: Date | Timestamp
+  // Lesson details
+  lessonType: LessonType // Тип на урока
+  lessonNumber: number // Номер на урока в текущото ниво (1-26 или 1-15)
+  levelAtTime: number // Нивото по време на урока
+  // Group info (if group lesson)
+  groupId?: string
+  groupName?: string
+  // Homework assigned
+  homeworkAssigned?: number // Брой редове (0 ако няма)
+  // Teacher info
+  teacherId: string
+  teacherName: string // Денормализирано
+  // Optional notes
+  notes?: string // Причина за прескачане и т.н.
+  // Timestamps
+  createdAt: Date | Timestamp
+}
+
+// Form values for GameCenter
+export type TokenTransactionFormValues = Omit<TokenTransaction, 'id' | 'createdAt' | 'balance'>
+export type ShopItemFormValues = Omit<ShopItem, 'id' | 'createdAt' | 'updatedAt'>
+export type GameSettingsFormValues = Omit<GameSettings, 'id' | 'updatedAt' | 'updatedBy'>
 
 // Form values for creating/editing
 // studentCode is auto-generated, so it's optional in the form
