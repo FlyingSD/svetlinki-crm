@@ -59,3 +59,7 @@ backups/
 
 # Husky
 .husky/_/
+
+# Windows reserved names (cannot be deleted)
+nul
+.claude/SSOT/nul
