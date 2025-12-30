@@ -94,6 +94,14 @@ export const QUERY_KEYS = {
   pendingHomeworkByTeacher: (teacherId: string) => ['gameCenter', 'pendingHomework', teacherId] as const,
   studentProgress: (studentId: string) => ['gameCenter', 'progress', studentId] as const,
   streakData: (studentId: string) => ['gameCenter', 'streak', studentId] as const,
+
+  // Video Access System
+  videos: ['videos'] as const,
+  video: (id: string) => ['video', id] as const,
+  videoProfiles: ['videoProfiles'] as const,
+  videoProfile: (id: string) => ['videoProfile', id] as const,
+  videoSettings: ['videoSettings'] as const,
+  studentAccessibleVideos: (studentId: string) => ['videos', 'accessible', studentId] as const,
 } as const
 
 export type QueryKey = (typeof QUERY_KEYS)[keyof typeof QUERY_KEYS]

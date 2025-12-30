@@ -62,6 +62,7 @@ export function NotesSheet({ isOpen, onClose, notes, childName }: NotesSheetProp
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
+            role="presentation"
             className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50"
           />
 

@@ -18,7 +18,7 @@ import { PaymentPlan, Installment } from '@/types'
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { useAuth } from './useAuth'
-import { ERROR_MESSAGES, SUCCESS_MESSAGES } from '@/constants/messages'
+import { ERROR_MESSAGES } from '@/constants/messages'
 import { COLLECTIONS } from '@/lib/collections'
 import { validateDocumentOwnership } from '@/utils/security'
 import { toTimestamp } from '@/utils/date'
@@ -250,7 +250,7 @@ export function useMarkInstallmentPaid() {
         'План за плащане не е намерен'
       )
 
-      const planData = planDoc?.data() as PaymentPlan
+      const planData = planDoc as unknown as PaymentPlan
 
       // Update the installment status
       const updatedInstallments = planData?.installments.map((inst) => {

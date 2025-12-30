@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, memo } from 'react'
+import { useModalAccessibility } from '@/hooks/useModalAccessibility'
 import { X, Save, Calendar, Tag, AlertCircle, Package, ShoppingCart, CreditCard, User, FileText, Wallet } from 'lucide-react'
 import { useAddPayment, useUpdatePayment } from '@/hooks/usePayments'
 import { useStudents } from '@/hooks/useStudents'
@@ -29,6 +30,9 @@ interface SelectedMaterial {
 }
 
 function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalProps) {
+  // 🔒 Accessibility: ESC key, focus trap, body scroll lock
+  const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
+
   const addPayment = useAddPayment()
   const updatePayment = useUpdatePayment()
   const { students } = useStudents()
@@ -294,7 +298,7 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
     // Get student name from selected student
     const selectedStudent = students?.find((s) => s.id === formData?.studentId)
     if (!selectedStudent && !payment) {
-      alert('Моля изберете ученик')
+      toast.error('Моля изберете ученик')
       return
     }
 
@@ -574,10 +578,16 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
   return (
     <div
       className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+      role="presentation"
       onClick={onClose}
     >
       <div
-        className="bg-gray-50 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-[95vw] sm:max-w-xl md:max-w-2xl lg:max-w-3xl max-h-[90dvh] overflow-hidden animate-scale-in flex flex-col"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="payment-modal-title"
+        tabIndex={-1}
+        className="bg-gray-50 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-[95vw] sm:max-w-xl md:max-w-2xl lg:max-w-3xl max-h-[90dvh] overflow-hidden animate-scale-in flex flex-col focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Gradient Header */}
@@ -587,7 +597,7 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
               <CreditCard className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-white">
+              <h2 id="payment-modal-title" className="text-xl font-bold text-white">
                 {payment ? 'Редактиране на плащане' : 'Ново плащане'}
               </h2>
               <p className="text-white/80 text-sm">

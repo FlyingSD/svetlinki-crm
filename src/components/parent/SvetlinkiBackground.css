@@ -18,9 +18,9 @@
  */
 
 /* ============================================================================
- * Google Fonts Import
+ * Google Fonts - MOVED TO index.html for better performance
+ * Fonts are now preloaded in HTML head to avoid render-blocking
  * ============================================================================ */
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Quicksand:wght@500;600;700&display=swap');
 
 /* ============================================================================
  * CSS Custom Properties - Svetlinki Design System
@@ -444,6 +444,10 @@
   text-shadow: 0 0 15px rgba(253, 214, 73, 0.6);
   font-weight: 600;
   font-family: 'Clash Display', serif;
+  /* GPU acceleration hints */
+  will-change: transform, opacity;
+  contain: layout style;
+  backface-visibility: hidden;
 }
 
 /* Particles animation */
@@ -469,6 +473,10 @@
   pointer-events: none;
   box-shadow: 0 0 15px #FDD649;
   animation: float linear infinite;
+  /* GPU acceleration hints */
+  will-change: transform, opacity;
+  contain: layout style;
+  backface-visibility: hidden;
 }
 
 /* Glass morphism for cards - ENHANCED */
@@ -1037,6 +1045,27 @@
 /* ============================================================================
  * Accessibility - Reduced Motion
  * ============================================================================ */
+
+/* ============================================================================
+ * Autofill Override for Dark Theme Inputs
+ * Browser autofill adds white backgrounds - override with dark styling
+ * ============================================================================ */
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px rgba(255, 255, 255, 0.1) inset !important;
+  -webkit-text-fill-color: white !important;
+  transition: background-color 5000s ease-in-out 0s;
+  caret-color: white;
+}
+
+/* Firefox autofill */
+input:autofill {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  color: white !important;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .academic-symbol,

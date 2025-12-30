@@ -78,18 +78,12 @@ export function useGroups(options?: { limit?: number }) {
 
     setLoading(true)
 
-    // 🔒 SECURITY: Teachers only see THEIR groups (filter by teacherId)
+    // 🔓 UPDATED: Teachers now see ALL groups (for visibility/substitution)
+    // They can only EDIT groups where they are assigned (checked in useUpdateGroup)
     // Apply optional limit for pagination
-    let q
-    if (isTeacher) {
-      q = pageSize
-        ? query(groupsCollection, where('teacherId', '==', userData?.uid), orderBy('createdAt', 'desc'), limit(pageSize))
-        : query(groupsCollection, where('teacherId', '==', userData?.uid), orderBy('createdAt', 'desc'))
-    } else {
-      q = pageSize
-        ? query(groupsCollection, orderBy('createdAt', 'desc'), limit(pageSize))
-        : query(groupsCollection, orderBy('createdAt', 'desc'))
-    }
+    const q = pageSize
+      ? query(groupsCollection, orderBy('createdAt', 'desc'), limit(pageSize))
+      : query(groupsCollection, orderBy('createdAt', 'desc'))
 
     // Real-time listener
     const unsubscribe = onSnapshot(

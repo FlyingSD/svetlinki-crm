@@ -469,7 +469,7 @@ function CreateUserModal({
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="presentation">
       <div className="bg-white rounded-2xl shadow-xl max-w-md w-full">
         <div className="p-6 border-b">
           <h3 className="text-xl font-bold text-gray-900">Добави потребител</h3>
@@ -573,7 +573,7 @@ function EditUserModal({
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="presentation">
       <div className="bg-white rounded-2xl shadow-xl max-w-md w-full">
         <div className="p-6 border-b">
           <h3 className="text-xl font-bold text-gray-900">Редактирай потребител</h3>

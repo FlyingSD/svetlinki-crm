@@ -130,7 +130,7 @@ export function HomeworkWidget({
           {/* Description */}
           {homework.description && (
             <div className="mt-2 p-2 bg-white/5 rounded-lg border border-white/10">
-              <p className="sv-body text-xs text-white/80 leading-relaxed">
+              <p className="sv-body text-base text-white/90 leading-snug font-medium line-clamp-2">
                 {homework.description}
               </p>
             </div>

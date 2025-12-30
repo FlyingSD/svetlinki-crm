@@ -1,4 +1,5 @@
 import { useState, useEffect, memo } from 'react'
+import { useModalAccessibility } from '@/hooks/useModalAccessibility'
 import { X, Save, Calendar, Receipt, FileText, DollarSign, Tag } from 'lucide-react'
 import { useAddExpense, useUpdateExpense } from '@/hooks/useExpenses'
 import { useSystemConfig } from '@/hooks/useSystemConfig'
@@ -12,6 +13,9 @@ interface ExpenseModalProps {
 }
 
 function ExpenseModal({ expense, onClose }: ExpenseModalProps) {
+  // 🔒 Accessibility: ESC key, focus trap, body scroll lock
+  const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
+
   const addExpense = useAddExpense()
   const updateExpense = useUpdateExpense()
   const { config } = useSystemConfig()
@@ -78,10 +82,16 @@ function ExpenseModal({ expense, onClose }: ExpenseModalProps) {
   return (
     <div
       className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+      role="presentation"
       onClick={onClose}
     >
       <div
-        className="bg-gray-50 rounded-3xl shadow-2xl w-full max-w-2xl max-h-[90dvh] overflow-hidden animate-scale-in flex flex-col"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="expense-modal-title"
+        tabIndex={-1}
+        className="bg-gray-50 rounded-3xl shadow-2xl w-full max-w-2xl max-h-[90dvh] overflow-hidden animate-scale-in flex flex-col focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Gradient Header */}
@@ -91,7 +101,7 @@ function ExpenseModal({ expense, onClose }: ExpenseModalProps) {
               <Receipt className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-white">
+              <h2 id="expense-modal-title" className="text-xl font-bold text-white">
                 {expense ? 'Редактиране на разход' : 'Нов разход'}
               </h2>
               <p className="text-white/80 text-sm">

@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { LogIn, Mail, Lock, User, Chrome } from 'lucide-react'
+import { LogIn, Mail, Lock, User } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 
 export default function LoginPage() {
-  const { signInWithEmail, signInWithGoogle, signUp, loading } = useAuth()
+  const { signInWithEmail, signUp, loading } = useAuth()
   const [isSignUp, setIsSignUp] = useState(false)
   const [formData, setFormData] = useState({
     email: '',
@@ -19,10 +19,6 @@ export default function LoginPage() {
     } else {
       await signInWithEmail(formData?.email, formData?.password)
     }
-  }
-
-  const handleGoogleLogin = async () => {
-    await signInWithGoogle()
   }
 
   return (
@@ -45,13 +41,17 @@ export default function LoginPage() {
       <div className="w-full max-w-md relative z-10">
         {/* Logo & Title */}
         <div className="text-center mb-8 animate-fade-in">
-          <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-amber-400 to-orange-500 rounded-3xl mb-6 shadow-xl shadow-amber-500/20 transform hover:scale-105 transition-transform duration-300">
-            <span className="text-4xl filter drop-shadow-md">💡</span>
-          </div>
-          <h1 className="text-4xl font-bold text-gray-900 mb-3 tracking-tight">Светлинки CRM</h1>
-          <p className="text-gray-500 text-lg">
-            {isSignUp ? 'Създайте нов профил' : 'Добре дошли отново'}
+          <img
+            src="https://firebasestorage.googleapis.com/v0/b/your-firebase-project.firebasestorage.app/o/assets%2FLogo%20Malko.png?alt=media"
+            alt="Светлинки"
+            className="w-32 h-32 mx-auto mb-4 drop-shadow-xl object-contain"
+          />
+          <p className="text-sm font-semibold text-gray-600 tracking-[0.2em] uppercase mb-1">
+            Учебен Център
           </p>
+          <h1 className="text-4xl font-bold text-gray-900 tracking-tight">
+            СВЕТЛИНКИ
+          </h1>
         </div>
 
         {/* Login Card */}
@@ -159,30 +159,6 @@ export default function LoginPage() {
               )}
             </button>
           </form>
-
-          {/* Divider */}
-          <div className="relative my-8">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-gray-100" />
-            </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="px-4 bg-white text-gray-400 font-medium">или продължете с</span>
-            </div>
-          </div>
-
-          {/* Google Sign In */}
-          <button
-            type="button"
-            onClick={handleGoogleLogin}
-            disabled={loading}
-            data-testid="google-login-button"
-            className="w-full bg-white hover:bg-gray-50 text-gray-800 font-semibold py-3.5 px-6 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md hover:scale-[1.01] active:scale-[0.99] transition-all duration-300 flex items-center justify-center gap-3 group"
-          >
-            <Chrome className="w-5 h-5 text-gray-400 group-hover:text-blue-500 transition-colors" />
-            <span className="group-hover:text-gray-900 transition-colors">
-              Google
-            </span>
-          </button>
 
           {/* Demo Credentials */}
           {!isSignUp && (

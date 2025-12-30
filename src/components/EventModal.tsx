@@ -1,4 +1,5 @@
 import { useState, useEffect, memo, useMemo } from 'react'
+import { useModalAccessibility } from '@/hooks/useModalAccessibility'
 import { X, Save, Clock, MapPin, Briefcase, Users, CheckCircle, Search, Calendar, Tag, Palette, FileText } from 'lucide-react'
 import { format } from 'date-fns'
 import { useAddEvent, useUpdateEvent } from '@/hooks/useEvents'
@@ -16,6 +17,9 @@ interface EventModalProps {
 }
 
 function EventModal({ event, onClose, defaultDate }: EventModalProps) {
+  // 🔒 Accessibility: ESC key, focus trap, body scroll lock
+  const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
+
   const addEvent = useAddEvent()
   const updateEvent = useUpdateEvent()
   const { groups, loading: loadingGroups } = useGroups()
@@ -205,10 +209,16 @@ function EventModal({ event, onClose, defaultDate }: EventModalProps) {
   return (
     <div
       className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+      role="presentation"
       onClick={onClose}
     >
       <div
-        className="bg-gray-50 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-[95vw] sm:max-w-xl md:max-w-2xl lg:max-w-3xl max-h-[90dvh] overflow-hidden animate-scale-in flex flex-col"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="event-modal-title"
+        tabIndex={-1}
+        className="bg-gray-50 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-[95vw] sm:max-w-xl md:max-w-2xl lg:max-w-3xl max-h-[90dvh] overflow-hidden animate-scale-in flex flex-col focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Gradient Header */}
@@ -218,7 +228,7 @@ function EventModal({ event, onClose, defaultDate }: EventModalProps) {
               <Calendar className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-white">
+              <h2 id="event-modal-title" className="text-xl font-bold text-white">
                 {event ? 'Редактиране на събитие' : 'Ново събитие'}
               </h2>
               <p className="text-white/80 text-sm">

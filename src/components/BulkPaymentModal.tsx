@@ -1,5 +1,7 @@
 import { useState, useMemo, memo } from 'react'
+import { useModalAccessibility } from '@/hooks/useModalAccessibility'
 import { X, DollarSign, CheckCircle, Users, FileText, Calendar, CreditCard, Search } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { useStudents } from '@/hooks/useStudents'
 import { useBulkAddPayments } from '@/hooks/usePayments'
 import { useSystemConfig } from '@/hooks/useSystemConfig'
@@ -11,6 +13,9 @@ interface BulkPaymentModalProps {
 }
 
 function BulkPaymentModal({ onClose }: BulkPaymentModalProps) {
+  // 🔒 Accessibility: ESC key, focus trap, body scroll lock
+  const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
+
   const { students } = useStudents()
   const bulkAddPayments = useBulkAddPayments()
   const { config: systemConfig } = useSystemConfig()
@@ -75,12 +80,12 @@ function BulkPaymentModal({ onClose }: BulkPaymentModalProps) {
     e?.preventDefault()
 
     if (selectedStudentIds.size === 0) {
-      alert('Моля изберете поне един ученик')
+      toast.error('Моля изберете поне един ученик')
       return
     }
 
     if (amount <= 0) {
-      alert('Моля въведете валидна сума')
+      toast.error('Моля въведете валидна сума')
       return
     }
 
@@ -104,7 +109,7 @@ function BulkPaymentModal({ onClose }: BulkPaymentModalProps) {
       onClose()
     } catch (error) {
       console.error('Error adding bulk payments:', error)
-      alert('Грешка при добавяне на плащания')
+      toast.error('Грешка при добавяне на плащания')
     }
   }
 
@@ -113,9 +118,17 @@ function BulkPaymentModal({ onClose }: BulkPaymentModalProps) {
   return (
     <div
       className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto"
+      role="presentation"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="bg-gray-50 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-[95vw] sm:max-w-xl md:max-w-2xl lg:max-w-3xl xl:max-w-4xl my-4 sm:my-8 overflow-hidden">
+      <div
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="bulk-payment-modal-title"
+        tabIndex={-1}
+        className="bg-gray-50 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-[95vw] sm:max-w-xl md:max-w-2xl lg:max-w-3xl xl:max-w-4xl my-4 sm:my-8 overflow-hidden focus:outline-none"
+      >
         {/* Header */}
         <div className="bg-gradient-to-r from-emerald-600 to-green-600 px-6 py-5">
           <div className="flex items-center justify-between">
@@ -124,7 +137,7 @@ function BulkPaymentModal({ onClose }: BulkPaymentModalProps) {
                 <DollarSign className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-white">Групово плащане</h2>
+                <h2 id="bulk-payment-modal-title" className="text-xl font-bold text-white">Групово плащане</h2>
                 <p className="text-emerald-100 text-sm">
                   Добавете плащане за множество ученици наведнъж
                 </p>

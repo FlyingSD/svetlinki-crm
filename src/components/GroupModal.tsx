@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react'
-import { X, Save, Calendar, Plus, Trash2 } from 'lucide-react'
+import { useModalAccessibility } from '@/hooks/useModalAccessibility'
+import { X, Save, Calendar, Plus, Trash2, Video } from 'lucide-react'
 import { useAddGroup, useUpdateGroup } from '@/hooks/useGroups'
 import { useTeachers } from '@/hooks/useTeachers'
+import { useVideoProfiles } from '@/hooks/useVideoSystem'
 import { Group } from '@/types'
 import { bgnToEur, eurToBgn } from '@/utils/formatters'
 import { Timestamp } from 'firebase/firestore'
@@ -27,11 +29,17 @@ interface ScheduleItem {
 }
 
 export default function GroupModal({ group, onClose }: GroupModalProps) {
+  // 🔒 Accessibility: ESC key, focus trap, body scroll lock
+  const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
+
   const addGroup = useAddGroup()
   const updateGroup = useUpdateGroup()
 
   // Fetch teachers using hook (HIGH PRIORITY FIX: Extracted direct Firestore query)
   const { teachers, loading: loadingTeachers } = useTeachers()
+
+  // Fetch video profiles for the dropdown
+  const { profiles: videoProfiles, loading: loadingVideoProfiles } = useVideoProfiles()
 
   const [formData, setFormData] = useState<{
     name: string
@@ -48,6 +56,7 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
     startDate: Date | undefined
     endDate: Date | undefined
     notes: string
+    videoProfileId: string
   }>({
     name: '',
     description: '',
@@ -63,6 +72,7 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
     startDate: undefined,
     endDate: undefined,
     notes: '',
+    videoProfileId: '',
   })
 
   const [schedule, setSchedule] = useState<ScheduleItem[]>([])
@@ -86,6 +96,7 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
           group?.startDate instanceof Timestamp ? group?.startDate.toDate() : group?.startDate,
         endDate: group?.endDate instanceof Timestamp ? group?.endDate.toDate() : group?.endDate,
         notes: group?.notes || '',
+        videoProfileId: group?.videoProfileId || '',
       })
 
       // Load schedule if exists
@@ -126,6 +137,7 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
     if (formData.startDate) {groupData.startDate = formData.startDate}
     if (formData.endDate) {groupData.endDate = formData.endDate}
     if (formData.notes) {groupData.notes = formData.notes}
+    if (formData.videoProfileId) {groupData.videoProfileId = formData.videoProfileId}
 
     console.log('📅 GroupModal saving schedule:', schedule)
     console.log('📦 GroupModal saving data:', groupData)
@@ -192,9 +204,14 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-2 sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-2 sm:p-4" role="presentation" onClick={onClose}>
       <div
-        className="bg-gray-50 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[95dvh] sm:max-h-[90dvh] overflow-y-auto animate-scale-in"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="group-modal-title"
+        tabIndex={-1}
+        className="bg-gray-50 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[95dvh] sm:max-h-[90dvh] overflow-y-auto animate-scale-in focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Gradient Header - Bento Style */}
@@ -204,7 +221,7 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
               <Calendar className="w-5 h-5 sm:w-7 sm:h-7 text-white" />
             </div>
             <div>
-              <h2 className="text-lg sm:text-2xl font-bold text-white">
+              <h2 id="group-modal-title" className="text-lg sm:text-2xl font-bold text-white">
                 {group ? 'Редактиране на група' : 'Нова група'}
               </h2>
               {group && (
@@ -324,6 +341,38 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
                       </option>
                     ))}
                   </select>
+                </div>
+
+                {/* Video Profile */}
+                <div>
+                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                    <span className="flex items-center gap-1">
+                      <Video className="w-3 h-3" />
+                      Видео профил
+                    </span>
+                  </label>
+                  {loadingVideoProfiles ? (
+                    <div className="px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl flex items-center gap-2">
+                      <div className="w-4 h-4 border-2 border-purple-500 border-t-transparent rounded-full animate-spin" />
+                      <span className="text-gray-500">Зареждане...</span>
+                    </div>
+                  ) : (
+                    <select
+                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all text-gray-900"
+                      value={formData?.videoProfileId}
+                      onChange={(e) => setFormData({ ...formData, videoProfileId: e?.target.value })}
+                    >
+                      <option value="">Без видео профил</option>
+                      {videoProfiles?.map((profile) => (
+                        <option key={profile?.id} value={profile?.id}>
+                          {profile?.name} {profile?.isDefault && '(По подразбиране)'}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <p className="text-xs text-gray-500 mt-1">
+                    Учениците в групата ще наследят този профил
+                  </p>
                 </div>
 
                 {/* Status */}

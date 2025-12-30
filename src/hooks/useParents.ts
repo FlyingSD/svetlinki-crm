@@ -42,6 +42,7 @@ function userToParent(user: User): Parent {
     email: user.email,
     phone: user.phone || '',
     studentIds: user.studentIds || [],
+    createdBy: user.id, // Parent Portal user created themselves
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
     // Optional fields - not available from User, set as undefined
@@ -620,7 +621,7 @@ export function useDeleteParent() {
         parentId,
         userData,
         ERROR_MESSAGES?.PARENT_NOT_FOUND
-      )
+      ) as unknown as Parent
 
       const docRef = doc(db, COLLECTIONS?.PARENTS, parentId)
 

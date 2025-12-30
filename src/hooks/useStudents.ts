@@ -39,6 +39,25 @@ import {
 const studentsCollection = collection(db, COLLECTIONS?.STUDENTS)
 
 /**
+ * 🎬 Helper: Fetch group's videoProfileId
+ *
+ * Used to auto-assign video profile when student joins a group
+ * If group has a videoProfileId, the student inherits it
+ */
+async function getGroupVideoProfileId(groupId: string): Promise<string | null> {
+  if (!groupId) return null
+  try {
+    const groupDoc = await getDoc(doc(db, COLLECTIONS.GROUPS, groupId))
+    if (groupDoc.exists()) {
+      return groupDoc.data()?.videoProfileId || null
+    }
+  } catch (error) {
+    console.warn('Failed to fetch group videoProfileId:', error)
+  }
+  return null
+}
+
+/**
  * 🆕 ПРИОРИТЕТ 2.3: Auto-migration helper for backward compatibility
  *
  * Converts old format (group: string) to new format (groups: string[]) for UI
@@ -179,84 +198,13 @@ export function useStudents(options?: { limit?: number }) {
       }
     }
 
-    // 🔒 SECURITY: Teachers can ONLY see students in THEIR assigned groups
-    // Server-side filtering to prevent GDPR violation
-    // 🆕 MIGRATION FIX: Now queries the NEW 'groups' array field instead of OLD 'group' string
-    if (isTeacher) {
-      if (!userData?.assignedGroups || userData.assignedGroups.length === 0) {
-        setStudents([])
-        setLoading(false)
-        return
-      }
-
-      setLoading(true)
-
-      // 🔒 SECURITY: Query students WHERE groups[] array-contains any of userData?.assignedGroups
-      // ⚠️ LIMITATION: Firestore 'array-contains' doesn't support multiple values like 'in' does
-      // SOLUTION: Create individual queries per group and combine results
-
-      const unsubscribes: (() => void)[] = []
-      const allStudents: Student[] = []
-      const studentIdMap = new Map<string, boolean>() // Track unique students to avoid duplicates
-
-      // Create separate query for each assigned group
-      userData.assignedGroups.forEach((groupName) => {
-        // Query 1: NEW format - students with groups[] array containing this groupName
-        const newFormatQuery = query(
-          studentsCollection,
-          where('groups', 'array-contains', groupName),
-          orderBy('createdAt', 'desc')
-        )
-
-        const unsubscribe = onSnapshot(
-          newFormatQuery,
-          (snapshot) => {
-            // Process students from this group query
-            snapshot?.forEach((doc) => {
-              const studentId = doc?.id
-              // 🆕 ПРИОРИТЕТ 2.3: Apply auto-migration
-              const student = migrateStudentData({ id: studentId, ...doc?.data() })
-
-              // 🆕 SOFT DELETE: Filter out deleted students
-              if (student?.isDeleted) {return}
-
-              // Avoid duplicates (student may be in multiple groups the teacher teaches)
-              if (!studentIdMap.has(studentId)) {
-                studentIdMap.set(studentId, true)
-                allStudents?.push(student)
-              } else {
-                // Update existing student data (for real-time sync)
-                const existingIndex = allStudents?.findIndex((s) => s.id === studentId)
-                if (existingIndex >= 0) {
-                  allStudents[existingIndex] = student
-                }
-              }
-            })
-
-            // Update state with combined results from all group queries
-            setStudents([...allStudents])
-            setLoading(false)
-            setError(null)
-          },
-          (err) => {
-            console.error(`Error fetching students for group "${groupName}":`, err)
-            setError(err as Error)
-            setLoading(false)
-            toast?.error(ERROR_MESSAGES?.LOAD_STUDENTS_ERROR)
-          }
-        )
-
-        unsubscribes?.push(unsubscribe)
-      })
-
-      return () => {
-        unsubscribes?.forEach((unsub) => unsub())
-      }
-    }
+    // 🔓 UPDATED: Teachers now see ALL students (for visibility/substitution)
+    // They can only EDIT students in their assigned groups (checked in useUpdateStudent)
+    // This allows teachers to substitute for each other when needed
 
     setLoading(true)
 
-    // 🔒 SECURITY: Admins see students (with optional limit for pagination)
+    // 🔒 SECURITY: Admins and Teachers see all students (with optional limit for pagination)
     const q = pageSize
       ? query(studentsCollection, orderBy('createdAt', 'desc'), limit(pageSize))
       : query(studentsCollection, orderBy('createdAt', 'desc'))
@@ -572,6 +520,15 @@ export function useAddStudent() {
         data.discountId = discountId
       }
 
+      // 🎬 AUTO-ASSIGN: If student has no videoProfileId but has a group, inherit from group
+      if (!studentData.videoProfileId && studentData?.group?.trim()) {
+        const groupVideoProfileId = await getGroupVideoProfileId(studentData.group.trim())
+        if (groupVideoProfileId) {
+          data.videoProfileId = groupVideoProfileId
+          console.log('🎬 Auto-assigned video profile from group:', groupVideoProfileId)
+        }
+      }
+
       const docRef = await addDoc(studentsCollection, data)
 
       // 🔍 AUDIT LOG: Log student creation
@@ -700,6 +657,7 @@ export function useUpdateStudent() {
       let oldGroup: string | undefined
       let oldStatus: 'active' | 'inactive' | undefined
       let studentName = data?.name || ''
+      let currentVideoProfileId: string | undefined
 
       if (
         data?.parentIds !== undefined ||
@@ -714,6 +672,19 @@ export function useUpdateStudent() {
           oldGroup = studentData?.group
           oldStatus = studentData?.status
           studentName = studentName || studentData?.name || ''
+          currentVideoProfileId = studentData?.videoProfileId
+        }
+      }
+
+      // 🎬 AUTO-ASSIGN: If student's group changed and has no videoProfileId, inherit from new group
+      if (data?.group !== undefined && data.group !== oldGroup && !currentVideoProfileId && !data.videoProfileId) {
+        const newGroupId = data.group?.trim()
+        if (newGroupId) {
+          const groupVideoProfileId = await getGroupVideoProfileId(newGroupId)
+          if (groupVideoProfileId) {
+            updateData.videoProfileId = groupVideoProfileId
+            console.log('🎬 Auto-assigned video profile from new group:', groupVideoProfileId)
+          }
         }
       }
 

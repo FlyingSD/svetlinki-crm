@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
+import { useModalAccessibility } from '@/hooks/useModalAccessibility'
 import { X, Plus, Trash2, Save, FileText, User, Building2, Calendar, CreditCard, Percent } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { useAddInvoice, useUpdateInvoice } from '@/hooks/useInvoices'
 import { useSystemConfig } from '@/hooks/useSystemConfig'
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
@@ -29,6 +31,9 @@ interface InvoiceFormValues {
 }
 
 export default function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
+  // 🔒 Accessibility: ESC key, focus trap, body scroll lock
+  const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
+
   const addInvoice = useAddInvoice()
   const updateInvoice = useUpdateInvoice()
   const { config } = useSystemConfig()
@@ -135,12 +140,12 @@ export default function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
 
     // Validation
     if (!formData?.clientName.trim()) {
-      alert('Моля въведете име на клиент')
+      toast.error('Моля въведете име на клиент')
       return
     }
 
     if (formData?.items.some((item) => !item?.description.trim())) {
-      alert('Моля попълнете описание на всички артикули')
+      toast.error('Моля попълнете описание на всички артикули')
       return
     }
 
@@ -167,7 +172,7 @@ export default function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
       onClose()
     } catch (error) {
       console.error('Error saving invoice:', error)
-      alert('Грешка при запазване на документа')
+      toast.error('Грешка при запазване на документа')
     }
   }
 
@@ -176,10 +181,16 @@ export default function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
   return (
     <div
       className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+      role="presentation"
       onClick={onClose}
     >
       <div
-        className="bg-gray-50 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-[95vw] sm:max-w-xl md:max-w-2xl lg:max-w-3xl xl:max-w-4xl max-h-[90dvh] overflow-hidden animate-scale-in flex flex-col"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="invoice-modal-title"
+        tabIndex={-1}
+        className="bg-gray-50 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-[95vw] sm:max-w-xl md:max-w-2xl lg:max-w-3xl xl:max-w-4xl max-h-[90dvh] overflow-hidden animate-scale-in flex flex-col focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Gradient Header */}
@@ -189,7 +200,7 @@ export default function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
               <FileText className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-white">
+              <h2 id="invoice-modal-title" className="text-xl font-bold text-white">
                 {invoice ? 'Редактиране на документ' : 'Нов документ'}
               </h2>
               <p className="text-white/80 text-sm">

@@ -143,6 +143,20 @@ export const ERROR_MESSAGES = {
   UPDATE_GAME_SETTINGS_ERROR: 'Грешка при обновяване на настройки за игрите',
   ADD_SHOP_ITEM_ERROR: 'Грешка при добавяне на артикул в магазина',
   DELETE_SHOP_ITEM_ERROR: 'Грешка при изтриване на артикул от магазина',
+
+  // Video Access System Errors
+  LOAD_VIDEOS_ERROR: 'Грешка при зареждане на видеа',
+  LOAD_VIDEO_PROFILES_ERROR: 'Грешка при зареждане на профили за видео достъп',
+  VIDEO_NOT_FOUND: 'Видеото не е намерено',
+  VIDEO_PROFILE_NOT_FOUND: 'Профилът за видео достъп не е намерен',
+  ADD_VIDEO_ERROR: 'Грешка при добавяне на видео',
+  UPDATE_VIDEO_ERROR: 'Грешка при обновяване на видео',
+  DELETE_VIDEO_ERROR: 'Грешка при изтриване на видео',
+  ADD_VIDEO_PROFILE_ERROR: 'Грешка при създаване на профил',
+  UPDATE_VIDEO_PROFILE_ERROR: 'Грешка при обновяване на профил',
+  DELETE_VIDEO_PROFILE_ERROR: 'Грешка при изтриване на профил',
+  ASSIGN_VIDEO_PROFILE_ERROR: 'Грешка при присвояване на профил',
+  INVALID_YOUTUBE_ID: 'Невалиден YouTube ID',
 } as const
 
 // ============================================================================
@@ -234,6 +248,16 @@ export const SUCCESS_MESSAGES = {
   SHOP_ITEM_UPDATED: 'Артикулът беше обновен успешно!',
   SHOP_ITEM_DELETED: 'Артикулът беше премахнат от магазина!',
   GAME_SETTINGS_UPDATED: 'Настройките за игрите бяха запазени!',
+
+  // Video Access System Success
+  VIDEO_ADDED: 'Видеото беше добавено успешно!',
+  VIDEO_UPDATED: 'Видеото беше обновено успешно!',
+  VIDEO_DELETED: 'Видеото беше изтрито успешно!',
+  VIDEO_PROFILE_ADDED: 'Профилът беше създаден успешно!',
+  VIDEO_PROFILE_UPDATED: 'Профилът беше обновен успешно!',
+  VIDEO_PROFILE_DELETED: 'Профилът беше изтрит успешно!',
+  VIDEO_PROFILE_ASSIGNED: (count: number) => `Профилът беше присвоен на ${count} ученика!`,
+  VIDEO_SETTINGS_UPDATED: 'Настройките за видеа бяха запазени!',
 } as const
 
 // ============================================================================

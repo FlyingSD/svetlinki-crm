@@ -1,14 +1,15 @@
 /**
  * Forgot Password Page
  * Password reset page for parents and teachers
- * Theme customization based on role URL parameter
+ * Dark glassmorphism theme matching parent portal
  */
 
 import { useState } from 'react'
-import { Link, useSearchParams, useNavigate } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
-import { Mail, ArrowLeft, CheckCircle } from 'lucide-react'
+import { Mail, ArrowLeft, CheckCircle, KeyRound } from 'lucide-react'
 import toast from 'react-hot-toast'
+import SvetlinkiBackground from '@/components/parent/SvetlinkiBackground'
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
@@ -16,34 +17,10 @@ export default function ForgotPasswordPage() {
   const [success, setSuccess] = useState(false)
 
   const [searchParams] = useSearchParams()
-  const role = searchParams?.get('role') || 'parent' // Default to parent
+  const role = searchParams?.get('role') || 'parent'
   const { resetPassword } = useAuth()
-  const navigate = useNavigate()
 
-  // Theme colors based on role
   const isParent = role === 'parent'
-  const themeGradient = isParent
-    ? 'from-blue-50 via-purple-50 to-pink-50'
-    : 'from-purple-50 via-pink-50 to-blue-50'
-  const themeBg = isParent ? 'from-blue-500 to-purple-600' : 'from-purple-500 to-pink-600'
-
-  // Static color classes for Tailwind purging
-  const themeClasses = isParent
-    ? {
-        bg: 'bg-blue-50',
-        border: 'border-blue-200',
-        text: 'text-blue-900',
-        link: 'text-blue-600',
-        linkHover: 'hover:text-blue-700',
-      }
-    : {
-        bg: 'bg-purple-50',
-        border: 'border-purple-200',
-        text: 'text-purple-900',
-        link: 'text-purple-600',
-        linkHover: 'hover:text-purple-700',
-      }
-
   const loginPath = isParent ? '/login/parent' : '/login/teacher'
   const roleText = isParent ? 'Родител' : 'Учител'
 
@@ -67,37 +44,35 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div
-      className={`min-h-screen bg-gradient-to-br ${themeGradient} flex items-center justify-center p-4`}
-    >
-      <div className="max-w-md w-full">
+    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+      <SvetlinkiBackground />
+
+      <div className="max-w-md w-full relative z-10">
         {/* Back Button */}
         <Link
           to={loginPath}
-          className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-8 transition-colors"
+          className="inline-flex items-center gap-2 text-white/60 hover:text-[#FDD649] mb-8 transition-colors font-medium group"
         >
-          <ArrowLeft className="w-5 h-5" />
+          <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
           Назад към вход
         </Link>
 
         {/* Card */}
-        <div className="bg-white rounded-2xl shadow-xl p-8">
+        <div className="glass-panel rounded-3xl p-8 animate-slide-in">
           {success ? (
             // Success State
             <div className="text-center">
-              <div
-                className={`w-16 h-16 bg-gradient-to-br ${themeBg} rounded-full flex items-center justify-center mx-auto mb-4`}
-              >
-                <CheckCircle className="w-8 h-8 text-white" />
+              <div className="w-20 h-20 bg-gradient-to-br from-green-400 to-emerald-500 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-green-500/30">
+                <CheckCircle className="w-10 h-10 text-white" />
               </div>
-              <h1 className="text-2xl font-bold text-gray-900 mb-2">Имейлът е изпратен!</h1>
-              <p className="text-gray-600 mb-6">
+              <h1 className="text-3xl font-bold text-white mb-3">Имейлът е изпратен!</h1>
+              <p className="text-white/70 mb-8">
                 Проверете пощата си за инструкции как да възстановите паролата си. Ако не видите
                 имейла, проверете и папка "Спам".
               </p>
               <Link
                 to={loginPath}
-                className={`btn-primary w-full bg-gradient-to-r ${themeBg} hover:opacity-90`}
+                className="inline-flex items-center justify-center w-full bg-gradient-to-r from-[#FDD649] to-[#E85D26] hover:from-[#E85D26] hover:to-[#FDD649] text-[#1A254F] font-bold py-4 px-6 rounded-2xl shadow-lg shadow-[#FDD649]/30 transition-all"
               >
                 Назад към вход
               </Link>
@@ -107,38 +82,34 @@ export default function ForgotPasswordPage() {
             <>
               {/* Header */}
               <div className="text-center mb-8">
-                <div
-                  className={`w-16 h-16 bg-gradient-to-br ${themeBg} rounded-full flex items-center justify-center mx-auto mb-4`}
-                >
-                  <Mail className="w-8 h-8 text-white" />
+                <div className="w-20 h-20 bg-gradient-to-br from-[#FDD649] to-[#E85D26] rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-[#FDD649]/30">
+                  <KeyRound className="w-10 h-10 text-[#1A254F]" />
                 </div>
-                <h1 className="text-3xl font-bold text-gray-900 mb-2">Забравена парола</h1>
-                <p className="text-gray-600">
-                  Въведете имейл адреса си и ще ви изпратим инструкции за възстановяване на паролата
+                <h1 className="text-3xl font-bold text-white mb-3">Забравена парола</h1>
+                <p className="text-white/70">
+                  Въведете имейл адреса си и ще ви изпратим инструкции за възстановяване
                 </p>
               </div>
 
               {/* Role Badge */}
-              <div
-                className={`mb-6 p-3 ${themeClasses.bg} border ${themeClasses.border} rounded-lg text-center`}
-              >
-                <p className={`text-sm font-medium ${themeClasses.text}`}>
-                  Възстановяване за: <strong>{roleText}</strong>
+              <div className="mb-6 p-3 bg-white/10 border border-white/20 rounded-2xl text-center">
+                <p className="text-sm font-medium text-white/80">
+                  Възстановяване за: <span className="text-[#FDD649] font-bold">{roleText}</span>
                 </p>
               </div>
 
               {/* Form */}
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Имейл</label>
+              <form onSubmit={handleSubmit} className="space-y-5">
+                <div className="group">
+                  <label className="block text-sm font-medium text-white/80 mb-1.5 ml-1">Имейл</label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/50 group-focus-within:text-[#FDD649] transition-colors" />
                     <input
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e?.target.value)}
-                      placeholder="your@email?.com"
-                      className="input pl-10"
+                      placeholder="your@email.com"
+                      className="w-full bg-white/10 border border-white/20 rounded-2xl py-3.5 pl-12 pr-4 text-white placeholder-white/40 outline-none focus:border-[#FDD649] focus:ring-2 focus:ring-[#FDD649]/30 transition-all"
                       disabled={loading}
                       autoFocus
                     />
@@ -148,18 +119,25 @@ export default function ForgotPasswordPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className={`btn-primary w-full bg-gradient-to-r ${themeBg} hover:opacity-90`}
+                  className="w-full bg-gradient-to-r from-[#FDD649] to-[#E85D26] hover:from-[#E85D26] hover:to-[#FDD649] text-[#1A254F] font-bold py-4 px-6 rounded-2xl shadow-lg shadow-[#FDD649]/30 hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
-                  {loading ? 'Изпращане...' : 'Изпрати имейл'}
+                  {loading ? (
+                    <>
+                      <div className="w-5 h-5 border-3 border-[#1A254F]/30 border-t-[#1A254F] rounded-full animate-spin" />
+                      Изпращане...
+                    </>
+                  ) : (
+                    'Изпрати имейл'
+                  )}
                 </button>
               </form>
 
               {/* Back to Login Link */}
-              <div className="mt-6 text-center text-sm text-gray-600">
+              <div className="mt-8 text-center text-sm text-white/70">
                 Спомнихте си паролата?{' '}
                 <Link
                   to={loginPath}
-                  className={`${themeClasses.link} ${themeClasses.linkHover} font-semibold`}
+                  className="text-[#FDD649] hover:text-[#E85D26] font-bold hover:underline transition-all"
                 >
                   Влезте в профила си
                 </Link>
@@ -167,6 +145,11 @@ export default function ForgotPasswordPage() {
             </>
           )}
         </div>
+
+        {/* Footer */}
+        <p className="text-center text-xs text-white/40 mt-8">
+          Светлинки CRM &bull; {roleText === 'Родител' ? 'Родителски Портал' : 'Учителски Портал'}
+        </p>
       </div>
     </div>
   )

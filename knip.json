@@ -1,0 +1,30 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "src/main.tsx",
+    "src/App.tsx"
+  ],
+  "project": ["src/**/*.{ts,tsx}"],
+  "ignore": [
+    ".claude/**",
+    "e2e/**",
+    "functions/**",
+    "scripts/**",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "src/test/**"
+  ],
+  "ignoreDependencies": [
+    "@anthropic-ai/sdk",
+    "use-sound",
+    "lint-staged",
+    "msw",
+    "vite-plugin-pwa",
+    "eslint-plugin-jsx-a11y"
+  ],
+  "ignoreBinaries": [
+    "prettier",
+    "firebase",
+    "husky"
+  ]
+}

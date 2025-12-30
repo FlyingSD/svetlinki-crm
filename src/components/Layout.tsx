@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard,
@@ -35,6 +35,9 @@ import { useFeaturePermissions } from '@/hooks/useFeaturePermissions'
 import { useLabels } from '@/hooks/useLabels'
 import { useSettings } from '@/hooks/useSettings'
 import { useViewAs } from '@/hooks/useViewAs'
+import { useStudents } from '@/hooks/useStudents'
+import { useParents } from '@/hooks/useParents'
+import { useGroups } from '@/hooks/useGroups'
 import { isAdmin, getRoleDisplayName, getRoleBadgeColor } from '@/utils/permissions'
 import { triggerHaptic } from '@/utils/touchGestures'
 import { FeatureName } from '@/types'
@@ -51,6 +54,7 @@ import InventoryModal from './InventoryModal'
 import GroupModal from './GroupModal'
 import ParentModal from './ParentModal'
 import DiscountModal from './DiscountModal'
+import StudentProfileModal from './StudentProfileModal'
 
 // Navigation item type
 interface NavItem {
@@ -202,7 +206,7 @@ const getAdminNavigation = (labels: any): NavItem[] => [
 ]
 
 export default function Layout() {
-  const { userData, signOut } = useAuth()
+  const { userData, signOut, loading: authLoading } = useAuth()
   const { total, hasNotifications } = useNotifications()
   const { hasFeatureAccess, loading: permissionsLoading } = useFeaturePermissions()
   const { labels } = useLabels()
@@ -223,6 +227,9 @@ export default function Layout() {
   const [parentModalOpen, setParentModalOpen] = useState(false)
   const [discountModalOpen, setDiscountModalOpen] = useState(false)
 
+  // Search result selection (for opening profile modal)
+  const [selectedStudent, setSelectedStudent] = useState<typeof students[0] | null>(null)
+
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -231,6 +238,48 @@ export default function Layout() {
 
   // View As functionality
   const { getEffectiveRole, isViewingAs } = useViewAs()
+
+  // Data for global search (uses TanStack Query cache)
+  const { students } = useStudents()
+  const { parents } = useParents()
+  const { groups } = useGroups()
+
+  // Global search results
+  const searchResults = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim()
+    if (q.length < 2) {return { students: [], parents: [], groups: [] }}
+
+    const filteredStudents = (students || [])
+      .filter(s =>
+        s.name?.toLowerCase().includes(q) ||
+        s.group?.toLowerCase().includes(q) ||
+        s.studentCode?.toLowerCase().includes(q) ||
+        s.studyType?.toLowerCase().includes(q) ||
+        s.notes?.toLowerCase().includes(q)
+      )
+      .slice(0, 5)
+
+    const filteredParents = (parents || [])
+      .filter(p =>
+        p.name?.toLowerCase().includes(q) ||
+        p.email?.toLowerCase().includes(q) ||
+        p.phone?.toLowerCase().includes(q)
+      )
+      .slice(0, 5)
+
+    const filteredGroups = (groups || [])
+      .filter(g =>
+        g.name?.toLowerCase().includes(q) ||
+        g.teacherName?.toLowerCase().includes(q)
+      )
+      .slice(0, 5)
+
+    return {
+      students: filteredStudents,
+      parents: filteredParents,
+      groups: filteredGroups,
+    }
+  }, [searchQuery, students, parents, groups])
 
   // Get effective role (actual role or view-as role for admins)
   const actualRole = userData?.role || 'parent'
@@ -426,12 +475,34 @@ export default function Layout() {
     await signOut()
   }
 
+  // 🔧 FIX: Wait for auth data to load before rendering
+  // This prevents the race condition where userData.role is undefined during navigation
+  if (authLoading || !userData) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-cream-50 via-cream-100 to-cream-200">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+          <p className="text-sm text-gray-600">Зареждане...</p>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-cream-50 via-cream-100 to-cream-200 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0 transition-colors duration-300 overflow-x-hidden">
+      {/* Skip link for keyboard navigation */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:bg-indigo-600 focus:text-white focus:rounded-lg focus:shadow-lg focus:outline-none"
+      >
+        Прескочи към съдържанието
+      </a>
+
       {/* Mobile sidebar backdrop */}
       {sidebarOpen && (
         <div
           className="fixed inset-0 bg-black/70 z-40 lg:hidden backdrop-blur-sm"
+          role="presentation"
           onClick={() => setSidebarOpen(false)}
         />
       )}
@@ -572,7 +643,7 @@ export default function Layout() {
         </header>
 
         {/* Page content */}
-        <main className="min-h-[calc(100dvh-3.5rem)] lg:min-h-screen">
+        <main id="main-content" className="min-h-[calc(100dvh-3.5rem)] lg:min-h-screen">
           {/* View As Switcher (only for admins) */}
           {actualRole === 'admin' && (
             <div className="p-4 bg-cream-100 border-b border-cream-400">
@@ -684,6 +755,7 @@ export default function Layout() {
         <>
           <div
             className="lg:hidden fixed inset-0 bg-black/50 z-50 backdrop-blur-sm animate-fade-in"
+            role="presentation"
             onClick={() => setFabOpen(false)}
           />
           <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white rounded-t-3xl shadow-2xl safe-area-inset-bottom animate-slide-up">
@@ -734,6 +806,7 @@ export default function Layout() {
         <>
           <div
             className="lg:hidden fixed inset-0 bg-black/50 z-50 backdrop-blur-sm animate-fade-in"
+            role="presentation"
             onClick={() => setAddMenuOpen(false)}
           />
           <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white rounded-t-3xl shadow-2xl safe-area-inset-bottom animate-slide-up max-h-[80vh] flex flex-col">
@@ -797,6 +870,7 @@ export default function Layout() {
         <>
           <div
             className="lg:hidden fixed inset-0 bg-black/50 z-50 backdrop-blur-sm animate-fade-in"
+            role="presentation"
             onClick={() => {
               setSearchOpen(false)
               setSearchQuery('')
@@ -826,8 +900,93 @@ export default function Layout() {
                   Откажи
                 </button>
               </div>
-              {/* Quick search suggestions */}
-              {!searchQuery && (
+              {/* Search Results */}
+              {searchQuery.length >= 2 ? (
+                <div className="mt-4 max-h-[60vh] overflow-y-auto">
+                  {/* Students */}
+                  {searchResults.students.length > 0 && (
+                    <div className="mb-4">
+                      <p className="text-xs font-medium text-gray-400 uppercase mb-2 flex items-center gap-2">
+                        <Users className="w-3 h-3" /> Ученици
+                      </p>
+                      <div className="space-y-1">
+                        {searchResults.students.map((student) => (
+                          <button
+                            key={student.id}
+                            onClick={() => {
+                              setSelectedStudent(student)
+                              setSearchOpen(false)
+                              setSearchQuery('')
+                            }}
+                            className="w-full text-left p-3 bg-gray-50 hover:bg-indigo-50 rounded-xl transition-colors"
+                          >
+                            <p className="font-medium text-gray-900">{student.name}</p>
+                            <p className="text-sm text-gray-500">{student.group || 'Без група'} • {student.studyType}</p>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Parents */}
+                  {searchResults.parents.length > 0 && (
+                    <div className="mb-4">
+                      <p className="text-xs font-medium text-gray-400 uppercase mb-2 flex items-center gap-2">
+                        <UserCheck className="w-3 h-3" /> Родители
+                      </p>
+                      <div className="space-y-1">
+                        {searchResults.parents.map((parent) => (
+                          <button
+                            key={parent.id}
+                            onClick={() => {
+                              setSearchOpen(false)
+                              setSearchQuery('')
+                              navigate('/parents', { state: { highlightParentId: parent.id } })
+                            }}
+                            className="w-full text-left p-3 bg-gray-50 hover:bg-emerald-50 rounded-xl transition-colors"
+                          >
+                            <p className="font-medium text-gray-900">{parent.name || parent.email}</p>
+                            <p className="text-sm text-gray-500">{parent.email} {parent.phone && `• ${parent.phone}`}</p>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Groups */}
+                  {searchResults.groups.length > 0 && (
+                    <div className="mb-4">
+                      <p className="text-xs font-medium text-gray-400 uppercase mb-2 flex items-center gap-2">
+                        <UsersRound className="w-3 h-3" /> Групи
+                      </p>
+                      <div className="space-y-1">
+                        {searchResults.groups.map((group) => (
+                          <button
+                            key={group.id}
+                            onClick={() => {
+                              setSearchOpen(false)
+                              setSearchQuery('')
+                              navigate('/groups', { state: { highlightGroupId: group.id } })
+                            }}
+                            className="w-full text-left p-3 bg-gray-50 hover:bg-cyan-50 rounded-xl transition-colors"
+                          >
+                            <p className="font-medium text-gray-900">{group.name}</p>
+                            <p className="text-sm text-gray-500">{group.teacherName || 'Без учител'}</p>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* No results */}
+                  {searchResults.students.length === 0 && searchResults.parents.length === 0 && searchResults.groups.length === 0 && (
+                    <div className="text-center py-8 text-gray-500">
+                      <Search className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                      <p>Няма резултати за "{searchQuery}"</p>
+                    </div>
+                  )}
+                </div>
+              ) : (
                 <div className="mt-4">
                   <p className="text-xs font-medium text-gray-400 uppercase mb-2">Бързо търсене</p>
                   <div className="flex flex-wrap gap-2">
@@ -889,6 +1048,23 @@ export default function Layout() {
 
       {discountModalOpen && (
         <DiscountModal onClose={() => setDiscountModalOpen(false)} />
+      )}
+
+      {/* Search Result Modals */}
+      {selectedStudent && (
+        <StudentProfileModal
+          student={selectedStudent}
+          onClose={() => setSelectedStudent(null)}
+          onEdit={() => {
+            setSelectedStudent(null)
+            // Navigate to students page with edit mode
+            navigate('/students', { state: { editStudentId: selectedStudent.id } })
+          }}
+          onPay={() => {
+            setSelectedStudent(null)
+            setPaymentModalOpen(true)
+          }}
+        />
       )}
     </div>
   )

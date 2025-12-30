@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useModalAccessibility } from '@/hooks/useModalAccessibility'
 import { X, Save, User, Phone, Mail, Building2, MapPin, CreditCard, Heart, ChevronDown, ChevronUp } from 'lucide-react'
 import { useAddParent, useUpdateParent } from '@/hooks/useParents'
 import { useSystemConfig } from '@/hooks/useSystemConfig'
@@ -11,6 +12,9 @@ interface ParentModalProps {
 }
 
 export default function ParentModal({ parent, onClose, onParentCreated }: ParentModalProps) {
+  // 🔒 Accessibility: ESC key, focus trap, body scroll lock
+  const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
+
   const addParent = useAddParent()
   const updateParent = useUpdateParent()
   const { config: systemConfig } = useSystemConfig()
@@ -77,12 +81,14 @@ export default function ParentModal({ parent, onClose, onParentCreated }: Parent
   }
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-2 sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-2 sm:p-4" role="presentation" onClick={onClose}>
       <div
+        ref={modalRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="parent-modal-title"
-        className="bg-gray-50 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[95dvh] sm:max-h-[90dvh] overflow-y-auto animate-scale-in"
+        tabIndex={-1}
+        className="bg-gray-50 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[95dvh] sm:max-h-[90dvh] overflow-y-auto animate-scale-in focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Gradient Header - Bento Style */}

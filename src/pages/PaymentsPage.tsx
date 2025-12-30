@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import { usePayments, useDeletePayment } from '@/hooks/usePayments'
 import { usePullToRefresh } from '@/hooks/usePullToRefresh'
+import { usePagination } from '@/hooks/usePagination'
 import PullToRefreshIndicator from '@/components/PullToRefresh'
 import { useAuth } from '@/hooks/useAuth'
 import { useStudentsByParent, useStudents } from '@/hooks/useStudents'
@@ -33,6 +34,7 @@ import BulkPaymentModal from '@/components/BulkPaymentModal'
 import StudentModal from '@/components/StudentModal'
 import StudentProfileModal from '@/components/StudentProfileModal'
 import DateRangePicker from '@/components/DateRangePicker'
+import Pagination from '@/components/Pagination'
 import { Payment, Student } from '@/types'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
@@ -209,6 +211,16 @@ function PaymentsPage() {
     // Convert to array and sort by latest date descending
     return Object.values(groups).sort((a, b) => b.latestDate.getTime() - a.latestDate.getTime())
   }, [filteredPayments])
+
+  // Pagination for grouped payments (20 cards per page)
+  const {
+    currentPage,
+    totalPages,
+    paginatedItems: paginatedGroups,
+    goToPage,
+    itemsPerPage,
+    totalItems,
+  } = usePagination(groupedPayments, 20)
 
   // Stats
   const totalRevenue = isAdmin ? payments?.reduce((sum, p) => sum + p?.amount, 0) : 0
@@ -561,7 +573,7 @@ function PaymentsPage() {
       ) : (
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {groupedPayments.map((group) => {
+            {paginatedGroups.map((group) => {
               const isExpanded = expandedCards.has(group.groupKey)
               const student = allStudents?.find(s => s.id === group.studentId)
               const hasDiscount = student?.baseFee && (student.baseFee > student.fee)
@@ -746,9 +758,24 @@ function PaymentsPage() {
             })}
           </div>
 
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="mt-6">
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={goToPage}
+                itemsPerPage={itemsPerPage}
+                totalItems={totalItems}
+              />
+            </div>
+          )}
+
           {/* Results Count */}
-          <p className="text-center text-gray-400 text-sm mt-8">
-            Показани {groupedPayments.length} резултата
+          <p className="text-center text-gray-400 text-sm mt-4">
+            {totalPages > 1
+              ? `Страница ${currentPage} от ${totalPages} (${groupedPayments.length} ученици общо)`
+              : `Показани ${groupedPayments.length} резултата`}
           </p>
         </>
       )}

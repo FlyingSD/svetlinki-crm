@@ -26,6 +26,22 @@ service cloud.firestore {
       return isAdmin() || isTeacher();
     }
 
+    // Check if teacher has access to student's groups
+    function teacherHasGroupAccess() {
+      let teacherGroups = getUserData().assignedGroups;
+      let studentGroups = resource.data.groups;
+      // Check if any of teacher's assigned groups overlap with student's groups
+      return teacherGroups != null && studentGroups != null && studentGroups.hasAny(teacherGroups);
+    }
+
+    // Check if teacher has access based on old 'group' field (backwards compatibility)
+    function teacherHasLegacyGroupAccess() {
+      let teacherGroups = getUserData().assignedGroups;
+      let studentGroup = resource.data.group;
+      // Check if student's single group is in teacher's assigned groups
+      return teacherGroups != null && studentGroup != null && studentGroup in teacherGroups;
+    }
+
     // --- USER MANAGEMENT ---
     match /users/{userId} {
       allow read: if isAuthenticated(); // All authenticated users can read user data (needed for role checks, teacher names, etc.)
@@ -36,17 +52,20 @@ service cloud.firestore {
 
     // --- STUDENTS ---
     match /students/{studentId} {
-      // Parents can read students for linking flow (studentCode acts as authorization)
-      // Once linked, they can only see their own children
-      allow read: if isAdmin() || isTeacher() || isParent();
+      // Admin: read all students
+      // Teacher: only students in their assigned groups
+      // Parent: for linking flow (studentCode acts as authorization), then only own children
+      allow read: if isAdmin() ||
+                     (isTeacher() && (teacherHasGroupAccess() || teacherHasLegacyGroupAccess())) ||
+                     isParent();
       allow create: if isAdmin(); // Only admins create students
 
       // Soft Delete: Only admins can mark students as deleted/restored
       allow update: if isAdmin() &&
                        request.resource.data.diff(resource.data).affectedKeys().hasAny(['isDeleted', 'deletedAt', 'deletedBy']);
 
-      // Regular Updates: Admins and teachers can edit other student fields
-      allow update: if (isAdmin() || isTeacher()) &&
+      // Regular Updates: Admins can edit any student, teachers only their groups
+      allow update: if (isAdmin() || (isTeacher() && (teacherHasGroupAccess() || teacherHasLegacyGroupAccess()))) &&
                        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isDeleted', 'deletedAt', 'deletedBy']);
 
       // Parents can update activeHomework.markedRows for their own children (homework logging)
@@ -268,6 +287,28 @@ service cloud.firestore {
                        request.resource.data.diff(resource.data).affectedKeys().hasAny(['isVerified', 'verifiedAt', 'verifiedBy', 'verifiedByName', 'tokensAwarded']);
       // Admins and teachers can create rows, only admins delete
       allow create: if isAdminOrTeacher();
+      allow delete: if isAdmin();
+    }
+
+    // --- VIDEO ACCESS SYSTEM ---
+
+    // Videos - YouTube video content managed by admins
+    match /videos/{videoId} {
+      // Everyone authenticated can read videos (filtering by access is done client-side)
+      allow read: if isAuthenticated();
+      // Only admins can manage videos
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Video Access Profiles - defines which videos students can see
+    match /videoProfiles/{profileId} {
+      // Everyone authenticated can read profiles (needed for UI display)
+      allow read: if isAuthenticated();
+      // Only admins can manage profiles
+      allow create: if isAdmin();
+      allow update: if isAdmin();
       allow delete: if isAdmin();
     }
 

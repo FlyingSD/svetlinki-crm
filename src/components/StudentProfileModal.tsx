@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { useModalAccessibility } from '@/hooks/useModalAccessibility'
 import {
   X,
   Calendar,
@@ -54,6 +55,9 @@ interface StudentProfileModalProps {
  * - Edit/Delete actions (admin only)
  */
 export default function StudentProfileModal({ student, onClose, onEdit, onPay }: StudentProfileModalProps) {
+  // 🔒 Accessibility: ESC key, focus trap, body scroll lock
+  const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
+
   const { isAdmin, userData } = useAuth()
   const { payments, loading: loadingPayments } = usePaymentsByStudent(student.id)
   const { parents, loading: loadingParents } = useParents()
@@ -246,9 +250,14 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 print:hidden" onClick={onClose}>
+      <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 print:hidden" role="presentation" onClick={onClose}>
         <div
-          className="print-container bg-gray-50 rounded-2xl shadow-2xl w-full max-w-[95vw] sm:max-w-xl md:max-w-3xl lg:max-w-4xl xl:max-w-5xl max-h-[90dvh] overflow-y-auto overflow-x-hidden"
+          ref={modalRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="student-profile-modal-title"
+          tabIndex={-1}
+          className="print-container bg-gray-50 rounded-2xl shadow-2xl w-full max-w-[95vw] sm:max-w-xl md:max-w-3xl lg:max-w-4xl xl:max-w-5xl max-h-[90dvh] overflow-y-auto overflow-x-hidden focus:outline-none"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header with gradient */}
@@ -258,7 +267,7 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
                 <GraduationCap className="w-7 h-7 text-white" />
               </div>
               <div>
-                <h2 className="text-2xl font-bold text-white">{student.name}</h2>
+                <h2 id="student-profile-modal-title" className="text-2xl font-bold text-white">{student.name}</h2>
                 <p className="text-white/80">Код: {student.studentCode}</p>
               </div>
             </div>

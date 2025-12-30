@@ -13,16 +13,24 @@ vi.mock('firebase/firestore', () => ({
   collection: vi.fn(),
   doc: vi.fn(),
   getDocs: vi.fn(() => Promise.resolve({ docs: [] })),
-  getDoc: vi.fn(),
+  getDoc: vi.fn(() => Promise.resolve({ exists: () => false, data: () => null })),
   addDoc: vi.fn(),
   updateDoc: vi.fn(),
   deleteDoc: vi.fn(),
   query: vi.fn(),
   orderBy: vi.fn(),
+  where: vi.fn(),
+  limit: vi.fn(),
   serverTimestamp: vi.fn(() => ({ seconds: 1234567890 })),
   Timestamp: {
     now: vi.fn(() => ({ seconds: 1234567890, nanoseconds: 0 })),
+    fromDate: vi.fn((date: Date) => ({ toDate: () => date })),
   },
+  onSnapshot: vi.fn((_query: unknown, callback: (snapshot: { docs: never[], empty: boolean, forEach: (fn: (doc: unknown) => void) => void }) => void) => {
+    callback({ docs: [], empty: true, forEach: vi.fn() })
+    return vi.fn() // unsubscribe
+  }),
+  documentId: vi.fn(),
 }))
 
 vi.mock('./useAuth', () => ({

@@ -57,6 +57,11 @@ export const COLLECTIONS = {
   // GameCenter (Parent Portal Gamification)
   TOKEN_TRANSACTIONS: 'tokenTransactions', // 🆕 Token earning/spending history
   GAME_SETTINGS: 'gameSettings', // 🆕 Gamification settings (shop items, rewards)
+
+  // Video Access System
+  VIDEOS: 'videos', // 📹 Video content (YouTube hosted)
+  VIDEO_PROFILES: 'videoProfiles', // 📹 Access profiles for students
+  // Note: Video settings stored in settings/video document
 } as const
 
 // Subcollection paths (for nested collections)

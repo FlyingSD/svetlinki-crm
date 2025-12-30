@@ -1,5 +1,7 @@
 import { useState, memo } from 'react'
+import { useModalAccessibility } from '@/hooks/useModalAccessibility'
 import { X, Save, TrendingUp, TrendingDown, AlertCircle, Package, FileText, DollarSign, Hash, ClipboardList } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { useAddStockTransaction } from '@/hooks/useInventory'
 import { useAuth } from '@/hooks/useAuth'
 import { useSystemConfig } from '@/hooks/useSystemConfig'
@@ -13,6 +15,9 @@ interface StockTransactionModalProps {
 }
 
 function StockTransactionModal({ item, type, onClose }: StockTransactionModalProps) {
+  // 🔒 Accessibility: ESC key, focus trap, body scroll lock
+  const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
+
   const { user } = useAuth()
   const addTransaction = useAddStockTransaction()
   const { config } = useSystemConfig()
@@ -65,7 +70,7 @@ function StockTransactionModal({ item, type, onClose }: StockTransactionModalPro
 
     // Validation: Check if OUT quantity exceeds current stock
     if (type === 'OUT' && formData?.quantity > item?.currentStock) {
-      alert(`Недостатъчна наличност! Налично: ${item?.currentStock} бр.`)
+      toast.error(`Недостатъчна наличност! Налично: ${item?.currentStock} бр.`)
       return
     }
 
@@ -95,9 +100,17 @@ function StockTransactionModal({ item, type, onClose }: StockTransactionModalPro
   return (
     <div
       className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto"
+      role="presentation"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="bg-gray-50 rounded-3xl shadow-2xl w-full max-w-2xl my-8 overflow-hidden">
+      <div
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="stock-transaction-modal-title"
+        tabIndex={-1}
+        className="bg-gray-50 rounded-3xl shadow-2xl w-full max-w-2xl my-8 overflow-hidden focus:outline-none"
+      >
         {/* Header */}
         <div className={`bg-gradient-to-r ${gradientFrom} ${gradientTo} px-6 py-5`}>
           <div className="flex items-center justify-between">
@@ -110,7 +123,7 @@ function StockTransactionModal({ item, type, onClose }: StockTransactionModalPro
                 )}
               </div>
               <div>
-                <h2 className="text-xl font-bold text-white">
+                <h2 id="stock-transaction-modal-title" className="text-xl font-bold text-white">
                   {type === 'IN' ? 'Добавяне на наличност' : 'Изписване от склад'}
                 </h2>
                 <p className={`text-sm ${type === 'IN' ? 'text-green-100' : 'text-orange-100'}`}>

@@ -24,8 +24,8 @@ vi.mock('firebase/firestore', () => ({
   where: vi.fn(),
   orderBy: vi.fn(),
   onSnapshot: vi.fn((q, callback) => {
-    callback({ docs: [] })
-    return () => {}
+    callback({ docs: [], empty: true, forEach: vi.fn() })
+    return vi.fn() // unsubscribe
   }),
   serverTimestamp: vi.fn(() => ({ seconds: 1234567890 })),
   Timestamp: {

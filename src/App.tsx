@@ -3,15 +3,16 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { useAuth } from '@/hooks/useAuth'
 import ErrorBoundary from '@/components/ErrorBoundary'
 
-// Eager load critical components
-// LoginPage removed - using new landing page flow
+// Eager load critical components (first paint - no spinner)
 import Layout from '@/components/Layout'
 import { ProtectedRoute, FeatureProtectedRoute } from '@/components/ProtectedRoute'
 
-// New authentication pages (lazy loaded)
-const LandingPage = lazy(() => import('@/pages/LandingPage'))
-const ParentLoginPage = lazy(() => import('@/pages/ParentLoginPage'))
-const TeacherLoginPage = lazy(() => import('@/pages/TeacherLoginPage'))
+// Eager load authentication pages (critical path - avoid spinner on first visit)
+import LandingPage from '@/pages/LandingPage'
+import ParentLoginPage from '@/pages/ParentLoginPage'
+import TeacherLoginPage from '@/pages/TeacherLoginPage'
+
+// Lazy load less critical auth pages
 const AdminLoginPage = lazy(() => import('@/pages/AdminLoginPage'))
 const ParentRegisterPage = lazy(() => import('@/pages/ParentRegisterPage'))
 const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage'))
@@ -46,8 +47,17 @@ const GameCenterPage = lazy(() => import('@/pages/GameCenterPage'))
 // Parent Portal - Separate mobile-first layout
 const ParentLayout = lazy(() => import('@/components/parent/ParentLayout'))
 const ParentHomePage = lazy(() => import('@/pages/parent/ParentHomePage'))
+const ParentVideoPage = lazy(() => import('@/pages/parent/ParentVideoPage'))
+const ParentErrorBoundary = lazy(() => import('@/components/parent/ParentErrorBoundary'))
+const OfflineIndicator = lazy(() => import('@/components/parent/OfflineIndicator'))
 
-// Loading fallback component
+// Role-aware 404 redirect
+const NotFoundRedirect = lazy(() => import('@/components/NotFoundRedirect'))
+
+// Skeleton loaders for better UX
+import { LandingPageSkeleton, ParentHomeSkeleton, DashboardSkeleton } from '@/components/ui/Skeleton'
+
+// Generic page loader (spinner) - for simple lazy loads
 const PageLoader = () => (
   <div className="min-h-[400px] flex items-center justify-center">
     <div className="text-center">
@@ -57,18 +67,22 @@ const PageLoader = () => (
   </div>
 )
 
+// Dark theme loader for parent portal pages
+const ParentPageLoader = () => (
+  <div className="min-h-[400px] flex items-center justify-center bg-[#1A254F]">
+    <div className="text-center">
+      <div className="w-12 h-12 border-4 border-[#FDD649] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+      <p className="text-sm text-white/70">Зареждане...</p>
+    </div>
+  </div>
+)
+
 export default function App() {
   const { user, loading, isParent } = useAuth()
 
+  // Show skeleton while checking auth - matches landing page structure
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-gray-600">Зареждане...</p>
-        </div>
-      </div>
-    )
+    return <LandingPageSkeleton />
   }
 
   return (
@@ -97,15 +111,39 @@ export default function App() {
             />
             <Route
               path="/sys"
-              element={!user ? <AdminLoginPage /> : <Navigate to="/dashboard" replace />}
+              element={
+                !user ? (
+                  <Suspense fallback={<PageLoader />}>
+                    <AdminLoginPage />
+                  </Suspense>
+                ) : (
+                  <Navigate to="/dashboard" replace />
+                )
+              }
             />
             <Route
               path="/register/parent"
-              element={!user ? <ParentRegisterPage /> : <Navigate to="/parent" replace />}
+              element={
+                !user ? (
+                  <Suspense fallback={<PageLoader />}>
+                    <ParentRegisterPage />
+                  </Suspense>
+                ) : (
+                  <Navigate to="/parent" replace />
+                )
+              }
             />
             <Route
               path="/forgot-password"
-              element={!user ? <ForgotPasswordPage /> : <Navigate to="/" replace />}
+              element={
+                !user ? (
+                  <Suspense fallback={<PageLoader />}>
+                    <ForgotPasswordPage />
+                  </Suspense>
+                ) : (
+                  <Navigate to="/" replace />
+                )
+              }
             />
 
             {/* Legacy login route - redirect to new landing page */}
@@ -130,7 +168,7 @@ export default function App() {
                 path="/dashboard"
                 element={
                   <ProtectedRoute allowedRoles={['admin', 'teacher']}>
-                    <Suspense fallback={<PageLoader />}>
+                    <Suspense fallback={<DashboardSkeleton />}>
                       <DashboardPage />
                     </Suspense>
                   </ProtectedRoute>
@@ -142,7 +180,7 @@ export default function App() {
                 path="/bento"
                 element={
                   <ProtectedRoute allowedRoles={['admin', 'teacher']}>
-                    <Suspense fallback={<PageLoader />}>
+                    <Suspense fallback={<DashboardSkeleton />}>
                       <BentoDashboardPage />
                     </Suspense>
                   </ProtectedRoute>
@@ -320,18 +358,22 @@ export default function App() {
               />
             </Route>
 
-            {/* Parent Portal - Separate mobile-first experience */}
+            {/* Parent Portal - Separate mobile-first PWA experience */}
             {/* TODO: Remove 'admin' from allowedRoles before production */}
             <Route
               element={
                 <ProtectedRoute allowedRoles={['parent', 'admin']}>
-                  <Suspense fallback={<PageLoader />}>
-                    <ParentLayout />
+                  <Suspense fallback={<ParentHomeSkeleton />}>
+                    <ParentErrorBoundary>
+                      <OfflineIndicator />
+                      <ParentLayout />
+                    </ParentErrorBoundary>
                   </Suspense>
                 </ProtectedRoute>
               }
             >
               <Route path="/parent" element={<ParentHomePage />} />
+              <Route path="/parent/videos" element={<ParentVideoPage />} />
               {/* Future parent pages: /parent/history, /parent/chat, /parent/profile */}
             </Route>
 
@@ -339,8 +381,8 @@ export default function App() {
             <Route path="/my-children" element={<Navigate to="/parent" replace />} />
             <Route path="/my-children/:id" element={<Navigate to="/parent" replace />} />
 
-            {/* 404 */}
-            <Route path="*" element={<Navigate to="/" replace />} />
+            {/* 404 - Role-aware redirect */}
+            <Route path="*" element={<NotFoundRedirect />} />
           </Routes>
         </Suspense>
       </Router>

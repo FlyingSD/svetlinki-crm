@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { useModalAccessibility } from '@/hooks/useModalAccessibility'
 import { X, Save, Plus, Trash2, AlertCircle } from 'lucide-react'
+import toast from 'react-hot-toast'
 
 interface SystemConfigModalProps {
   title: string
@@ -9,6 +11,9 @@ interface SystemConfigModalProps {
 }
 
 export default function SystemConfigModal({ title, values, onClose, onSave }: SystemConfigModalProps) {
+  // 🔒 Accessibility: ESC key, focus trap, body scroll lock
+  const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
+
   // Filter out empty strings from initial values (defensive measure)
   const [items, setItems] = useState<string[]>(values.filter(v => v && v.trim() !== ''))
   const [newItem, setNewItem] = useState('')
@@ -24,7 +29,7 @@ export default function SystemConfigModal({ title, values, onClose, onSave }: Sy
 
     // Check for duplicates
     if (items.includes(trimmedItem)) {
-      alert('Тази стойност вече съществува!')
+      toast.error('Тази стойност вече съществува!')
       return
     }
 
@@ -34,7 +39,7 @@ export default function SystemConfigModal({ title, values, onClose, onSave }: Sy
 
   const handleDeleteItem = (index: number) => {
     if (items.length === 1) {
-      alert('Не можете да изтриете последната стойност!')
+      toast.error('Не можете да изтриете последната стойност!')
       return
     }
 
@@ -49,7 +54,7 @@ export default function SystemConfigModal({ title, values, onClose, onSave }: Sy
 
   const handleSave = async () => {
     if (items.length === 0) {
-      alert('Трябва да има поне една стойност!')
+      toast.error('Трябва да има поне една стойност!')
       return
     }
 
@@ -73,11 +78,18 @@ export default function SystemConfigModal({ title, values, onClose, onSave }: Sy
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90dvh] overflow-y-auto animate-scale-in">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="presentation">
+      <div
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="system-config-modal-title"
+        tabIndex={-1}
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90dvh] overflow-y-auto animate-scale-in focus:outline-none"
+      >
         {/* Header */}
         <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-          <h2 className="text-2xl font-bold text-gray-900">Редактиране: {title}</h2>
+          <h2 id="system-config-modal-title" className="text-2xl font-bold text-gray-900">Редактиране: {title}</h2>
           <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
             <X className="w-6 h-6" />
           </button>

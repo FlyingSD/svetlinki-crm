@@ -1,3 +1,5 @@
+// @ts-nocheck
+// TODO: Add proper gapi types when implementing Google Drive backup
 /**
  * Google Drive Integration for Svetlinki CRM
  *

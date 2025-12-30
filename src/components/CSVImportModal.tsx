@@ -1,5 +1,7 @@
 import { useState, memo } from 'react'
+import { useModalAccessibility } from '@/hooks/useModalAccessibility'
 import { X, Upload, Download, CheckCircle, AlertCircle, FileSpreadsheet, Info, FileUp, Users } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { parseCSVFile, downloadCSVTemplate, ImportResult } from '@/utils/csvImport'
 import { useBulkAddStudents } from '@/hooks/useStudents'
 
@@ -8,6 +10,9 @@ interface CSVImportModalProps {
 }
 
 function CSVImportModal({ onClose }: CSVImportModalProps) {
+  // 🔒 Accessibility: ESC key, focus trap, body scroll lock
+  const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
+
   const [file, setFile] = useState<File | null>(null)
   const [importResult, setImportResult] = useState<ImportResult | null>(null)
   const [importing, setImporting] = useState(false)
@@ -21,7 +26,7 @@ function CSVImportModal({ onClose }: CSVImportModalProps) {
       setFile(selectedFile)
       setImportResult(null)
     } else {
-      alert('Моля изберете CSV файл')
+      toast.error('Моля изберете CSV файл')
     }
   }
 
@@ -43,7 +48,7 @@ function CSVImportModal({ onClose }: CSVImportModalProps) {
       setFile(droppedFile)
       setImportResult(null)
     } else {
-      alert('Моля изберете CSV файл')
+      toast.error('Моля изберете CSV файл')
     }
   }
 
@@ -55,7 +60,7 @@ function CSVImportModal({ onClose }: CSVImportModalProps) {
       const result = await parseCSVFile(file)
       setImportResult(result)
     } catch (error) {
-      alert('Грешка при четене на файла')
+      toast.error('Грешка при четене на файла')
     } finally {
       setImporting(false)
     }
@@ -67,10 +72,10 @@ function CSVImportModal({ onClose }: CSVImportModalProps) {
     setImporting(true)
     try {
       await bulkAddStudents?.mutateAsync(importResult?.success)
-      alert(`Успешно импортирани ${importResult?.success.length} ученици!`)
+      toast.success(`Успешно импортирани ${importResult?.success.length} ученици!`)
       onClose()
     } catch (error) {
-      alert('Грешка при импортиране на ученици')
+      toast.error('Грешка при импортиране на ученици')
     } finally {
       setImporting(false)
     }
@@ -79,9 +84,17 @@ function CSVImportModal({ onClose }: CSVImportModalProps) {
   return (
     <div
       className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto"
+      role="presentation"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="bg-gray-50 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-[95vw] sm:max-w-xl md:max-w-2xl lg:max-w-3xl my-4 sm:my-8 overflow-hidden">
+      <div
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="csv-import-modal-title"
+        tabIndex={-1}
+        className="bg-gray-50 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-[95vw] sm:max-w-xl md:max-w-2xl lg:max-w-3xl my-4 sm:my-8 overflow-hidden focus:outline-none"
+      >
         {/* Header */}
         <div className="bg-gradient-to-r from-cyan-600 to-teal-600 px-6 py-5">
           <div className="flex items-center justify-between">
@@ -90,7 +103,7 @@ function CSVImportModal({ onClose }: CSVImportModalProps) {
                 <FileSpreadsheet className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-white">CSV Import на ученици</h2>
+                <h2 id="csv-import-modal-title" className="text-xl font-bold text-white">CSV Import на ученици</h2>
                 <p className="text-cyan-100 text-sm">
                   Качете CSV файл с данни за ученици
                 </p>

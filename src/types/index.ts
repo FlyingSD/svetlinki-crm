@@ -78,6 +78,9 @@ export interface Student {
   parentNotes?: ParentNote[] // 📬 Бележки видими за родителите (Z-style chat)
   // 🎮 GameCenter integration
   activeHomework?: ActiveHomework | null // Текущо активно домашно (само едно наведнъж)
+  // 📹 Video access
+  videoProfileId?: string // ID на профил за видео достъп
+  videoOverride?: string[] // Допълнителни видеа извън профила
   createdBy: string // User ID на създателя (за ownership validation)
   createdAt: Date | Timestamp
   updatedAt?: Date | Timestamp
@@ -100,6 +103,7 @@ export interface Parent {
   companyAddress?: string // Адрес на фирма за фактури
   notes?: string // Бележки
   videoUrls?: string[] // URLs към качени видео клипове
+  createdBy: string // User ID на създателя (за ownership validation)
   createdAt: Date | Timestamp
   updatedAt?: Date | Timestamp
 }
@@ -112,11 +116,12 @@ export interface Group {
   teacherId?: string // ID на учителя
   teacherName?: string // Име на учителя (денормализирано)
   subject?: string // Предмет (напр. "Китара", "Абакус", "Рисуване")
-  level?: 'Начинаещи' | 'Напреднали' | 'Експерти' | 'Смесено' // Ниво
+  level?: '5-6' | '7-8' | '9-12' | 'Смесено' // Възрастова група (aligned with StudyAgeGroup)
   price: number // Месечна цена в BGN
   priceEUR?: number // Месечна цена в EUR
   capacity?: number // Максимален брой ученици
   currentStudents: number // Текущ брой ученици (денормализирано)
+  videoProfileId?: string // 🎬 ID на видео профил за групата (ученици наследяват при присъединяване)
 
   // Schedule - График на занятията
   schedule?: {
@@ -578,6 +583,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
   teacher: [
     'view_dashboard',
     'view_students',
+    'create_students', // 🆕 Може да създава ученици
     'edit_students', // Може да редактира САМО своите групи
     'view_payments',
     'create_payments',
@@ -585,7 +591,9 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'create_events',
     'edit_events',
     'view_discounts', // Read-only
-    'view_parents', // Read-only за своите групи
+    'view_parents',
+    'create_parents', // 🆕 Може да създава родители
+    'edit_parents', // 🆕 Може да редактира родители (за своите ученици)
   ],
   parent: [
     'view_dashboard', // Персонален dashboard
@@ -729,6 +737,72 @@ export interface HomeworkRow {
 // Статус на домашно за верификация (Teacher view)
 export type HomeworkVerificationStatus = 'pending' | 'verified' | 'rejected'
 
+// ============================================================================
+// VIDEO ACCESS SYSTEM - Видео достъп за ученици
+// ============================================================================
+
+/**
+ * Video - Видео в системата (YouTube hosted)
+ */
+export interface Video {
+  id: string
+  title: string // Заглавие на видеото
+  description: string // Описание
+  youtubeId: string // YouTube video ID (напр. "dQw4w9WgXcQ")
+  thumbnailUrl?: string // Thumbnail URL (auto-generated от YouTube ако не е зададен)
+  duration: number // Продължителност в секунди
+  order: number // Пореден номер (за сортиране)
+  isActive: boolean // Дали е видимо за ученици с достъп
+  createdBy: string
+  createdAt: Date | Timestamp
+  updatedAt?: Date | Timestamp
+}
+
+/**
+ * VideoAccessProfile - Профил определящ достъп до видеа
+ *
+ * Типове достъп:
+ * - 'all': Всички активни видеа
+ * - 'range': От видео N до видео M (по order)
+ * - 'custom': Конкретен списък от видеа
+ * - 'progressive': Прогресивно отключване базирано на посетени уроци
+ */
+export interface VideoAccessProfile {
+  id: string
+  name: string // Име на профила (напр. "Начинаещи", "Напреднали")
+  description?: string // Описание
+  type: 'all' | 'range' | 'custom' | 'progressive'
+  videoRange?: { from: number; to: number } // За type='range': диапазон по order
+  videoIds?: string[] // За type='custom': конкретни video IDs
+  // За type='progressive': прогресивно отключване базирано на уроци
+  progressiveSettings?: {
+    startingVideos: number // Колко видеа от старта (преди първия урок)
+    lessonsPerUnlock: number // На колко урока се отключват нови видеа
+    videosPerUnlock: number // Колко видеа се отключват на всяка стъпка
+  }
+  isDefault: boolean // Дали е default за нови ученици
+  studentCount: number // Cached брой ученици с този профил
+  createdBy: string
+  createdAt: Date | Timestamp
+  updatedAt?: Date | Timestamp
+}
+
+/**
+ * VideoSettings - Глобални настройки за видео системата
+ */
+export interface VideoSettings {
+  defaultProfileId?: string // Default профил за нови ученици
+  updatedBy?: string
+  updatedAt?: Date | Timestamp
+}
+
+// Form values
+export type VideoFormValues = Omit<Video, 'id' | 'createdAt' | 'updatedAt' | 'createdBy'>
+export type VideoAccessProfileFormValues = Omit<
+  VideoAccessProfile,
+  'id' | 'createdAt' | 'updatedAt' | 'createdBy' | 'studentCount'
+>
+
 // Артикул от магазина за награди
 export interface ShopItem {
   id: string
@@ -870,7 +944,7 @@ export type StudentFormValues = Omit<
 > & {
   studentCode?: string // Optional - auto-generated if not provided
 }
-export type ParentFormValues = Omit<Parent, 'id' | 'createdAt' | 'updatedAt' | 'studentIds'>
+export type ParentFormValues = Omit<Parent, 'id' | 'createdAt' | 'updatedAt' | 'studentIds' | 'createdBy'>
 export type StudentPaymentFormValues = Omit<StudentPayment, 'id' | 'createdAt' | 'createdBy'>
 export type ExpenseFormValues = Omit<Expense, 'id' | 'createdAt' | 'createdBy'>
 export type ClassEventFormValues = Omit<ClassEvent, 'id' | 'createdAt' | 'createdBy'>

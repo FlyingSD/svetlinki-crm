@@ -14,6 +14,7 @@ import {
   Key,
   PieChart,
   Bell,
+  Video,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { isAdmin } from '@/utils/permissions'
@@ -30,6 +31,7 @@ import AuditLogTab from '@/components/admin/AuditLogTab'
 import DataExplorerTab from '@/components/admin/DataExplorerTab'
 import SystemHealthTab from '@/components/admin/SystemHealthTab'
 import NotificationSettingsTab from '@/components/admin/NotificationSettingsTab'
+import VideoSettingsTab from '@/components/admin/VideoSettingsTab'
 import ExitImpersonateBanner from '@/components/admin/ExitImpersonateBanner'
 
 type TabId =
@@ -40,6 +42,7 @@ type TabId =
   | 'financial'
   | 'reports'
   | 'notifications'
+  | 'videos'
   | 'export'
   | 'audit'
   | 'templates'
@@ -119,6 +122,12 @@ export default function AdministrativeSettingsPage() {
       name: 'Нотификации',
       icon: Bell,
       description: 'Настройки за известия',
+    },
+    {
+      id: 'videos' as const,
+      name: 'Видео достъп',
+      icon: Video,
+      description: 'Управление на видеа и профили',
     },
     {
       id: 'export' as const,
@@ -252,6 +261,7 @@ export default function AdministrativeSettingsPage() {
           {activeTab === 'financial' && <FinancialSettingsTab />}
           {activeTab === 'reports' && <FinancialReportsTab />}
           {activeTab === 'notifications' && <NotificationSettingsTab />}
+          {activeTab === 'videos' && <VideoSettingsTab />}
           {activeTab === 'export' && <ExportTab />}
           {activeTab === 'audit' && <AuditLogTab />}
 

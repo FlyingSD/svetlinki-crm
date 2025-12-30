@@ -51,6 +51,19 @@ export default function NotificationBell({ className = '', compact = false }: No
     }
   }, [isOpen, compact])
 
+  // Auto mark all as read after 1.5s delay when dropdown is open
+  useEffect(() => {
+    if (!isOpen || !hasUnread) {return}
+
+    const timer = setTimeout(() => {
+      markAllAsRead().catch((error) => {
+        console.error('Error auto-marking notifications as read:', error)
+      })
+    }, 1500) // 1.5 second delay
+
+    return () => clearTimeout(timer)
+  }, [isOpen, hasUnread, markAllAsRead])
+
   // Handle mark all as read
   const handleMarkAllAsRead = useCallback(async () => {
     try {

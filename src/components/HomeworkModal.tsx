@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo, memo } from 'react'
+import { useModalAccessibility } from '@/hooks/useModalAccessibility'
 import { X, Save, Calendar, BookOpen, User, FileText, MessageSquare, CheckCircle2, Plus, Trash2, ListChecks, Coins } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { useAddHomework, useUpdateHomework } from '@/hooks/useHomework'
 import { useCreateHomeworkRows } from '@/hooks/useHomeworkRows'
 import { useStudents } from '@/hooks/useStudents'
@@ -40,6 +42,9 @@ interface HomeworkModalProps {
 }
 
 function HomeworkModal({ homework, studentId: initialStudentId, onClose, defaultDueDate }: HomeworkModalProps) {
+  // 🔒 Accessibility: ESC key, focus trap, body scroll lock
+  const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
+
   // ============================================================================
   // HOOKS & STATE MANAGEMENT
   // ============================================================================
@@ -304,7 +309,7 @@ function HomeworkModal({ homework, studentId: initialStudentId, onClose, default
     // Step 2: Check student selection
     const selectedStudent = students?.find((s) => s.id === formData?.studentId)
     if (!selectedStudent && !homework) {
-      alert('Моля изберете ученик')
+      toast.error('Моля изберете ученик')
       return
     }
 
@@ -372,7 +377,7 @@ function HomeworkModal({ homework, studentId: initialStudentId, onClose, default
   // Wait for auth to load before checking permissions
   if (authLoading) {
     return (
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4" role="presentation">
         <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 text-center">
           <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p className="text-gray-600">Зареждане...</p>
@@ -386,6 +391,7 @@ function HomeworkModal({ homework, studentId: initialStudentId, onClose, default
     return (
       <div
         className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+        role="presentation"
         onClick={onClose}
       >
         <div
@@ -411,10 +417,16 @@ function HomeworkModal({ homework, studentId: initialStudentId, onClose, default
   return (
     <div
       className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+      role="presentation"
       onClick={onClose}
     >
       <div
-        className="bg-gray-50 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-[95vw] sm:max-w-xl md:max-w-2xl lg:max-w-3xl max-h-[90dvh] overflow-hidden animate-scale-in flex flex-col"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="homework-modal-title"
+        tabIndex={-1}
+        className="bg-gray-50 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-[95vw] sm:max-w-xl md:max-w-2xl lg:max-w-3xl max-h-[90dvh] overflow-hidden animate-scale-in flex flex-col focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* ========== GRADIENT HEADER ========== */}
@@ -424,7 +436,7 @@ function HomeworkModal({ homework, studentId: initialStudentId, onClose, default
               <BookOpen className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-white">
+              <h2 id="homework-modal-title" className="text-xl font-bold text-white">
                 {homework ? 'Редактирай домашно' : 'Задай домашно'}
               </h2>
               <p className="text-white/80 text-sm">

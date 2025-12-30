@@ -31,6 +31,7 @@ import {
   CalendarDays,
   AlertCircle,
   QrCode,
+  Video,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useStudents } from '@/hooks/useStudents'
@@ -228,14 +229,17 @@ export default function ParentLayout() {
   })
 
   // Get notifications from Firestore
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { notifications, unreadCount, markAsRead, refresh: refreshNotifications } = useNotificationCenter()
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { signOut } = useAuth()
 
   // Find selected child from real data (used for events and notifications)
   const selectedChildForEvents = children.find((c) => c.id === selectedChildId) || children[0]
 
   // Get events for selected child's group
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { events: groupEvents } = useEventsByGroup(selectedChildForEvents?.group || '')
 
   // Check if homework was logged today (for FAB pulsing)
@@ -427,7 +431,7 @@ export default function ParentLayout() {
         break
       case 'chat':
         setShowNotes(true) // 📬 Open notes sheet
-        markNotesAsRead() // Mark notes as read when opening
+        void markNotesAsRead() // Mark notes as read when opening
         break
     }
   }
@@ -652,7 +656,7 @@ export default function ParentLayout() {
             <button
               onClick={() => {
                 setShowMagicMenu(false)
-                setShowPayments(true)
+                navigate('/parent/videos')
               }}
               className="flex items-center gap-4 w-full glass-panel p-4 rounded-2xl active:scale-95 transition-all bg-[#1A254F]/90 animate-slide-up"
               style={{ animationDelay: '0.05s' }}
@@ -660,17 +664,17 @@ export default function ParentLayout() {
               <div
                 className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0"
                 style={{
-                  background: 'linear-gradient(135deg, #00CDB8, #33D9C7)',
-                  boxShadow: '0 0 15px rgba(0, 205, 184, 0.4)',
+                  background: 'linear-gradient(135deg, #FF6B8A, #FF8C42)',
+                  boxShadow: '0 0 15px rgba(255, 107, 138, 0.4)',
                 }}
               >
-                <CreditCard className="w-5 h-5 text-white" strokeWidth={2.5} />
+                <Video className="w-5 h-5 text-white" strokeWidth={2.5} />
               </div>
               <div
                 className="font-bold text-lg text-white"
                 style={{ fontFamily: 'Quicksand, sans-serif' }}
               >
-                Плати такса
+                Видео уроци
               </div>
             </button>
           </div>

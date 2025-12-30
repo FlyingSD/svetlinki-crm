@@ -1,5 +1,7 @@
 import { useState, useEffect, memo } from 'react'
+import { useModalAccessibility } from '@/hooks/useModalAccessibility'
 import { X, Plus, Trash2, Calendar as Cal, CreditCard, User, FileText, ListOrdered, DollarSign } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { useAddPaymentPlan } from '@/hooks/usePaymentPlans'
 import { useStudents } from '@/hooks/useStudents'
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
@@ -13,6 +15,9 @@ interface PaymentPlanModalProps {
 }
 
 function PaymentPlanModal({ isOpen, onClose, studentId }: PaymentPlanModalProps) {
+  // 🔒 Accessibility: ESC key, focus trap, body scroll lock
+  const { modalRef } = useModalAccessibility({ isOpen, onClose })
+
   const { students } = useStudents()
   const addPaymentPlan = useAddPaymentPlan()
   const { primaryCurrency, showBothCurrencies, toEur, toBgn, format: formatCurrency } = useCurrencyFormatter()
@@ -88,13 +93,13 @@ function PaymentPlanModal({ isOpen, onClose, studentId }: PaymentPlanModalProps)
     e?.preventDefault()
 
     if (!formData?.studentId) {
-      alert('Моля изберете ученик')
+      toast.error('Моля изберете ученик')
       return
     }
 
     const student = students?.find((s) => s.id === formData?.studentId)
     if (!student) {
-      alert('Ученикът не е намерен')
+      toast.error('Ученикът не е намерен')
       return
     }
 
@@ -137,9 +142,17 @@ function PaymentPlanModal({ isOpen, onClose, studentId }: PaymentPlanModalProps)
   return (
     <div
       className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto"
+      role="presentation"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="bg-gray-50 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-[95vw] sm:max-w-xl md:max-w-2xl lg:max-w-3xl xl:max-w-4xl my-4 sm:my-8 overflow-hidden">
+      <div
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="payment-plan-modal-title"
+        tabIndex={-1}
+        className="bg-gray-50 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-[95vw] sm:max-w-xl md:max-w-2xl lg:max-w-3xl xl:max-w-4xl my-4 sm:my-8 overflow-hidden focus:outline-none"
+      >
         {/* Header */}
         <div className="bg-gradient-to-r from-purple-600 to-violet-600 px-6 py-5">
           <div className="flex items-center justify-between">
@@ -148,7 +161,7 @@ function PaymentPlanModal({ isOpen, onClose, studentId }: PaymentPlanModalProps)
                 <CreditCard className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-white">Създай план за плащане</h2>
+                <h2 id="payment-plan-modal-title" className="text-xl font-bold text-white">Създай план за плащане</h2>
                 <p className="text-purple-100 text-sm">
                   Разпределете плащане на вноски
                 </p>

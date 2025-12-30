@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useModalAccessibility } from '@/hooks/useModalAccessibility'
 import { X, Save, Package, Tag, FileText, DollarSign, Layers, MapPin, Truck, ToggleLeft, TrendingUp } from 'lucide-react'
 import { useAddInventoryItem, useUpdateInventoryItem } from '@/hooks/useInventory'
 import { useAuth } from '@/hooks/useAuth'
@@ -12,6 +13,9 @@ interface InventoryModalProps {
 }
 
 export default function InventoryModal({ item, onClose }: InventoryModalProps) {
+  // 🔒 Accessibility: ESC key, focus trap, body scroll lock
+  const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
+
   const { user } = useAuth()
   const addItem = useAddInventoryItem()
   const updateItem = useUpdateInventoryItem()
@@ -121,10 +125,16 @@ export default function InventoryModal({ item, onClose }: InventoryModalProps) {
   return (
     <div
       className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+      role="presentation"
       onClick={onClose}
     >
       <div
-        className="bg-gray-50 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-[95vw] sm:max-w-xl md:max-w-2xl lg:max-w-3xl max-h-[90dvh] overflow-hidden animate-scale-in flex flex-col"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="inventory-modal-title"
+        tabIndex={-1}
+        className="bg-gray-50 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-[95vw] sm:max-w-xl md:max-w-2xl lg:max-w-3xl max-h-[90dvh] overflow-hidden animate-scale-in flex flex-col focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Gradient Header */}
@@ -134,7 +144,7 @@ export default function InventoryModal({ item, onClose }: InventoryModalProps) {
               <Package className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-white">
+              <h2 id="inventory-modal-title" className="text-xl font-bold text-white">
                 {item ? 'Редактиране на артикул' : 'Нов артикул'}
               </h2>
               <p className="text-white/80 text-sm">

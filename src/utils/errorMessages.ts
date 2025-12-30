@@ -26,8 +26,9 @@ export interface ErrorMessage {
  * }
  * ```
  */
-export function getErrorMessage(error: any): ErrorMessage {
-  const errorString = error?.message?.toLowerCase() || error?.toString()?.toLowerCase() || ''
+export function getErrorMessage(error: unknown): ErrorMessage {
+  const err = error as { message?: string; code?: string } | null
+  const errorString = err?.message?.toLowerCase() || String(error)?.toLowerCase() || ''
 
   // Firebase Permission Errors
   if (errorString?.includes('permission') || errorString?.includes('denied')) {
@@ -106,7 +107,7 @@ export function getErrorMessage(error: any): ErrorMessage {
   // Default Error
   return {
     title: 'Възникна грешка',
-    message: error?.message || 'Неочаквана грешка',
+    message: err?.message || 'Неочаквана грешка',
     solution: 'Опитайте отново или се свържете с администратор ако проблемът продължава',
     type: 'error',
   }
@@ -184,7 +185,48 @@ export interface DataIssue {
   title: string
   description: string
   solution: string
-  data?: any
+  data?: Record<string, unknown>
+}
+
+// Firestore Timestamp type (minimal for type checking)
+interface FirestoreTimestamp {
+  toDate: () => Date
+}
+
+// Minimal types for data consistency check (avoid circular imports)
+interface StudentRecord {
+  id: string
+  name: string
+  status?: string
+  dueDate?: FirestoreTimestamp | Date
+}
+
+interface PaymentRecord {
+  id: string
+  studentId: string
+  amount: number
+  amountEUR?: number
+  method?: string
+  receiptNumber?: string
+  date: FirestoreTimestamp | Date
+}
+
+interface ExpenseRecord {
+  id: string
+  description: string
+  amount: number
+  receiptNumber?: string
+  date: FirestoreTimestamp | Date
+}
+
+// Helper to extract Date from Firestore Timestamp or Date
+function toDate(value: FirestoreTimestamp | Date | undefined): Date | null {
+  if (!value) {return null}
+  if (value instanceof Date) {return value}
+  if (typeof (value).toDate === 'function') {
+    return (value).toDate()
+  }
+  return null
 }
 
 /**
@@ -217,9 +259,9 @@ export interface DataIssue {
  * ```
  */
 export function checkDataConsistency(
-  students: any[],
-  payments: any[],
-  expenses: any[]
+  students: StudentRecord[],
+  payments: PaymentRecord[],
+  expenses: ExpenseRecord[]
 ): DataIssue[] {
   const issues: DataIssue[] = []
 
@@ -228,12 +270,15 @@ export function checkDataConsistency(
   students?.forEach((student) => {
     if (student.status === 'active') {
       const studentPayments = payments?.filter((p) => p.studentId === student?.id)
+      const paymentDates = studentPayments
+        ?.map((p) => toDate(p?.date))
+        .filter((d): d is Date => d !== null)
       const lastPaymentDate =
-        studentPayments?.length > 0
-          ? new Date(Math?.max(...studentPayments?.map((p) => p?.date.toDate?.() || p?.date)))
+        paymentDates?.length > 0
+          ? new Date(Math.max(...paymentDates.map((d) => d.getTime())))
           : null
 
-      const dueDate = student?.dueDate?.toDate?.() || student?.dueDate
+      const dueDate = toDate(student?.dueDate)
 
       if (dueDate && dueDate < today && (!lastPaymentDate || lastPaymentDate < dueDate)) {
         issues?.push({
@@ -250,13 +295,13 @@ export function checkDataConsistency(
 
   // Check payments without receipt number (for non-cash methods)
   payments?.forEach((payment) => {
-    if (['ПОС', 'Банков път', 'Фактура'].includes(payment?.method) && !payment?.receiptNumber) {
+    if (payment?.method && ['ПОС', 'Банков път', 'Фактура'].includes(payment.method) && !payment?.receiptNumber) {
       const student = students?.find((s) => s.id === payment?.studentId)
       issues?.push({
         id: `no-receipt-${payment?.id}`,
         type: 'info',
         title: `Липсва номер на документ: ${student?.name || 'Неизвестен'}`,
-        description: `Плащане от ${new Date(payment?.date.toDate?.() || payment?.date).toLocaleDateString('bg-BG')} с ${payment?.method}`,
+        description: `Плащане от ${(toDate(payment?.date) || new Date()).toLocaleDateString('bg-BG')} с ${payment?.method}`,
         solution: 'Редактирайте плащането и добавете номер на документ за отчетност',
         data: { payment, student },
       })
@@ -270,7 +315,7 @@ export function checkDataConsistency(
         id: `no-receipt-expense-${expense?.id}`,
         type: 'info',
         title: `Липсва документ за разход: ${expense?.description}`,
-        description: `Разход от ${new Date(expense?.date.toDate?.() || expense?.date).toLocaleDateString('bg-BG')} за ${expense?.amount} лв`,
+        description: `Разход от ${(toDate(expense?.date) || new Date()).toLocaleDateString('bg-BG')} за ${expense?.amount} лв`,
         solution: 'Добавете номер на фактура/касова бележка за отчетност',
         data: { expense },
       })
@@ -351,7 +396,7 @@ export function getFirebaseErrorMessage(code: string): string {
  * @param params - Additional parameters (e.g., { min: 6, max: 100 })
  * @returns Validation error message
  */
-export function getValidationErrorMessage(type: string, field?: string, params?: any): string {
+export function getValidationErrorMessage(type: string, field?: string, params?: { min?: number; max?: number }): string {
   const messages: Record<string, string> = {
     required: `Полето "${field}" е задължително. Попълнете полето преди да запазите`,
     'invalid-email': 'Невалиден email адрес',

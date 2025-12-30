@@ -1,9 +1,11 @@
-import { useState, useEffect, memo, useMemo } from 'react'
-import { X, Save, Calendar, UserPlus, Tag, Plus, Trash2, Gamepad2, MessageSquare, Send } from 'lucide-react'
+import { useState, useEffect, memo, useMemo, useCallback } from 'react'
+import { useModalAccessibility } from '@/hooks/useModalAccessibility'
+import { X, Save, Calendar, UserPlus, Tag, Plus, Trash2, Gamepad2, MessageSquare, Send, Video, Film, Check } from 'lucide-react'
 import { useAddStudent, useUpdateStudent } from '@/hooks/useStudents'
 import { useGroups } from '@/hooks/useGroups'
 import { useParents } from '@/hooks/useParents'
 import { useDiscountsByStudent, useAddDiscount, useDeleteDiscount } from '@/hooks/useDiscounts'
+import { useVideos, useVideoProfiles, useVideoSettings } from '@/hooks/useVideoSystem'
 import { useInitGameProfile } from '@/hooks/useStudentGameProfile'
 import { useAuth } from '@/hooks/useAuth'
 import { Student, StudentFormValues, Discount, StudyAgeGroup, ParentNote } from '@/types'
@@ -26,6 +28,9 @@ interface StudentModalProps {
 }
 
 function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
+  // 🔒 Accessibility: ESC key, focus trap, body scroll lock
+  const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
+
   const addStudent = useAddStudent()
   const updateStudent = useUpdateStudent()
   const initGameProfile = useInitGameProfile()
@@ -39,6 +44,11 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
 
   // 📬 Parent Notes - get current user for note creation
   const { userData } = useAuth()
+
+  // 📹 Video Access System
+  const { videos } = useVideos()
+  const { profiles: videoProfiles } = useVideoProfiles()
+  const { settings: videoSettings } = useVideoSettings()
 
   const [formData, setFormData] = useState<StudentFormValues>({
     name: '',
@@ -85,6 +95,10 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
   const [parentNotes, setParentNotes] = useState<ParentNote[]>([])
   const [newNoteText, setNewNoteText] = useState('')
 
+  // 📹 Video Access state
+  const [videoProfileId, setVideoProfileId] = useState<string>('')
+  const [videoOverride, setVideoOverride] = useState<string[]>([])
+
   // Add newly created parent to the student's parentIds
   useEffect(() => {
     if (newParentId) {
@@ -130,6 +144,9 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
       })
       // 📬 Load parent notes
       setParentNotes(student?.parentNotes || [])
+      // 📹 Load video access
+      setVideoProfileId(student?.videoProfileId || '')
+      setVideoOverride(student?.videoOverride || [])
     }
   }, [student])
 
@@ -144,6 +161,9 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
       fee: activeDiscount ? finalFee : formData.fee, // Use final discounted fee
       feeEUR: activeDiscount ? finalFeeEUR : formData.feeEUR,
       parentNotes, // 📬 Include parent notes
+      // 📹 Include video access
+      videoProfileId: videoProfileId || (videoSettings?.defaultProfileId || null),
+      videoOverride: videoOverride.length > 0 ? videoOverride : null,
     }
 
     // 🔧 FIX: Remove undefined values - Firebase doesn't accept undefined in updateDoc()
@@ -409,10 +429,16 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
   return (
     <div
       className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-end sm:items-center sm:justify-center z-50 p-0 sm:p-4"
+      role="presentation"
       onClick={onClose}
     >
       <div
-        className="bg-gray-50 w-full sm:max-w-4xl max-h-[95dvh] sm:max-h-[90dvh] overflow-y-auto animate-slide-up sm:animate-scale-in rounded-t-3xl sm:rounded-2xl shadow-2xl"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="student-modal-title"
+        tabIndex={-1}
+        className="bg-gray-50 w-full sm:max-w-4xl max-h-[95dvh] sm:max-h-[90dvh] overflow-y-auto animate-slide-up sm:animate-scale-in rounded-t-3xl sm:rounded-2xl shadow-2xl focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Gradient Header - Bento Style */}
@@ -422,7 +448,7 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
               <UserPlus className="w-5 h-5 sm:w-7 sm:h-7 text-white" />
             </div>
             <div>
-              <h2 className="text-lg sm:text-2xl font-bold text-white">
+              <h2 id="student-modal-title" className="text-lg sm:text-2xl font-bold text-white">
                 {student ? 'Редактиране на ученик' : 'Нов ученик'}
               </h2>
               {student && (
@@ -494,6 +520,14 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
                             group: groupValue,
                             groups: groupValue ? [groupValue] : []
                           })
+
+                          // 🎮 AUTO-INHERIT: Set studyAgeGroup from group's level (if not mixed)
+                          if (!student) { // Only for new students
+                            const selectedGroup = groups.find(g => g.name === groupValue)
+                            if (selectedGroup?.level && selectedGroup.level !== 'Смесено') {
+                              setStudyAgeGroup(selectedGroup.level as StudyAgeGroup)
+                            }
+                          }
                         }}
                       >
                         <option value="">Изберете група</option>
@@ -540,30 +574,38 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
                 </div>
 
                 {/* 🎮 Age Group for GameCenter */}
-                {!student && (
-                  <div>
-                    <label htmlFor="student-age-group" className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
-                      <span className="flex items-center gap-1">
+                {!student && (() => {
+                  const selectedGroup = groups.find(g => g.name === formData?.group)
+                  const isMixedGroup = selectedGroup?.level === 'Смесено'
+
+                  return (
+                    <div>
+                      <label htmlFor="student-age-group" className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                        <span className="flex items-center gap-1">
+                          <Gamepad2 className="w-3 h-3" />
+                          Възрастова група
+                          {isMixedGroup && <span className="text-amber-500">⚠️</span>}
+                        </span>
+                      </label>
+                      <select
+                        id="student-age-group"
+                        className={`w-full px-4 py-3 bg-gray-50 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900 ${
+                          isMixedGroup ? 'border-amber-300 bg-amber-50' : 'border-gray-200'
+                        }`}
+                        value={studyAgeGroup}
+                        onChange={(e) => setStudyAgeGroup(e.target.value as StudyAgeGroup)}
+                      >
+                        <option value="5-6">5-6 години (26 урока)</option>
+                        <option value="7-8">7-8 години (16 урока)</option>
+                        <option value="9-12">9-12 години (10 урока)</option>
+                      </select>
+                      <p className={`text-xs mt-1 flex items-center gap-1 ${isMixedGroup ? 'text-amber-600 font-medium' : 'text-gray-500'}`}>
                         <Gamepad2 className="w-3 h-3" />
-                        Възрастова група
-                      </span>
-                    </label>
-                    <select
-                      id="student-age-group"
-                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900"
-                      value={studyAgeGroup}
-                      onChange={(e) => setStudyAgeGroup(e.target.value as StudyAgeGroup)}
-                    >
-                      <option value="5-6">5-6 години (26 урока за Level 1)</option>
-                      <option value="7-8">7-8 години (16 урока за Level 1)</option>
-                      <option value="9-12">9-12 години (10 урока за Level 1)</option>
-                    </select>
-                    <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
-                      <Gamepad2 className="w-3 h-3" />
-                      За GameCenter прогресия
-                    </p>
-                  </div>
-                )}
+                        {isMixedGroup ? 'Смесена група - изберете ръчно!' : 'За GameCenter прогресия'}
+                      </p>
+                    </div>
+                  )
+                })()}
               </div>
             </div>
 
@@ -912,6 +954,106 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
                     </label>
                   </div>
                 </div>
+              </div>
+            </div>
+
+            {/* Section: Видео достъп */}
+            <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="w-8 h-8 bg-rose-100 rounded-lg flex items-center justify-center">
+                  <Video className="w-4 h-4 text-rose-600" />
+                </div>
+                <h3 className="font-bold text-gray-900">Видео достъп</h3>
+              </div>
+
+              <div className="space-y-4">
+                {/* Profile Selection */}
+                <div>
+                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                    Профил за достъп
+                  </label>
+                  <select
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-rose-500 focus:border-transparent transition-all text-gray-900"
+                    value={videoProfileId}
+                    onChange={(e) => setVideoProfileId(e.target.value)}
+                  >
+                    <option value="">
+                      {videoSettings?.defaultProfileId
+                        ? `По подразбиране (${videoProfiles.find((p) => p.id === videoSettings.defaultProfileId)?.name || 'Неизвестен'})`
+                        : 'Без профил'}
+                    </option>
+                    {videoProfiles.map((profile) => (
+                      <option key={profile.id} value={profile.id}>
+                        {profile.name}
+                        {profile.type === 'all'
+                          ? ' (Всички видеа)'
+                          : profile.type === 'range'
+                            ? ` (${profile.videoRange?.from}-${profile.videoRange?.to})`
+                            : profile.type === 'progressive'
+                              ? ` (Прогресивно: +${profile.progressiveSettings?.videosPerUnlock || 1}/${profile.progressiveSettings?.lessonsPerUnlock || 5} урока)`
+                              : ` (${profile.videoIds?.length || 0} видеа)`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Video Override - Additional videos */}
+                {videos.filter((v) => v.isActive).length > 0 && (
+                  <div>
+                    <label className="block text-xs text-gray-500 uppercase tracking-wider mb-2">
+                      <span className="flex items-center gap-1">
+                        <Film className="w-3 h-3" />
+                        Допълнителни видеа
+                      </span>
+                    </label>
+                    <div className="max-h-40 overflow-y-auto border border-gray-200 rounded-xl divide-y divide-gray-100">
+                      {videos
+                        .filter((v) => v.isActive)
+                        .sort((a, b) => a.order - b.order)
+                        .map((video) => {
+                          const isSelected = videoOverride.includes(video.id)
+                          return (
+                            <label
+                              key={video.id}
+                              className={`flex items-center gap-3 p-3 cursor-pointer transition-colors ${
+                                isSelected ? 'bg-rose-50' : 'hover:bg-gray-50'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setVideoOverride([...videoOverride, video.id])
+                                  } else {
+                                    setVideoOverride(videoOverride.filter((id) => id !== video.id))
+                                  }
+                                }}
+                                className="w-4 h-4 text-rose-500 rounded focus:ring-rose-500"
+                              />
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-gray-900 truncate">
+                                  #{video.order} {video.title}
+                                </p>
+                              </div>
+                              {isSelected && (
+                                <Check className="w-4 h-4 text-rose-500 flex-shrink-0" />
+                              )}
+                            </label>
+                          )
+                        })}
+                    </div>
+                    <p className="text-xs text-gray-500 mt-2">
+                      Тези видеа ще са достъпни допълнително към профила
+                    </p>
+                  </div>
+                )}
+
+                {videoProfiles.length === 0 && videos.length === 0 && (
+                  <p className="text-sm text-gray-400 text-center py-4">
+                    Няма налични видеа или профили. Добавете от Административни настройки → Видео достъп.
+                  </p>
+                )}
               </div>
             </div>
 

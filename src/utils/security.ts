@@ -20,7 +20,7 @@ import type { CollectionName } from '@/lib/collections'
 export interface OwnedDocument {
   id: string
   createdBy: string
-  [key: string]: any
+  [key: string]: unknown
 }
 
 /**
@@ -29,7 +29,7 @@ export interface OwnedDocument {
 export interface GroupDocument {
   id: string
   group: string
-  [key: string]: any
+  [key: string]: unknown
 }
 
 /**
@@ -647,7 +647,8 @@ export function sanitizeObject<T extends Record<string, any>>(
     return obj
   }
 
-  const sanitized: any = Array.isArray(obj) ? [] : {}
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const sanitized: Record<string, any> = Array.isArray(obj) ? [] : {}
 
   for (const key in obj) {
     if (Object.prototype.hasOwnProperty.call(obj, key)) {

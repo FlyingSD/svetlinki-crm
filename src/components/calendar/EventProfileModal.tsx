@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import { useModalAccessibility } from '@/hooks/useModalAccessibility'
 import {
   X,
   Calendar,
@@ -45,6 +46,9 @@ export default function EventProfileModal({
   onEdit,
   onStudentClick,
 }: EventProfileModalProps) {
+  // 🔒 Accessibility: ESC key, focus trap, body scroll lock
+  const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
+
   const { isAdmin } = useAuth()
   const { students } = useStudents()
   const deleteEvent = useDeleteEvent()
@@ -123,9 +127,14 @@ export default function EventProfileModal({
   }
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" role="presentation" onClick={onClose}>
       <div
-        className="bg-gray-50 rounded-2xl shadow-2xl w-full max-w-[95vw] sm:max-w-xl md:max-w-2xl lg:max-w-3xl max-h-[90dvh] overflow-y-auto"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="event-profile-modal-title"
+        tabIndex={-1}
+        className="bg-gray-50 rounded-2xl shadow-2xl w-full max-w-[95vw] sm:max-w-xl md:max-w-2xl lg:max-w-3xl max-h-[90dvh] overflow-y-auto focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header with gradient */}
@@ -138,7 +147,7 @@ export default function EventProfileModal({
               <Calendar className="w-7 h-7 text-white" />
             </div>
             <div>
-              <h2 className="text-2xl font-bold text-white">{event.title}</h2>
+              <h2 id="event-profile-modal-title" className="text-2xl font-bold text-white">{event.title}</h2>
               <p className="text-white/80">{dateFormatted}</p>
             </div>
           </div>

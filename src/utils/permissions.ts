@@ -1,5 +1,10 @@
 import { UserRole, Permission, ROLE_PERMISSIONS } from '@/types'
 
+// Minimal user interface for permission checks
+interface UserWithRole {
+  role?: UserRole | string | null
+}
+
 /**
  * Check if a user role has a specific permission
  *
@@ -85,7 +90,7 @@ export function getRolePermissions(role: UserRole): Permission[] {
  * }
  * ```
  */
-export function isAdmin(user: any): boolean {
+export function isAdmin(user: UserWithRole | null | undefined): boolean {
   if (!user || !user.role) {return false}
   return user.role === 'admin'
 }
@@ -104,7 +109,7 @@ export function isAdmin(user: any): boolean {
  * }
  * ```
  */
-export function isTeacher(user: any): boolean {
+export function isTeacher(user: UserWithRole | null | undefined): boolean {
   if (!user || !user.role) {return false}
   return user.role === 'teacher'
 }
@@ -140,7 +145,7 @@ export function isTeacherOrAbove(role: UserRole): boolean {
  * }
  * ```
  */
-export function isParent(user: any): boolean {
+export function isParent(user: UserWithRole | null | undefined): boolean {
   if (!user || !user.role) {return false}
   return user.role === 'parent'
 }
@@ -205,7 +210,7 @@ export function getRoleBadgeColor(role: string): string {
  * }
  * ```
  */
-export function canAccessRoute(route: string, user: any): boolean {
+export function canAccessRoute(route: string, user: UserWithRole | null | undefined): boolean {
   if (!user || !user.role) {return false}
 
   // Everyone can access dashboard
