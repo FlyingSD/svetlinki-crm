@@ -7,12 +7,16 @@
 import { Link } from 'react-router-dom'
 import { Users, GraduationCap } from 'lucide-react'
 import SvetlinkiBackground from '@/components/parent/SvetlinkiBackground'
+import PWAInstallPrompt from '@/components/PWAInstallPrompt'
 
 export default function LandingPage() {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 relative overflow-hidden">
       {/* Dark Animated Background from Parent Portal */}
       <SvetlinkiBackground />
+
+      {/* PWA Install Prompt */}
+      <PWAInstallPrompt />
 
       <div className="max-w-4xl w-full relative z-10">
         {/* Header */}
@@ -36,7 +40,7 @@ export default function LandingPage() {
             style={{
               fontFamily: 'Quicksand, sans-serif',
               animationDelay: '0.05s',
-              animationDuration: '0.4s'
+              animationDuration: '0.4s',
             }}
           >
             Учебен Център
@@ -49,7 +53,7 @@ export default function LandingPage() {
               fontFamily: 'Nunito, sans-serif',
               animationDelay: '0.08s',
               animationDuration: '0.4s',
-              textShadow: '0 4px 30px rgba(253, 214, 73, 0.25)'
+              textShadow: '0 4px 30px rgba(253, 214, 73, 0.25)',
             }}
           >
             СВЕТЛИНКИ
@@ -62,7 +66,7 @@ export default function LandingPage() {
               fontFamily: 'Quicksand, sans-serif',
               fontWeight: 500,
               animationDelay: '0.1s',
-              animationDuration: '0.4s'
+              animationDuration: '0.4s',
             }}
           >
             Добре дошли! Изберете вашия профил за достъп до системата.
@@ -100,7 +104,7 @@ export default function LandingPage() {
                 className="text-xl sm:text-2xl font-extrabold text-white mb-2 group-hover:text-[#FDD649] transition-colors duration-200"
                 style={{
                   fontFamily: 'Nunito, sans-serif',
-                  textShadow: '0 2px 10px rgba(0,0,0,0.5), 0 1px 3px rgba(0,0,0,0.3)'
+                  textShadow: '0 2px 10px rgba(0,0,0,0.5), 0 1px 3px rgba(0,0,0,0.3)',
                 }}
               >
                 Вход за Родител
@@ -112,7 +116,7 @@ export default function LandingPage() {
                 style={{
                   fontFamily: 'Quicksand, sans-serif',
                   fontWeight: 600,
-                  textShadow: '0 1px 8px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.2)'
+                  textShadow: '0 1px 8px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.2)',
                 }}
               >
                 Следете успехите на вашите деца — домашни, плащания и присъствия.
@@ -124,7 +128,9 @@ export default function LandingPage() {
                 style={{ fontFamily: 'Quicksand, sans-serif' }}
               >
                 <span>Към профила</span>
-                <span className="text-lg sm:text-xl group-hover:translate-x-1 transition-transform duration-200">→</span>
+                <span className="text-lg sm:text-xl group-hover:translate-x-1 transition-transform duration-200">
+                  →
+                </span>
               </div>
             </div>
           </Link>
@@ -158,7 +164,7 @@ export default function LandingPage() {
                 className="text-xl sm:text-2xl font-extrabold text-white mb-2 group-hover:text-[#6E8EF0] transition-colors duration-200"
                 style={{
                   fontFamily: 'Nunito, sans-serif',
-                  textShadow: '0 2px 10px rgba(0,0,0,0.5), 0 1px 3px rgba(0,0,0,0.3)'
+                  textShadow: '0 2px 10px rgba(0,0,0,0.5), 0 1px 3px rgba(0,0,0,0.3)',
                 }}
               >
                 Вход за Учител
@@ -170,7 +176,7 @@ export default function LandingPage() {
                 style={{
                   fontFamily: 'Quicksand, sans-serif',
                   fontWeight: 600,
-                  textShadow: '0 1px 8px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.2)'
+                  textShadow: '0 1px 8px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.2)',
                 }}
               >
                 Управлявайте групи, ученици и следете техния напредък.
@@ -182,7 +188,9 @@ export default function LandingPage() {
                 style={{ fontFamily: 'Quicksand, sans-serif' }}
               >
                 <span>Към профила</span>
-                <span className="text-lg sm:text-xl group-hover:translate-x-1 transition-transform duration-200">→</span>
+                <span className="text-lg sm:text-xl group-hover:translate-x-1 transition-transform duration-200">
+                  →
+                </span>
               </div>
             </div>
           </Link>
@@ -195,7 +203,7 @@ export default function LandingPage() {
             fontFamily: 'Quicksand, sans-serif',
             fontWeight: 500,
             animationDelay: '0.2s',
-            animationFillMode: 'backwards'
+            animationFillMode: 'backwards',
           }}
         >
           <p>© {new Date().getFullYear()} Светлинки · Учебен Център</p>
