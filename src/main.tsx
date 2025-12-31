@@ -72,21 +72,27 @@ if ('serviceWorker' in navigator) {
   })
 }
 
-// PWA Install Prompt
-let deferredPrompt: any = null
+// PWA Install Prompt - Store globally for PWAInstallPrompt component
+// The component will handle showing the prompt UI
+declare global {
+  interface Window {
+    deferredPWAPrompt: Event | null
+  }
+}
+window.deferredPWAPrompt = null
 
 window.addEventListener('beforeinstallprompt', (e) => {
-  console.log('💡 PWA install prompt available')
-  e?.preventDefault()
-  deferredPrompt = e
-
-  // Show install button/banner (можем да добавим UI за това)
-  console.log('PWA можем да се инсталира')
+  console.log('💡 [main.tsx] PWA install prompt available')
+  e.preventDefault()
+  // Store globally so PWAInstallPrompt component can access it
+  window.deferredPWAPrompt = e
+  // Dispatch custom event so component knows prompt is ready
+  window.dispatchEvent(new CustomEvent('pwa-prompt-ready'))
 })
 
 window.addEventListener('appinstalled', () => {
-  console.log('✅ PWA installed successfully')
-  deferredPrompt = null
+  console.log('✅ [main.tsx] PWA installed successfully')
+  window.deferredPWAPrompt = null
 })
 
 ReactDOM.createRoot(document?.getElementById('root')!).render(
@@ -95,29 +101,29 @@ ReactDOM.createRoot(document?.getElementById('root')!).render(
       <ThemeProvider>
         <App />
         <Toaster
-        position="bottom-center"
-        toastOptions={{
-          duration: 4000,
-          style: {
-            background: colors.white,
-            color: colors.gray[800],
-            border: `1px solid ${colors.cream[400]}`,
-            boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
-          },
-          success: {
-            iconTheme: {
-              primary: colors.success.DEFAULT,
-              secondary: colors.white,
+          position="bottom-center"
+          toastOptions={{
+            duration: 4000,
+            style: {
+              background: colors.white,
+              color: colors.gray[800],
+              border: `1px solid ${colors.cream[400]}`,
+              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
             },
-          },
-          error: {
-            iconTheme: {
-              primary: colors.danger.DEFAULT,
-              secondary: colors.white,
+            success: {
+              iconTheme: {
+                primary: colors.success.DEFAULT,
+                secondary: colors.white,
+              },
             },
-          },
-        }}
-      />
+            error: {
+              iconTheme: {
+                primary: colors.danger.DEFAULT,
+                secondary: colors.white,
+              },
+            },
+          }}
+        />
       </ThemeProvider>
     </QueryClientProvider>
   </React.StrictMode>

@@ -2,14 +2,31 @@
  * Landing Page
  * Entry point for unauthenticated users
  * Shows login options for Parent and Teacher
+ * Hidden admin access: double tap on copyright text → /sys
  */
 
-import { Link } from 'react-router-dom'
+import { useRef } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { Users, GraduationCap } from 'lucide-react'
 import SvetlinkiBackground from '@/components/parent/SvetlinkiBackground'
 import PWAInstallPrompt from '@/components/PWAInstallPrompt'
 
 export default function LandingPage() {
+  const navigate = useNavigate()
+  const lastTapRef = useRef<number>(0)
+
+  // Double tap handler for hidden admin access
+  const handleFooterTap = () => {
+    const now = Date.now()
+    const DOUBLE_TAP_DELAY = 400 // ms
+
+    if (now - lastTapRef.current < DOUBLE_TAP_DELAY) {
+      // Double tap detected - go to admin
+      navigate('/sys')
+    }
+    lastTapRef.current = now
+  }
+
   return (
     <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 relative overflow-hidden">
       {/* Dark Animated Background from Parent Portal */}
@@ -196,15 +213,16 @@ export default function LandingPage() {
           </Link>
         </div>
 
-        {/* Footer */}
+        {/* Footer - Double tap for hidden admin access */}
         <footer
-          className="text-center mt-10 sm:mt-14 text-xs sm:text-sm text-white/50 animate-fade-in"
+          className="text-center mt-10 sm:mt-14 text-xs sm:text-sm text-white/50 animate-fade-in select-none cursor-default"
           style={{
             fontFamily: 'Quicksand, sans-serif',
             fontWeight: 500,
             animationDelay: '0.2s',
             animationFillMode: 'backwards',
           }}
+          onClick={handleFooterTap}
         >
           <p>© {new Date().getFullYear()} Светлинки · Учебен Център</p>
         </footer>

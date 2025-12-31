@@ -43,14 +43,19 @@ export default function PWAInstallPrompt() {
   }, [hasEngaged])
 
   useEffect(() => {
+    // Debug logging for PWA prompt
+    console.log('[PWA] Initializing PWA prompt check...')
+
     // Check if already installed (standalone mode)
     if (window.matchMedia('(display-mode: standalone)').matches) {
+      console.log('[PWA] Already installed (standalone mode)')
       setIsInstalled(true)
       return
     }
 
     // Also check navigator.standalone for iOS
     if ((navigator as any).standalone === true) {
+      console.log('[PWA] Already installed (iOS standalone)')
       setIsInstalled(true)
       return
     }
@@ -59,7 +64,9 @@ export default function PWAInstallPrompt() {
     const dismissedAt = localStorage.getItem('pwa-prompt-dismissed')
     if (dismissedAt) {
       const hoursSinceDismissed = (Date.now() - parseInt(dismissedAt)) / (1000 * 60 * 60)
+      console.log(`[PWA] Dismissed ${hoursSinceDismissed.toFixed(1)} hours ago`)
       if (hoursSinceDismissed < 72) {
+        console.log('[PWA] Still in 72h cooldown, not showing')
         setDismissed(true)
         return
       }
@@ -73,20 +80,46 @@ export default function PWAInstallPrompt() {
       /Safari/.test(navigator.userAgent) &&
       !/CriOS|FxiOS|OPiOS|EdgiOS/.test(navigator.userAgent)
 
+    console.log('[PWA] Device detection:', {
+      isIOS,
+      isIOSChrome,
+      isIOSSafari,
+      userAgent: navigator.userAgent,
+    })
+
     // iOS Safari supports Add to Home Screen, Chrome on iOS doesn't
     if (isIOSSafari) {
+      console.log('[PWA] iOS Safari detected - showing manual instructions')
       setShowIOSPrompt(true)
     } else if (isIOSChrome) {
+      console.log('[PWA] iOS Chrome detected - cannot install PWAs')
       // Chrome on iOS can't install PWAs - don't show prompt
       return
     }
 
-    // Listen for beforeinstallprompt (Chrome/Edge/Samsung Internet on Android/Desktop)
+    // Check if prompt was already captured by main.tsx
+    if (window.deferredPWAPrompt) {
+      console.log('[PWA] Found existing deferred prompt from main.tsx')
+      setDeferredPrompt(window.deferredPWAPrompt as BeforeInstallPromptEvent)
+    }
+
+    // Listen for custom event when prompt becomes ready
+    const handlePromptReady = () => {
+      console.log('[PWA] pwa-prompt-ready event received!')
+      if (window.deferredPWAPrompt) {
+        setDeferredPrompt(window.deferredPWAPrompt as BeforeInstallPromptEvent)
+      }
+    }
+
+    // Listen for beforeinstallprompt (backup, in case main.tsx doesn't capture it)
     const handleBeforeInstallPrompt = (e: Event) => {
+      console.log('[PWA] beforeinstallprompt event received directly!')
       e.preventDefault()
       setDeferredPrompt(e as BeforeInstallPromptEvent)
     }
 
+    console.log('[PWA] Adding event listeners...')
+    window.addEventListener('pwa-prompt-ready', handlePromptReady)
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
     window.addEventListener('appinstalled', () => {
       setIsInstalled(true)
@@ -105,6 +138,7 @@ export default function PWAInstallPrompt() {
     const timer = setTimeout(() => markEngaged(), 3000)
 
     return () => {
+      window.removeEventListener('pwa-prompt-ready', handlePromptReady)
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
       window.removeEventListener('scroll', scrollHandler)
       document.removeEventListener('click', clickHandler)
