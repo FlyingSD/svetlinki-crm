@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Plus,
@@ -71,7 +71,7 @@ export default function StudentsPage() {
   const { isRefreshing, pullDistance, pullProgress, containerRef } = usePullToRefresh({
     onRefresh: async () => {
       // Data is real-time, just simulate refresh delay for UX feedback
-      await new Promise(resolve => setTimeout(resolve, 500))
+      await new Promise((resolve) => setTimeout(resolve, 500))
     },
     disabled: loading,
   })
@@ -101,11 +101,13 @@ export default function StudentsPage() {
 
   // Handle highlight parameter from notification navigation
   useEffect(() => {
-    if (loading || highlightProcessed.current) {return}
+    if (loading || highlightProcessed.current) {
+      return
+    }
 
     const highlightId = searchParams.get('highlight')
     if (highlightId && students.length > 0) {
-      const studentToHighlight = students.find(s => s.id === highlightId)
+      const studentToHighlight = students.find((s) => s.id === highlightId)
       if (studentToHighlight) {
         // Open the student profile modal
         setViewingStudent(studentToHighlight)
@@ -117,17 +119,22 @@ export default function StudentsPage() {
     }
   }, [loading, students, searchParams, setSearchParams])
 
-  // Get unique groups for filter dropdown
-  const uniqueGroups = Array.from(new Set(students?.map((s) => s.group).filter(Boolean)))
+  // 🚀 PERF: Memoize unique groups to prevent recalculation on every render
+  const uniqueGroups = useMemo(
+    () => Array.from(new Set(students?.map((s) => s.group).filter(Boolean))),
+    [students]
+  )
 
-  // Filter students
-  const filteredStudents = students?.filter((student) => {
-    const matchesSearch = student?.name.toLowerCase().includes(searchTerm?.toLowerCase())
-    const matchesStatus = filterStatus === 'all' || student.status === filterStatus
-    const matchesGroup = filterGroup === 'all' || student.group === filterGroup
+  // 🚀 PERF: Memoize filtered students to prevent recalculation on every render
+  const filteredStudents = useMemo(() => {
+    return students?.filter((student) => {
+      const matchesSearch = student?.name.toLowerCase().includes(searchTerm?.toLowerCase())
+      const matchesStatus = filterStatus === 'all' || student.status === filterStatus
+      const matchesGroup = filterGroup === 'all' || student.group === filterGroup
 
-    return matchesSearch && matchesStatus && matchesGroup
-  })
+      return matchesSearch && matchesStatus && matchesGroup
+    })
+  }, [students, searchTerm, filterStatus, filterGroup])
 
   // Pagination
   const {
@@ -139,11 +146,14 @@ export default function StudentsPage() {
     totalItems,
   } = usePagination(filteredStudents, 20)
 
-  // Stats
-  const activeCount = students?.filter((s) => s.status === 'active').length
-  const totalRevenue = students
-    .filter((s) => s.status === 'active')
-    .reduce((sum, s) => sum + s?.fee, 0)
+  // 🚀 PERF: Memoize stats to prevent recalculation on every render
+  const { activeCount, totalRevenue } = useMemo(() => {
+    const active = students?.filter((s) => s.status === 'active')
+    return {
+      activeCount: active?.length || 0,
+      totalRevenue: active?.reduce((sum, s) => sum + (s?.fee || 0), 0) || 0,
+    }
+  }, [students])
 
   const handleEdit = (student: Student) => {
     setEditingStudent(student)
@@ -165,7 +175,11 @@ export default function StudentsPage() {
   }
 
   const handleDelete = async (studentId: string, studentName: string) => {
-    if (window.confirm(`Сигурни ли сте, че искате да изтриете ${studentName}?\n\nУченикът ще бъде маркиран като изтрит, но данните ще се запазят в архива.`)) {
+    if (
+      window.confirm(
+        `Сигурни ли сте, че искате да изтриете ${studentName}?\n\nУченикът ще бъде маркиран като изтрит, но данните ще се запазят в архива.`
+      )
+    ) {
       await deleteStudent?.mutateAsync(studentId)
     }
   }
@@ -218,7 +232,9 @@ export default function StudentsPage() {
   }
 
   const handleDownloadQR = async () => {
-    if (!qrModalStudent?.studentCode) {return}
+    if (!qrModalStudent?.studentCode) {
+      return
+    }
 
     try {
       await downloadQRCode(qrModalStudent.studentCode, qrModalStudent.name)
@@ -240,8 +256,6 @@ export default function StudentsPage() {
     }
   }
 
-
-
   // 🆕 Handle direct payment from student card - opens PaymentModal without navigation
   const handleDirectPayment = (studentId: string) => {
     setStudentIdForPayment(studentId)
@@ -257,29 +271,41 @@ export default function StudentsPage() {
 
   // 🆕 Get payment status for a student (for color coding)
   const getPaymentStatus = (student: Student): 'paid' | 'upcoming' | 'overdue' => {
-    const dueDate = student?.dueDate instanceof Date ? student?.dueDate : student?.dueDate?.toDate?.()
-    if (!dueDate) {return 'paid'} // No due date = assume paid
+    const dueDate =
+      student?.dueDate instanceof Date ? student?.dueDate : student?.dueDate?.toDate?.()
+    if (!dueDate) {
+      return 'paid'
+    } // No due date = assume paid
 
     const now = new Date()
     const weekLater = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
 
-    if (isOverdue(dueDate)) {return 'overdue'}
-    if (dueDate <= weekLater) {return 'upcoming'}
+    if (isOverdue(dueDate)) {
+      return 'overdue'
+    }
+    if (dueDate <= weekLater) {
+      return 'upcoming'
+    }
     return 'paid'
   }
 
   // 🆕 Get status color classes for card
   const getPaymentStatusColor = (status: 'paid' | 'upcoming' | 'overdue') => {
     switch (status) {
-      case 'overdue': return 'border-l-4 border-l-red-500'
-      case 'upcoming': return 'border-l-4 border-l-amber-400'
-      case 'paid': return 'border-l-4 border-l-emerald-500'
+      case 'overdue':
+        return 'border-l-4 border-l-red-500'
+      case 'upcoming':
+        return 'border-l-4 border-l-amber-400'
+      case 'paid':
+        return 'border-l-4 border-l-emerald-500'
     }
   }
 
   // 🆕 Dynamic Color Coding for Groups (Hash-based)
   const getGroupColorClass = (group: string) => {
-    if (!group) {return 'bg-gray-100 text-gray-800 border-gray-200'}
+    if (!group) {
+      return 'bg-gray-100 text-gray-800 border-gray-200'
+    }
 
     const themes = [
       'bg-indigo-100 text-indigo-800 border-indigo-200',
@@ -323,10 +349,7 @@ export default function StudentsPage() {
   }
 
   return (
-    <div
-      ref={containerRef}
-      className="min-h-screen p-4 md:p-6 space-y-6 relative"
-    >
+    <div ref={containerRef} className="min-h-screen p-4 md:p-6 space-y-6 relative">
       {/* Pull-to-refresh indicator */}
       <PullToRefreshIndicator
         progress={pullProgress}
@@ -450,28 +473,31 @@ export default function StudentsPage() {
           <div className="flex gap-2 flex-wrap">
             <button
               onClick={() => setFilterStatus('all')}
-              className={`px-4 py-2 rounded-xl text-sm font-semibold transition ${filterStatus === 'all'
-                ? 'bg-gray-900 text-white'
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
+              className={`px-4 py-2 rounded-xl text-sm font-semibold transition ${
+                filterStatus === 'all'
+                  ? 'bg-gray-900 text-white'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              }`}
             >
               Всички
             </button>
             <button
               onClick={() => setFilterStatus('active')}
-              className={`px-4 py-2 rounded-xl text-sm font-semibold transition ${filterStatus === 'active'
-                ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/20'
-                : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
-                }`}
+              className={`px-4 py-2 rounded-xl text-sm font-semibold transition ${
+                filterStatus === 'active'
+                  ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/20'
+                  : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
+              }`}
             >
               Активни
             </button>
             <button
               onClick={() => setFilterStatus('inactive')}
-              className={`px-4 py-2 rounded-xl text-sm font-semibold transition ${filterStatus === 'inactive'
-                ? 'bg-red-500 text-white shadow-lg shadow-red-500/20'
-                : 'bg-red-50 text-red-600 hover:bg-red-100'
-                }`}
+              className={`px-4 py-2 rounded-xl text-sm font-semibold transition ${
+                filterStatus === 'inactive'
+                  ? 'bg-red-500 text-white shadow-lg shadow-red-500/20'
+                  : 'bg-red-50 text-red-600 hover:bg-red-100'
+              }`}
             >
               Неактивни
             </button>
@@ -522,7 +548,7 @@ export default function StudentsPage() {
             {paginatedStudents?.map((student) => {
               const paymentStatus = getPaymentStatus(student)
               const statusColorClass = getPaymentStatusColor(paymentStatus)
-              const hasDiscount = student.baseFee && (student.baseFee > student.fee)
+              const hasDiscount = student.baseFee && student.baseFee > student.fee
               const isDropdownOpen = openDropdownId === student.id
 
               return (
@@ -542,9 +568,13 @@ export default function StudentsPage() {
                           {student.name.charAt(0)}
                         </div>
                         <div>
-                          <h3 className="font-bold text-gray-900 group-hover:text-amber-600 transition-colors">{student.name}</h3>
+                          <h3 className="font-bold text-gray-900 group-hover:text-amber-600 transition-colors">
+                            {student.name}
+                          </h3>
                           {student.group && (
-                            <span className={`inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider border ${getGroupColorClass(student.group)}`}>
+                            <span
+                              className={`inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider border ${getGroupColorClass(student.group)}`}
+                            >
                               {student.group}
                             </span>
                           )}
@@ -644,26 +674,49 @@ export default function StudentsPage() {
                         <div className="flex items-center gap-1.5">
                           {hasDiscount ? (
                             <>
-                              <span className="text-xs text-gray-400 line-through decoration-red-400">{Number(student.baseFee).toFixed(0)}</span>
-                              <span className="font-bold text-gray-900">{Number(student.fee).toFixed(0)} лв</span>
+                              <span className="text-xs text-gray-400 line-through decoration-red-400">
+                                {Number(student.baseFee).toFixed(0)}
+                              </span>
+                              <span className="font-bold text-gray-900">
+                                {Number(student.fee).toFixed(0)} лв
+                              </span>
                             </>
                           ) : (
-                            <span className="font-bold text-gray-900">{Number(student.fee).toFixed(0)} лв</span>
+                            <span className="font-bold text-gray-900">
+                              {Number(student.fee).toFixed(0)} лв
+                            </span>
                           )}
                         </div>
                       </div>
-                      <div className={`rounded-xl p-2.5 border ${paymentStatus === 'overdue' ? 'bg-red-50 border-red-100' :
-                        paymentStatus === 'upcoming' ? 'bg-amber-50 border-amber-100' :
-                          'bg-emerald-50 border-emerald-100'
-                        }`}>
-                        <span className={`text-xs block mb-0.5 ${paymentStatus === 'overdue' ? 'text-red-600' :
-                          paymentStatus === 'upcoming' ? 'text-amber-600' :
-                            'text-emerald-600'
-                          }`}>Падеж</span>
-                        <div className={`font-bold flex items-center gap-1 ${paymentStatus === 'overdue' ? 'text-red-700' :
-                          paymentStatus === 'upcoming' ? 'text-amber-700' :
-                            'text-emerald-700'
-                          }`}>
+                      <div
+                        className={`rounded-xl p-2.5 border ${
+                          paymentStatus === 'overdue'
+                            ? 'bg-red-50 border-red-100'
+                            : paymentStatus === 'upcoming'
+                              ? 'bg-amber-50 border-amber-100'
+                              : 'bg-emerald-50 border-emerald-100'
+                        }`}
+                      >
+                        <span
+                          className={`text-xs block mb-0.5 ${
+                            paymentStatus === 'overdue'
+                              ? 'text-red-600'
+                              : paymentStatus === 'upcoming'
+                                ? 'text-amber-600'
+                                : 'text-emerald-600'
+                          }`}
+                        >
+                          Падеж
+                        </span>
+                        <div
+                          className={`font-bold flex items-center gap-1 ${
+                            paymentStatus === 'overdue'
+                              ? 'text-red-700'
+                              : paymentStatus === 'upcoming'
+                                ? 'text-amber-700'
+                                : 'text-emerald-700'
+                          }`}
+                        >
                           <Calendar className="w-3.5 h-3.5" />
                           {formatDate(student?.dueDate)}
                         </div>
@@ -673,10 +726,13 @@ export default function StudentsPage() {
 
                   {/* Filter Tags / Status Badges row */}
                   <div className="px-5 pb-3 flex items-center gap-2">
-                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${student?.status === 'active'
-                      ? 'bg-emerald-100 text-emerald-700'
-                      : 'bg-red-100 text-red-700'
-                      }`}>
+                    <span
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${
+                        student?.status === 'active'
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : 'bg-red-100 text-red-700'
+                      }`}
+                    >
                       {getStatusText(student?.status)}
                     </span>
                     {hasDiscount && (
@@ -698,10 +754,11 @@ export default function StudentsPage() {
                     </button>
                     <button
                       onClick={() => handleDirectPayment(student.id)}
-                      className={`flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold shadow-sm transition-all flex items-center justify-center gap-2 text-white ${paymentStatus === 'overdue'
-                        ? 'bg-gradient-to-r from-red-500 to-rose-600 shadow-red-500/20'
-                        : 'bg-gradient-to-r from-emerald-500 to-teal-600 shadow-emerald-500/20'
-                        }`}
+                      className={`flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold shadow-sm transition-all flex items-center justify-center gap-2 text-white ${
+                        paymentStatus === 'overdue'
+                          ? 'bg-gradient-to-r from-red-500 to-rose-600 shadow-red-500/20'
+                          : 'bg-gradient-to-r from-emerald-500 to-teal-600 shadow-emerald-500/20'
+                      }`}
                     >
                       <Wallet className="w-4 h-4" />
                       Плати
@@ -744,7 +801,10 @@ export default function StudentsPage() {
 
       {/* QR Code Modal */}
       {qrModalStudent && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="presentation">
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+          role="presentation"
+        >
           <div className="bg-white rounded-2xl shadow-xl max-w-md w-full">
             {/* Header */}
             <div className="bg-gradient-to-r from-green-600 to-emerald-600 text-white p-6 rounded-t-2xl">
