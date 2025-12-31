@@ -45,7 +45,9 @@ const studentsCollection = collection(db, COLLECTIONS?.STUDENTS)
  * If group has a videoProfileId, the student inherits it
  */
 async function getGroupVideoProfileId(groupId: string): Promise<string | null> {
-  if (!groupId) return null
+  if (!groupId) {
+    return null
+  }
   try {
     const groupDoc = await getDoc(doc(db, COLLECTIONS.GROUPS, groupId))
     if (groupDoc.exists()) {
@@ -167,7 +169,9 @@ export function useStudents(options?: { limit?: number }) {
               const student = migrateStudentData({ id: doc?.id, ...doc?.data() })
 
               // 🆕 SOFT DELETE: Filter out deleted students
-              if (student?.isDeleted) {return}
+              if (student?.isDeleted) {
+                return
+              }
 
               // Check if already in array (avoid duplicates across batches)
               const existingIndex = allStudents?.findIndex((s) => s.id === student?.id)
@@ -392,7 +396,7 @@ export function useStudentsByGroup(groupId: string) {
 
         // Filter for active, non-deleted students and sort by name
         const result = Array.from(merged.values())
-          .filter(s => s.status === 'active' && !s.isDeleted)
+          .filter((s) => s.status === 'active' && !s.isDeleted)
           .sort((a, b) => a.name.localeCompare(b.name))
 
         setStudents(result)
@@ -401,10 +405,7 @@ export function useStudentsByGroup(groupId: string) {
     }
 
     // Query 1: Students with 'groups' array containing this groupId
-    const groupsQuery = query(
-      studentsCollection,
-      where('groups', 'array-contains', groupId)
-    )
+    const groupsQuery = query(studentsCollection, where('groups', 'array-contains', groupId))
 
     const unsubGroups = onSnapshot(
       groupsQuery,
@@ -426,10 +427,7 @@ export function useStudentsByGroup(groupId: string) {
     unsubscribes.push(unsubGroups)
 
     // Query 2: Students with 'group' string field matching this groupId
-    const groupQuery = query(
-      studentsCollection,
-      where('group', '==', groupId)
-    )
+    const groupQuery = query(studentsCollection, where('group', '==', groupId))
 
     const unsubGroup = onSnapshot(
       groupQuery,
@@ -449,7 +447,7 @@ export function useStudentsByGroup(groupId: string) {
     )
     unsubscribes.push(unsubGroup)
 
-    return () => unsubscribes.forEach(unsub => unsub())
+    return () => unsubscribes.forEach((unsub) => unsub())
   }, [groupId])
 
   return { students, loading }
@@ -677,7 +675,12 @@ export function useUpdateStudent() {
       }
 
       // 🎬 AUTO-ASSIGN: If student's group changed and has no videoProfileId, inherit from new group
-      if (data?.group !== undefined && data.group !== oldGroup && !currentVideoProfileId && !data.videoProfileId) {
+      if (
+        data?.group !== undefined &&
+        data.group !== oldGroup &&
+        !currentVideoProfileId &&
+        !data.videoProfileId
+      ) {
         const newGroupId = data.group?.trim()
         if (newGroupId) {
           const groupVideoProfileId = await getGroupVideoProfileId(newGroupId)
@@ -1110,10 +1113,7 @@ export function useDeletedStudents() {
 
     // Query for deleted students - Admin sees ALL deleted students (not just their own)
     // Note: No orderBy to avoid composite index requirement - we'll sort in memory
-    const studentsQuery = query(
-      studentsCollection,
-      where('isDeleted', '==', true)
-    )
+    const studentsQuery = query(studentsCollection, where('isDeleted', '==', true))
 
     const unsubscribe = onSnapshot(
       studentsQuery,
@@ -1125,8 +1125,12 @@ export function useDeletedStudents() {
 
         // Sort by deletedAt in memory (newest first)
         const sortedStudents = loadedStudents.sort((a, b) => {
-          if (!a.deletedAt) {return 1}
-          if (!b.deletedAt) {return -1}
+          if (!a.deletedAt) {
+            return 1
+          }
+          if (!b.deletedAt) {
+            return -1
+          }
           const dateA = a.deletedAt instanceof Date ? a.deletedAt : a.deletedAt.toDate()
           const dateB = b.deletedAt instanceof Date ? b.deletedAt : b.deletedAt.toDate()
           return dateB.getTime() - dateA.getTime()

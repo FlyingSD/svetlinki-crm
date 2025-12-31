@@ -31,8 +31,8 @@ import { useActivityLogs, useActivityLogUsers } from '@/hooks/useActivityLogs'
 import { useAuth } from '@/hooks/useAuth'
 import type { AuditLogFilters, ActivityLog } from '@/types'
 import { formatDate } from '@/utils/formatters'
+import { createWorkbook, downloadWorkbook, styleHeaderRow } from '@/utils/excelExport'
 import toast from 'react-hot-toast'
-import * as XLSX from 'xlsx'
 
 export default function AuditLogTab() {
   const { userData } = useAuth()
@@ -48,7 +48,9 @@ export default function AuditLogTab() {
 
   // Auto-refresh every 30 seconds
   useState(() => {
-    if (!autoRefresh) {return}
+    if (!autoRefresh) {
+      return
+    }
 
     const interval = setInterval(() => {
       refresh()
@@ -76,23 +78,37 @@ export default function AuditLogTab() {
     toast.success('Филтрите са изчистени')
   }
 
-  // Export to Excel
-  const exportToExcel = () => {
+  // Export to Excel (uses lazy-loaded ExcelJS from shared utils)
+  const exportToExcel = async () => {
     try {
-      const exportData = logs.map((log) => ({
-        Време: formatDate(log.timestamp),
-        Потребител: log.userName,
-        Действие: log.action,
-        Обект: log.entity,
-        Описание: log.description,
-        Важност: log.severity || 'info',
-      }))
+      const workbook = await createWorkbook()
+      const worksheet = workbook.addWorksheet('Audit Log')
 
-      const worksheet = XLSX.utils.json_to_sheet(exportData)
-      const workbook = XLSX.utils.book_new()
-      XLSX.utils.book_append_sheet(workbook, worksheet, 'Audit Log')
+      // Define columns
+      worksheet.columns = [
+        { header: 'Време', key: 'time', width: 20 },
+        { header: 'Потребител', key: 'user', width: 20 },
+        { header: 'Действие', key: 'action', width: 15 },
+        { header: 'Обект', key: 'entity', width: 15 },
+        { header: 'Описание', key: 'description', width: 50 },
+        { header: 'Важност', key: 'severity', width: 12 },
+      ]
 
-      XLSX.writeFile(workbook, `audit-log-${new Date().toISOString().split('T')[0]}.xlsx`)
+      styleHeaderRow(worksheet)
+
+      // Add data rows
+      logs.forEach((log) => {
+        worksheet.addRow({
+          time: formatDate(log.timestamp),
+          user: log.userName,
+          action: log.action,
+          entity: log.entity,
+          description: log.description,
+          severity: log.severity || 'info',
+        })
+      })
+
+      await downloadWorkbook(workbook, `audit-log-${new Date().toISOString().split('T')[0]}.xlsx`)
       toast.success('Audit log експортиран успешно')
     } catch (error) {
       console.error('Error exporting audit log:', error)
@@ -208,7 +224,12 @@ export default function AuditLogTab() {
           </button>
 
           {/* Export */}
-          <button onClick={exportToExcel} className="btn btn-ghost p-2 sm:px-3" disabled={logs.length === 0} title="Експорт">
+          <button
+            onClick={exportToExcel}
+            className="btn btn-ghost p-2 sm:px-3"
+            disabled={logs.length === 0}
+            title="Експорт"
+          >
             <Download className="w-5 h-5" />
             <span className="hidden sm:inline ml-1">Експорт</span>
           </button>
@@ -247,7 +268,10 @@ export default function AuditLogTab() {
                     : ''
                 }
                 onChange={(e) =>
-                  setFilters({ ...filters, dateFrom: e.target.value ? new Date(e.target.value) : undefined })
+                  setFilters({
+                    ...filters,
+                    dateFrom: e.target.value ? new Date(e.target.value) : undefined,
+                  })
                 }
                 className="input"
               />
@@ -262,7 +286,10 @@ export default function AuditLogTab() {
                   filters.dateTo instanceof Date ? filters.dateTo.toISOString().split('T')[0] : ''
                 }
                 onChange={(e) =>
-                  setFilters({ ...filters, dateTo: e.target.value ? new Date(e.target.value) : undefined })
+                  setFilters({
+                    ...filters,
+                    dateTo: e.target.value ? new Date(e.target.value) : undefined,
+                  })
                 }
                 className="input"
               />
@@ -412,13 +439,13 @@ export default function AuditLogTab() {
                           {log.severity || 'info'}
                         </span>
                       </div>
-                      {log.metadata && Object.keys(log.metadata).length > 0 && (
-                        isExpanded ? (
+                      {log.metadata &&
+                        Object.keys(log.metadata).length > 0 &&
+                        (isExpanded ? (
                           <ChevronDown className="w-4 h-4 text-gray-500 flex-shrink-0" />
                         ) : (
                           <ChevronRight className="w-4 h-4 text-gray-500 flex-shrink-0" />
-                        )
-                      )}
+                        ))}
                     </div>
                     <p className="text-sm text-gray-900 line-clamp-2">{log.description}</p>
                     <div className="flex items-center gap-2 mt-2 text-xs text-gray-500">
@@ -476,9 +503,7 @@ export default function AuditLogTab() {
                               )
                             ) : null}
                           </td>
-                          <td className="text-sm whitespace-nowrap">
-                            {formatDate(log.timestamp)}
-                          </td>
+                          <td className="text-sm whitespace-nowrap">{formatDate(log.timestamp)}</td>
                           <td className="font-medium">{log.userName}</td>
                           <td>
                             <span className={`badge ${getActionColor(log.action)}`}>
@@ -490,7 +515,9 @@ export default function AuditLogTab() {
                               {getEntityText(log.entity)}
                             </span>
                           </td>
-                          <td className="hidden lg:table-cell max-w-md truncate">{log.description}</td>
+                          <td className="hidden lg:table-cell max-w-md truncate">
+                            {log.description}
+                          </td>
                           <td>
                             <span className={`badge ${getSeverityColor(log.severity)}`}>
                               {log.severity || 'info'}

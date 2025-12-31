@@ -85,31 +85,44 @@ export default function AttendancePage() {
 
   // Filter attendance records
   const filteredAttendance = useMemo(() => {
-    if (!allAttendance) return []
+    if (!allAttendance) {
+      return []
+    }
 
     return allAttendance.filter((record) => {
       // Date filter
-      const recordDate = record.date instanceof Date
-        ? record.date
-        : record.date?.toDate?.() || new Date(record.date as any)
+      const recordDate =
+        record.date instanceof Date
+          ? record.date
+          : record.date?.toDate?.() || new Date(record.date as any)
       const recordDateStr = recordDate.toISOString().split('T')[0]
 
-      if (dateFrom && recordDateStr < dateFrom) return false
-      if (dateTo && recordDateStr > dateTo) return false
+      if (dateFrom && recordDateStr < dateFrom) {
+        return false
+      }
+      if (dateTo && recordDateStr > dateTo) {
+        return false
+      }
 
       // Group filter
       if (selectedGroup !== 'all') {
         const student = students?.find((s) => s.id === record.studentId)
-        if (!student) return false
+        if (!student) {
+          return false
+        }
 
         const studentGroups = student.groups || (student.group ? [student.group] : [])
-        if (!studentGroups.includes(selectedGroup)) return false
+        if (!studentGroups.includes(selectedGroup)) {
+          return false
+        }
       }
 
       // Search filter
       if (searchQuery) {
         const query = searchQuery.toLowerCase()
-        if (!record.studentName?.toLowerCase().includes(query)) return false
+        if (!record.studentName?.toLowerCase().includes(query)) {
+          return false
+        }
       }
 
       return true
@@ -121,9 +134,10 @@ export default function AttendancePage() {
     const groups = new Map<string, Attendance[]>()
 
     filteredAttendance.forEach((record) => {
-      const recordDate = record.date instanceof Date
-        ? record.date
-        : record.date?.toDate?.() || new Date(record.date as any)
+      const recordDate =
+        record.date instanceof Date
+          ? record.date
+          : record.date?.toDate?.() || new Date(record.date as any)
       const dateKey = recordDate.toISOString().split('T')[0]
 
       if (!groups.has(dateKey)) {
@@ -133,18 +147,20 @@ export default function AttendancePage() {
     })
 
     // Sort by date descending
-    return Array.from(groups.entries())
-      .sort((a, b) => b[0].localeCompare(a[0]))
+    return Array.from(groups.entries()).sort((a, b) => b[0].localeCompare(a[0]))
   }, [filteredAttendance])
 
   // Stats
-  const stats = useMemo(() => ({
-    total: filteredAttendance.length,
-    present: filteredAttendance.filter((r) => r.status === 'present').length,
-    absent: filteredAttendance.filter((r) => r.status === 'absent').length,
-    late: filteredAttendance.filter((r) => r.status === 'late').length,
-    excused: filteredAttendance.filter((r) => r.status === 'excused').length,
-  }), [filteredAttendance])
+  const stats = useMemo(
+    () => ({
+      total: filteredAttendance.length,
+      present: filteredAttendance.filter((r) => r.status === 'present').length,
+      absent: filteredAttendance.filter((r) => r.status === 'absent').length,
+      late: filteredAttendance.filter((r) => r.status === 'late').length,
+      excused: filteredAttendance.filter((r) => r.status === 'excused').length,
+    }),
+    [filteredAttendance]
+  )
 
   const getStatusBadge = (status: AttendanceStatus) => {
     switch (status) {
@@ -225,10 +241,7 @@ export default function AttendancePage() {
           <p className="text-gray-600 mt-1">История на присъствията от GameCenter</p>
         </div>
         <div className="flex gap-3">
-          <Link
-            to="/gamecenter"
-            className="btn btn-primary"
-          >
+          <Link to="/gamecenter" className="btn btn-primary">
             <Gamepad2 className="w-5 h-5" />
             Отиди в GameCenter
           </Link>
@@ -248,9 +261,13 @@ export default function AttendancePage() {
         <Info className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
         <div>
           <p className="text-sm text-blue-800">
-            <strong>Тази страница е само за преглед.</strong> Присъствията се записват автоматично от GameCenter при завършване на урок.
+            <strong>Тази страница е само за преглед.</strong> Присъствията се записват автоматично
+            от GameCenter при завършване на урок.
           </p>
-          <Link to="/gamecenter" className="text-sm text-blue-600 hover:text-blue-800 font-medium mt-1 inline-block">
+          <Link
+            to="/gamecenter"
+            className="text-sm text-blue-600 hover:text-blue-800 font-medium mt-1 inline-block"
+          >
             → Отвори GameCenter за ново присъствие
           </Link>
         </div>

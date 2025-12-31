@@ -4,12 +4,20 @@
  */
 
 import { useState } from 'react'
-import { collection, getDocs, addDoc, serverTimestamp, writeBatch, doc, deleteDoc } from 'firebase/firestore'
+import {
+  collection,
+  getDocs,
+  addDoc,
+  serverTimestamp,
+  writeBatch,
+  doc,
+  deleteDoc,
+} from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { COLLECTIONS } from '@/lib/collections'
 import { useAuth } from './useAuth'
 import toast from 'react-hot-toast'
-import * as XLSX from 'xlsx'
+// ExcelJS is lazy loaded in exportToExcel function (replaced xlsx for security)
 
 export interface BackupMetadata {
   id?: string
@@ -259,6 +267,7 @@ export function useBackup() {
 
   /**
    * Export to Excel format (one sheet per collection)
+   * Uses ExcelJS (replaced xlsx library for security - xlsx had HIGH severity vulnerabilities)
    */
   const exportToExcel = async (selectedCollections: string[]): Promise<void> => {
     if (!user || !userData) {
@@ -267,6 +276,8 @@ export function useBackup() {
     }
 
     try {
+      const ExcelJS = await import('exceljs')
+
       setProgress({
         current: 0,
         total: selectedCollections.length,
@@ -274,7 +285,9 @@ export function useBackup() {
         isBackingUp: true,
       })
 
-      const workbook = XLSX.utils.book_new()
+      const workbook = new ExcelJS.Workbook()
+      workbook.creator = 'Светлинки CRM'
+      workbook.created = new Date()
 
       for (let i = 0; i < selectedCollections.length; i++) {
         const collectionName = selectedCollections[i]
@@ -287,14 +300,39 @@ export function useBackup() {
 
         const data = await exportCollection(collectionName)
 
-        // Convert to worksheet
-        const worksheet = XLSX.utils.json_to_sheet(data)
-        XLSX.utils.book_append_sheet(workbook, worksheet, collectionName.substring(0, 31)) // Excel limit
+        // Create worksheet with collection name (max 31 chars for Excel)
+        const worksheet = workbook.addWorksheet(collectionName.substring(0, 31))
+
+        if (data.length > 0) {
+          // Add headers from first object keys
+          const headers = Object.keys(data[0])
+          worksheet.columns = headers.map((h) => ({ header: h, key: h, width: 15 }))
+
+          // Add data rows
+          data.forEach((row) => worksheet.addRow(row))
+
+          // Style header row
+          worksheet.getRow(1).font = { bold: true }
+          worksheet.getRow(1).fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FFE0E0E0' },
+          }
+        }
       }
 
-      // Generate Excel file
+      // Generate and download Excel file
       const fileName = `backup_excel_${new Date().toISOString().replace(/[:.]/g, '-')}.xlsx`
-      XLSX.writeFile(workbook, fileName)
+      const buffer = await workbook.xlsx.writeBuffer()
+      const blob = new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = fileName
+      link.click()
+      URL.revokeObjectURL(url)
 
       toast.success('Excel export completed successfully!')
     } catch (error) {
@@ -342,7 +380,9 @@ export function useBackup() {
 
         const data = await exportCollection(collectionName)
 
-        if (data.length === 0) {continue}
+        if (data.length === 0) {
+          continue
+        }
 
         // Generate CREATE TABLE statement
         sqlContent += `-- Table: ${collectionName}\n`
@@ -356,7 +396,9 @@ export function useBackup() {
 
         const fieldDefinitions = Array.from(fields)
           .map((field) => {
-            if (field === 'id') {return `  ${field} VARCHAR(255) PRIMARY KEY`}
+            if (field === 'id') {
+              return `  ${field} VARCHAR(255) PRIMARY KEY`
+            }
             return `  ${field} TEXT`
           })
           .join(',\n')
@@ -369,9 +411,15 @@ export function useBackup() {
           const columns = Object.keys(doc).join(', ')
           const values = Object.values(doc)
             .map((value) => {
-              if (value === null || value === undefined) {return 'NULL'}
-              if (typeof value === 'object') {return `'${JSON.stringify(value).replace(/'/g, "''")}'`}
-              if (typeof value === 'string') {return `'${value.replace(/'/g, "''")}'`}
+              if (value === null || value === undefined) {
+                return 'NULL'
+              }
+              if (typeof value === 'object') {
+                return `'${JSON.stringify(value).replace(/'/g, "''")}'`
+              }
+              if (typeof value === 'string') {
+                return `'${value.replace(/'/g, "''")}'`
+              }
               return value
             })
             .join(', ')
@@ -410,13 +458,21 @@ export function useBackup() {
    * Validate backup data structure
    */
   const validateBackupData = (data: unknown): data is BackupData => {
-    if (!data || typeof data !== 'object') {return false}
+    if (!data || typeof data !== 'object') {
+      return false
+    }
 
     const backup = data as BackupData
 
-    if (!backup.metadata || typeof backup.metadata !== 'object') {return false}
-    if (!backup.data || typeof backup.data !== 'object') {return false}
-    if (!backup.metadata.version || !backup.metadata.collections) {return false}
+    if (!backup.metadata || typeof backup.metadata !== 'object') {
+      return false
+    }
+    if (!backup.data || typeof backup.data !== 'object') {
+      return false
+    }
+    if (!backup.metadata.version || !backup.metadata.collections) {
+      return false
+    }
 
     return true
   }
@@ -431,7 +487,11 @@ export function useBackup() {
     mode: RestoreMode = 'merge'
   ): Promise<{ success: boolean; message: string; restoredCount: number }> => {
     if (!user || !userData) {
-      return { success: false, message: 'Трябва да сте влезли за да възстановите backup', restoredCount: 0 }
+      return {
+        success: false,
+        message: 'Трябва да сте влезли за да възстановите backup',
+        restoredCount: 0,
+      }
     }
 
     if (!validateBackupData(backupData)) {
@@ -443,7 +503,11 @@ export function useBackup() {
     )
 
     if (collectionsToRestore.length === 0) {
-      return { success: false, message: 'Няма валидни колекции за възстановяване', restoredCount: 0 }
+      return {
+        success: false,
+        message: 'Няма валидни колекции за възстановяване',
+        restoredCount: 0,
+      }
     }
 
     try {
@@ -499,11 +563,15 @@ export function useBackup() {
             const docRef = doc(db, collectionName, id)
 
             // Add restored flag and timestamp
-            batch.set(docRef, {
-              ...data,
-              _restoredAt: serverTimestamp(),
-              _restoredBy: user.uid,
-            }, { merge: mode === 'merge' })
+            batch.set(
+              docRef,
+              {
+                ...data,
+                _restoredAt: serverTimestamp(),
+                _restoredBy: user.uid,
+              },
+              { merge: mode === 'merge' }
+            )
           }
 
           await batch.commit()

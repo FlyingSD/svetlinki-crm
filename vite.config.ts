@@ -39,7 +39,7 @@ export default defineConfig({
           'vendor-charts': ['chart.js', 'react-chartjs-2'],
           'vendor-date': ['date-fns', 'react-big-calendar'],
           'vendor-ui': ['lucide-react', 'framer-motion', 'react-hot-toast'],
-          'vendor-export': ['xlsx', 'jspdf', 'jspdf-autotable', 'papaparse'],
+          'vendor-export': ['exceljs', 'jspdf', 'jspdf-autotable', 'papaparse'],
           'vendor-qr': ['qrcode', 'qr-scanner'],
         },
       },

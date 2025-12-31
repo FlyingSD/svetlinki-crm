@@ -104,7 +104,9 @@ export default function VideoProfileModal({ profile, onClose }: VideoProfileModa
         return activeVideos.length
       case 'range':
         return activeVideos.filter(
-          (v) => v.order >= (formData.videoRange?.from || 1) && v.order <= (formData.videoRange?.to || 10)
+          (v) =>
+            v.order >= (formData.videoRange?.from || 1) &&
+            v.order <= (formData.videoRange?.to || 10)
         ).length
       case 'custom':
         return formData.videoIds?.length || 0
@@ -118,7 +120,9 @@ export default function VideoProfileModal({ profile, onClose }: VideoProfileModa
 
   // Progressive unlock preview - показва как се отключват видеа на различни етапи
   const progressivePreview = useMemo(() => {
-    if (formData.type !== 'progressive' || !formData.progressiveSettings) return []
+    if (formData.type !== 'progressive' || !formData.progressiveSettings) {
+      return []
+    }
 
     const { startingVideos, lessonsPerUnlock, videosPerUnlock } = formData.progressiveSettings
     const preview: { lessons: number; videos: number }[] = []
@@ -166,14 +170,13 @@ export default function VideoProfileModal({ profile, onClose }: VideoProfileModa
                 {profile ? 'Редактиране на профил' : 'Нов профил за достъп'}
               </h2>
               <p className="text-white/80 text-sm">
-                {profile ? 'Променете настройките за достъп' : 'Създайте нов профил за видео достъп'}
+                {profile
+                  ? 'Променете настройките за достъп'
+                  : 'Създайте нов профил за видео достъп'}
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-white/20 rounded-xl transition-colors"
-          >
+          <button onClick={onClose} className="p-2 hover:bg-white/20 rounded-xl transition-colors">
             <X className="w-6 h-6 text-white" />
           </button>
         </div>
@@ -181,7 +184,6 @@ export default function VideoProfileModal({ profile, onClose }: VideoProfileModa
         {/* Form Content */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">
           <div className="p-6 space-y-4">
-
             {/* Warning if profile has students */}
             {profile && profile.studentCount > 0 && (
               <div className="flex items-start gap-3 p-4 bg-amber-50 border border-amber-200 rounded-xl">
@@ -378,7 +380,8 @@ export default function VideoProfileModal({ profile, onClose }: VideoProfileModa
                                 ...formData,
                                 progressiveSettings: {
                                   ...formData.progressiveSettings!,
-                                  startingVideos: val === '' ? ('' as unknown as number) : parseInt(val, 10),
+                                  startingVideos:
+                                    val === '' ? ('' as unknown as number) : parseInt(val, 10),
                                 },
                               })
                             }}
@@ -388,7 +391,10 @@ export default function VideoProfileModal({ profile, onClose }: VideoProfileModa
                                 ...formData,
                                 progressiveSettings: {
                                   ...formData.progressiveSettings!,
-                                  startingVideos: isNaN(val) || val < 0 ? 0 : Math.min(val, activeVideos.length || 999),
+                                  startingVideos:
+                                    isNaN(val) || val < 0
+                                      ? 0
+                                      : Math.min(val, activeVideos.length || 999),
                                 },
                               })
                             }}
@@ -413,7 +419,8 @@ export default function VideoProfileModal({ profile, onClose }: VideoProfileModa
                                 ...formData,
                                 progressiveSettings: {
                                   ...formData.progressiveSettings!,
-                                  lessonsPerUnlock: val === '' ? ('' as unknown as number) : parseInt(val, 10),
+                                  lessonsPerUnlock:
+                                    val === '' ? ('' as unknown as number) : parseInt(val, 10),
                                 },
                               })
                             }}
@@ -448,7 +455,8 @@ export default function VideoProfileModal({ profile, onClose }: VideoProfileModa
                                 ...formData,
                                 progressiveSettings: {
                                   ...formData.progressiveSettings!,
-                                  videosPerUnlock: val === '' ? ('' as unknown as number) : parseInt(val, 10),
+                                  videosPerUnlock:
+                                    val === '' ? ('' as unknown as number) : parseInt(val, 10),
                                 },
                               })
                             }}
@@ -458,7 +466,10 @@ export default function VideoProfileModal({ profile, onClose }: VideoProfileModa
                                 ...formData,
                                 progressiveSettings: {
                                   ...formData.progressiveSettings!,
-                                  videosPerUnlock: isNaN(val) || val < 1 ? 1 : Math.min(val, activeVideos.length || 999),
+                                  videosPerUnlock:
+                                    isNaN(val) || val < 1
+                                      ? 1
+                                      : Math.min(val, activeVideos.length || 999),
                                 },
                               })
                             }}
@@ -469,7 +480,9 @@ export default function VideoProfileModal({ profile, onClose }: VideoProfileModa
                         {/* Preview */}
                         {progressivePreview.length > 0 && (
                           <div className="mt-4 p-3 bg-white rounded-lg border border-purple-100">
-                            <p className="text-xs font-medium text-purple-700 mb-2">Преглед на прогресията:</p>
+                            <p className="text-xs font-medium text-purple-700 mb-2">
+                              Преглед на прогресията:
+                            </p>
                             <div className="flex flex-wrap gap-2">
                               {progressivePreview.map((step, idx) => (
                                 <div
@@ -477,13 +490,18 @@ export default function VideoProfileModal({ profile, onClose }: VideoProfileModa
                                   className="px-2 py-1 bg-purple-50 rounded text-xs text-purple-700"
                                 >
                                   {step.lessons === 0 ? (
-                                    <span>Старт: <strong>{step.videos}</strong> видеа</span>
+                                    <span>
+                                      Старт: <strong>{step.videos}</strong> видеа
+                                    </span>
                                   ) : (
-                                    <span>{step.lessons} урока → <strong>{step.videos}</strong> видеа</span>
+                                    <span>
+                                      {step.lessons} урока → <strong>{step.videos}</strong> видеа
+                                    </span>
                                   )}
                                 </div>
                               ))}
-                              {progressivePreview[progressivePreview.length - 1]?.videos < activeVideos.length && (
+                              {progressivePreview[progressivePreview.length - 1]?.videos <
+                                activeVideos.length && (
                                 <div className="px-2 py-1 bg-gray-100 rounded text-xs text-gray-500">
                                   ...до {activeVideos.length} видеа
                                 </div>
@@ -569,8 +587,9 @@ export default function VideoProfileModal({ profile, onClose }: VideoProfileModa
                     Този профил отключва видеа <strong>прогресивно</strong>
                   </p>
                   <p className="text-xs text-purple-600 mt-1">
-                    Старт: {formData.progressiveSettings?.startingVideos || 0} видеа,
-                    после +{formData.progressiveSettings?.videosPerUnlock || 1} на всеки {formData.progressiveSettings?.lessonsPerUnlock || 5} урока
+                    Старт: {formData.progressiveSettings?.startingVideos || 0} видеа, после +
+                    {formData.progressiveSettings?.videosPerUnlock || 1} на всеки{' '}
+                    {formData.progressiveSettings?.lessonsPerUnlock || 5} урока
                   </p>
                 </div>
               </div>

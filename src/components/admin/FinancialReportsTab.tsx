@@ -1,5 +1,17 @@
 import { useState, useMemo, useCallback } from 'react'
-import { TrendingUp, TrendingDown, Calendar, Download, FileText, BarChart3, RefreshCw, List, Eye, FileSpreadsheet, File } from 'lucide-react'
+import {
+  TrendingUp,
+  TrendingDown,
+  Calendar,
+  Download,
+  FileText,
+  BarChart3,
+  RefreshCw,
+  List,
+  Eye,
+  FileSpreadsheet,
+  File,
+} from 'lucide-react'
 import { usePayments } from '@/hooks/usePayments'
 import { useExpenses } from '@/hooks/useExpenses'
 import { useStockTransactions } from '@/hooks/useInventory'
@@ -8,9 +20,21 @@ import { useClickOutsideOrEscape } from '@/hooks/useClickOutside'
 import { formatCurrency } from '@/utils/formatters'
 import RevenueExpensesChart from '@/components/RevenueExpensesChart'
 import ExpensesByCategoryChart from '@/components/ExpensesByCategoryChart'
-import * as XLSX from 'xlsx'
+// ExcelJS is lazy loaded in exportData function (replaced xlsx for security)
 import toast from 'react-hot-toast'
-import { format, subDays, subMonths, subYears, startOfDay, endOfDay, startOfMonth, endOfMonth, startOfYear, startOfQuarter, endOfQuarter } from 'date-fns'
+import {
+  format,
+  subDays,
+  subMonths,
+  subYears,
+  startOfDay,
+  endOfDay,
+  startOfMonth,
+  endOfMonth,
+  startOfYear,
+  startOfQuarter,
+  endOfQuarter,
+} from 'date-fns'
 import { bg } from 'date-fns/locale'
 
 type PeriodPreset = 'today' | '7days' | 'month' | 'quarter' | 'year' | 'all' | 'custom'
@@ -130,8 +154,12 @@ export default function FinancialReportsTab() {
 
   // Helper to convert Firestore timestamp to Date
   const toDate = (dateField: any): Date => {
-    if (dateField instanceof Date) {return dateField}
-    if (dateField?.toDate) {return dateField.toDate()}
+    if (dateField instanceof Date) {
+      return dateField
+    }
+    if (dateField?.toDate) {
+      return dateField.toDate()
+    }
     return new Date(dateField)
   }
 
@@ -141,10 +169,12 @@ export default function FinancialReportsTab() {
     const end = new Date(endDate)
     end.setHours(23, 59, 59, 999)
 
-    return payments?.filter((p) => {
-      const date = toDate(p?.date)
-      return date >= start && date <= end
-    }) || []
+    return (
+      payments?.filter((p) => {
+        const date = toDate(p?.date)
+        return date >= start && date <= end
+      }) || []
+    )
   }, [payments, startDate, endDate])
 
   const filteredExpenses = useMemo(() => {
@@ -152,10 +182,12 @@ export default function FinancialReportsTab() {
     const end = new Date(endDate)
     end.setHours(23, 59, 59, 999)
 
-    return expenses?.filter((e) => {
-      const date = toDate(e?.date)
-      return date >= start && date <= end
-    }) || []
+    return (
+      expenses?.filter((e) => {
+        const date = toDate(e?.date)
+        return date >= start && date <= end
+      }) || []
+    )
   }, [expenses, startDate, endDate])
 
   const filteredStockTransactions = useMemo(() => {
@@ -163,10 +195,12 @@ export default function FinancialReportsTab() {
     const end = new Date(endDate)
     end.setHours(23, 59, 59, 999)
 
-    return stockTransactions?.filter((t) => {
-      const date = toDate(t?.createdAt)
-      return date >= start && date <= end
-    }) || []
+    return (
+      stockTransactions?.filter((t) => {
+        const date = toDate(t?.createdAt)
+        return date >= start && date <= end
+      }) || []
+    )
   }, [stockTransactions, startDate, endDate])
 
   // Create unified transactions list
@@ -177,7 +211,7 @@ export default function FinancialReportsTab() {
     if (transactionType === 'all' || transactionType === 'payments') {
       filteredPayments.forEach((p) => {
         // Find discount if applied
-        const discount = p.discountId ? discounts?.find(d => d.id === p.discountId) : null
+        const discount = p.discountId ? discounts?.find((d) => d.id === p.discountId) : null
 
         transactions.push({
           id: p.id,
@@ -189,7 +223,9 @@ export default function FinancialReportsTab() {
           amount: p.amount,
           method: p.method,
           article: p.article || '-',
-          discountApplied: discount ? `${discount.type === 'Процент' ? discount.value + '%' : discount.value + ' лв'} - ${discount.reason}` : undefined,
+          discountApplied: discount
+            ? `${discount.type === 'Процент' ? discount.value + '%' : discount.value + ' лв'} - ${discount.reason}`
+            : undefined,
           discountAmount: p.discountAmount,
           createdBy: p.createdBy,
           notes: p.notes,
@@ -239,16 +275,17 @@ export default function FinancialReportsTab() {
   const totalRevenue = filteredPayments.reduce((sum, p) => sum + (p?.amount || 0), 0)
   const totalExpense = filteredExpenses.reduce((sum, e) => sum + (e?.amount || 0), 0)
   const stockRevenue = filteredStockTransactions
-    .filter(t => t.type === 'OUT' && t.reason === 'Продажба на ученик')
+    .filter((t) => t.type === 'OUT' && t.reason === 'Продажба на ученик')
     .reduce((sum, t) => sum + (t?.totalPrice || 0), 0)
   const stockExpense = filteredStockTransactions
-    .filter(t => t.type === 'IN')
+    .filter((t) => t.type === 'IN')
     .reduce((sum, t) => sum + (t?.totalPrice || 0), 0)
 
   const grandTotalRevenue = totalRevenue + stockRevenue
   const grandTotalExpense = totalExpense + stockExpense
   const totalProfit = grandTotalRevenue - grandTotalExpense
-  const profitMargin = grandTotalRevenue > 0 ? ((totalProfit / grandTotalRevenue) * 100).toFixed(1) : '0'
+  const profitMargin =
+    grandTotalRevenue > 0 ? ((totalProfit / grandTotalRevenue) * 100).toFixed(1) : '0'
 
   // Total discounts applied
   const totalDiscounts = filteredPayments.reduce((sum, p) => sum + (p?.discountAmount || 0), 0)
@@ -262,13 +299,20 @@ export default function FinancialReportsTab() {
     // If more than 60 days, group by month; otherwise by day
     const groupByMonth = daysDiff > 60
 
-    const groups: Record<string, { revenue: number; expense: number; paymentsCount: number; expensesCount: number; stockCount: number }> = {}
+    const groups: Record<
+      string,
+      {
+        revenue: number
+        expense: number
+        paymentsCount: number
+        expensesCount: number
+        stockCount: number
+      }
+    > = {}
 
     filteredPayments.forEach((p) => {
       const date = toDate(p?.date)
-      const key = groupByMonth
-        ? format(date, 'yyyy-MM')
-        : format(date, 'yyyy-MM-dd')
+      const key = groupByMonth ? format(date, 'yyyy-MM') : format(date, 'yyyy-MM-dd')
 
       if (!groups[key]) {
         groups[key] = { revenue: 0, expense: 0, paymentsCount: 0, expensesCount: 0, stockCount: 0 }
@@ -279,9 +323,7 @@ export default function FinancialReportsTab() {
 
     filteredExpenses.forEach((e) => {
       const date = toDate(e?.date)
-      const key = groupByMonth
-        ? format(date, 'yyyy-MM')
-        : format(date, 'yyyy-MM-dd')
+      const key = groupByMonth ? format(date, 'yyyy-MM') : format(date, 'yyyy-MM-dd')
 
       if (!groups[key]) {
         groups[key] = { revenue: 0, expense: 0, paymentsCount: 0, expensesCount: 0, stockCount: 0 }
@@ -292,9 +334,7 @@ export default function FinancialReportsTab() {
 
     filteredStockTransactions.forEach((t) => {
       const date = toDate(t?.createdAt)
-      const key = groupByMonth
-        ? format(date, 'yyyy-MM')
-        : format(date, 'yyyy-MM-dd')
+      const key = groupByMonth ? format(date, 'yyyy-MM') : format(date, 'yyyy-MM-dd')
 
       if (!groups[key]) {
         groups[key] = { revenue: 0, expense: 0, paymentsCount: 0, expensesCount: 0, stockCount: 0 }
@@ -320,7 +360,7 @@ export default function FinancialReportsTab() {
   }, [filteredPayments, filteredExpenses, filteredStockTransactions, startDate, endDate])
 
   // Export functions
-  const handleExport = (exportType: ExportFormat) => {
+  const handleExport = async (exportType: ExportFormat) => {
     setShowExportMenu(false)
 
     try {
@@ -330,9 +370,9 @@ export default function FinancialReportsTab() {
       if (viewMode === 'summary') {
         // Export summary data
         const data = groupedData.map((row) => ({
-          'Период': row.label,
+          Период: row.label,
           [`Приходи (${currencyLabel})`]: convertAmount(row.revenue).toFixed(2),
-          'Плащания': row.paymentsCount,
+          Плащания: row.paymentsCount,
           [`Разходи (${currencyLabel})`]: convertAmount(row.expense).toFixed(2),
           'Разходи бр.': row.expensesCount,
           'Склад бр.': row.stockCount,
@@ -341,33 +381,35 @@ export default function FinancialReportsTab() {
 
         // Add totals row
         data.push({
-          'Период': 'ОБЩО',
+          Период: 'ОБЩО',
           [`Приходи (${currencyLabel})`]: convertAmount(grandTotalRevenue).toFixed(2),
-          'Плащания': filteredPayments.length,
+          Плащания: filteredPayments.length,
           [`Разходи (${currencyLabel})`]: convertAmount(grandTotalExpense).toFixed(2),
           'Разходи бр.': filteredExpenses.length,
           'Склад бр.': filteredStockTransactions.length,
           [`Печалба (${currencyLabel})`]: convertAmount(totalProfit).toFixed(2),
         })
 
-        exportData(data, `Финансов_отчет_${dateRange}_${currencyLabel}`, exportType)
+        await exportData(data, `Финансов_отчет_${dateRange}_${currencyLabel}`, exportType)
       } else {
         // Export transactions data
         const data = unifiedTransactions.map((tx) => ({
-          'Дата': format(tx.date, 'dd.MM.yyyy HH:mm'),
-          'Тип': tx.typeLabel,
-          'Ученик': tx.studentName || '-',
-          'Описание': tx.description,
-          'Категория': tx.category || '-',
-          'Артикул': tx.article || '-',
+          Дата: format(tx.date, 'dd.MM.yyyy HH:mm'),
+          Тип: tx.typeLabel,
+          Ученик: tx.studentName || '-',
+          Описание: tx.description,
+          Категория: tx.category || '-',
+          Артикул: tx.article || '-',
           [`Сума (${currencyLabel})`]: convertAmount(tx.amount).toFixed(2),
-          'Метод': tx.method || '-',
-          'Отстъпка': tx.discountApplied || '-',
-          [`Отстъпка сума (${currencyLabel})`]: tx.discountAmount ? convertAmount(tx.discountAmount).toFixed(2) : '-',
-          'Бележки': tx.notes || '-',
+          Метод: tx.method || '-',
+          Отстъпка: tx.discountApplied || '-',
+          [`Отстъпка сума (${currencyLabel})`]: tx.discountAmount
+            ? convertAmount(tx.discountAmount).toFixed(2)
+            : '-',
+          Бележки: tx.notes || '-',
         }))
 
-        exportData(data, `Транзакции_${dateRange}_${currencyLabel}`, exportType)
+        await exportData(data, `Транзакции_${dateRange}_${currencyLabel}`, exportType)
       }
 
       toast.success(`Експортирано като ${exportType.toUpperCase()}!`)
@@ -377,15 +419,52 @@ export default function FinancialReportsTab() {
     }
   }
 
-  const exportData = (data: any[], fileName: string, exportType: ExportFormat) => {
+  const exportData = async (data: any[], fileName: string, exportType: ExportFormat) => {
     if (exportType === 'excel') {
-      const ws = XLSX.utils.json_to_sheet(data)
-      const wb = XLSX.utils.book_new()
-      XLSX.utils.book_append_sheet(wb, ws, 'Отчет')
-      XLSX.writeFile(wb, `${fileName}.xlsx`)
+      const ExcelJS = await import('exceljs')
+      const workbook = new ExcelJS.Workbook()
+      workbook.creator = 'Светлинки CRM'
+      workbook.created = new Date()
+      const worksheet = workbook.addWorksheet('Отчет')
+
+      // Add headers and data
+      if (data.length > 0) {
+        const headers = Object.keys(data[0])
+        worksheet.columns = headers.map((h) => ({ header: h, key: h, width: 15 }))
+        data.forEach((row) => worksheet.addRow(row))
+
+        // Style header row
+        worksheet.getRow(1).font = { bold: true }
+        worksheet.getRow(1).fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: 'FFE0E0E0' },
+        }
+      }
+
+      const buffer = await workbook.xlsx.writeBuffer()
+      const blob = new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `${fileName}.xlsx`
+      link.click()
+      URL.revokeObjectURL(url)
     } else if (exportType === 'csv') {
-      const ws = XLSX.utils.json_to_sheet(data)
-      const csv = XLSX.utils.sheet_to_csv(ws)
+      // Generate CSV manually (no xlsx dependency needed)
+      if (data.length === 0) {
+        return
+      }
+      const headers = Object.keys(data[0])
+      const csvRows = [
+        headers.join(','),
+        ...data.map((row) =>
+          headers.map((h) => `"${String(row[h] ?? '').replace(/"/g, '""')}"`).join(',')
+        ),
+      ]
+      const csv = csvRows.join('\n')
       const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' })
       const link = document.createElement('a')
       link.href = URL.createObjectURL(blob)
@@ -421,10 +500,19 @@ export default function FinancialReportsTab() {
             </div>
             <table>
               <thead>
-                <tr>${Object.keys(data[0] || {}).map(k => `<th>${k}</th>`).join('')}</tr>
+                <tr>${Object.keys(data[0] || {})
+                  .map((k) => `<th>${k}</th>`)
+                  .join('')}</tr>
               </thead>
               <tbody>
-                ${data.map(row => `<tr>${Object.values(row).map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}
+                ${data
+                  .map(
+                    (row) =>
+                      `<tr>${Object.values(row)
+                        .map((v) => `<td>${v}</td>`)
+                        .join('')}</tr>`
+                  )
+                  .join('')}
               </tbody>
             </table>
             <script>window.print(); window.close();</script>
@@ -440,11 +528,16 @@ export default function FinancialReportsTab() {
   // Get type badge color
   const getTypeBadgeColor = (type: UnifiedTransaction['type']) => {
     switch (type) {
-      case 'payment': return 'bg-green-100 text-green-800'
-      case 'expense': return 'bg-red-100 text-red-800'
-      case 'stock_in': return 'bg-orange-100 text-orange-800'
-      case 'stock_out': return 'bg-blue-100 text-blue-800'
-      default: return 'bg-gray-100 text-gray-800'
+      case 'payment':
+        return 'bg-green-100 text-green-800'
+      case 'expense':
+        return 'bg-red-100 text-red-800'
+      case 'stock_in':
+        return 'bg-orange-100 text-orange-800'
+      case 'stock_out':
+        return 'bg-blue-100 text-blue-800'
+      default:
+        return 'bg-gray-100 text-gray-800'
     }
   }
 
@@ -622,7 +715,10 @@ export default function FinancialReportsTab() {
         <div className="mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-gray-200">
           <div className="flex flex-wrap items-center gap-1 text-xs sm:text-sm text-gray-600">
             <Calendar className="w-3 h-3 sm:w-4 sm:h-4" />
-            <span>{format(new Date(startDate), 'dd.MM.yyyy')} - {format(new Date(endDate), 'dd.MM.yyyy')}</span>
+            <span>
+              {format(new Date(startDate), 'dd.MM.yyyy')} -{' '}
+              {format(new Date(endDate), 'dd.MM.yyyy')}
+            </span>
             <span className="mx-1">•</span>
             <span className="text-green-600">{filteredPayments.length} пл.</span>
             <span className="mx-1">•</span>
@@ -642,8 +738,12 @@ export default function FinancialReportsTab() {
             </div>
             <div className="min-w-0">
               <p className="text-xs sm:text-sm text-gray-600">Приходи</p>
-              <p className="text-lg sm:text-2xl font-bold text-green-600 truncate">{formatWithCurrency(grandTotalRevenue)}</p>
-              <p className="text-[10px] sm:text-xs text-gray-500 hidden sm:block">Такси: {formatWithCurrency(totalRevenue)}</p>
+              <p className="text-lg sm:text-2xl font-bold text-green-600 truncate">
+                {formatWithCurrency(grandTotalRevenue)}
+              </p>
+              <p className="text-[10px] sm:text-xs text-gray-500 hidden sm:block">
+                Такси: {formatWithCurrency(totalRevenue)}
+              </p>
             </div>
           </div>
         </div>
@@ -655,20 +755,30 @@ export default function FinancialReportsTab() {
             </div>
             <div className="min-w-0">
               <p className="text-xs sm:text-sm text-gray-600">Разходи</p>
-              <p className="text-lg sm:text-2xl font-bold text-red-600 truncate">{formatWithCurrency(grandTotalExpense)}</p>
-              <p className="text-[10px] sm:text-xs text-gray-500 hidden sm:block">Оперативни: {formatWithCurrency(totalExpense)}</p>
+              <p className="text-lg sm:text-2xl font-bold text-red-600 truncate">
+                {formatWithCurrency(grandTotalExpense)}
+              </p>
+              <p className="text-[10px] sm:text-xs text-gray-500 hidden sm:block">
+                Оперативни: {formatWithCurrency(totalExpense)}
+              </p>
             </div>
           </div>
         </div>
 
         <div className="card p-3 sm:p-4">
           <div className="flex items-center gap-2 sm:gap-4">
-            <div className={`p-2 sm:p-3 rounded-lg sm:rounded-xl flex-shrink-0 ${totalProfit >= 0 ? 'bg-primary-light' : 'bg-red-50'}`}>
-              <TrendingUp className={`w-4 h-4 sm:w-6 sm:h-6 ${totalProfit >= 0 ? 'text-primary' : 'text-red-600'}`} />
+            <div
+              className={`p-2 sm:p-3 rounded-lg sm:rounded-xl flex-shrink-0 ${totalProfit >= 0 ? 'bg-primary-light' : 'bg-red-50'}`}
+            >
+              <TrendingUp
+                className={`w-4 h-4 sm:w-6 sm:h-6 ${totalProfit >= 0 ? 'text-primary' : 'text-red-600'}`}
+              />
             </div>
             <div className="min-w-0">
               <p className="text-xs sm:text-sm text-gray-600">Печалба</p>
-              <p className={`text-lg sm:text-2xl font-bold truncate ${totalProfit >= 0 ? 'text-primary' : 'text-red-600'}`}>
+              <p
+                className={`text-lg sm:text-2xl font-bold truncate ${totalProfit >= 0 ? 'text-primary' : 'text-red-600'}`}
+              >
                 {formatWithCurrency(totalProfit)}
               </p>
             </div>
@@ -694,7 +804,9 @@ export default function FinancialReportsTab() {
             </div>
             <div className="min-w-0">
               <p className="text-xs sm:text-sm text-gray-600">Отстъпки</p>
-              <p className="text-lg sm:text-2xl font-bold text-yellow-600 truncate">{formatWithCurrency(totalDiscounts)}</p>
+              <p className="text-lg sm:text-2xl font-bold text-yellow-600 truncate">
+                {formatWithCurrency(totalDiscounts)}
+              </p>
             </div>
           </div>
         </div>
@@ -756,7 +868,9 @@ export default function FinancialReportsTab() {
                             {formatWithCurrency(row.revenue)}
                           </span>
                         </td>
-                        <td className="text-center text-gray-600">{row.paymentsCount + row.stockCount}</td>
+                        <td className="text-center text-gray-600">
+                          {row.paymentsCount + row.stockCount}
+                        </td>
                         <td className="text-right">
                           <span className="font-medium text-red-600">
                             {formatWithCurrency(row.expense)}
@@ -764,7 +878,9 @@ export default function FinancialReportsTab() {
                         </td>
                         <td className="text-center text-gray-600">{row.expensesCount}</td>
                         <td className="text-right">
-                          <span className={`font-bold ${row.profit >= 0 ? 'text-primary' : 'text-red-600'}`}>
+                          <span
+                            className={`font-bold ${row.profit >= 0 ? 'text-primary' : 'text-red-600'}`}
+                          >
                             {formatWithCurrency(row.profit)}
                           </span>
                         </td>
@@ -776,11 +892,20 @@ export default function FinancialReportsTab() {
                   <tfoot className="sticky bottom-0 bg-gray-50">
                     <tr className="font-bold">
                       <td>ОБЩО</td>
-                      <td className="text-right text-green-600">{formatWithCurrency(grandTotalRevenue)}</td>
-                      <td className="text-center">{filteredPayments.length + filteredStockTransactions.filter(t => t.type === 'OUT').length}</td>
-                      <td className="text-right text-red-600">{formatWithCurrency(grandTotalExpense)}</td>
+                      <td className="text-right text-green-600">
+                        {formatWithCurrency(grandTotalRevenue)}
+                      </td>
+                      <td className="text-center">
+                        {filteredPayments.length +
+                          filteredStockTransactions.filter((t) => t.type === 'OUT').length}
+                      </td>
+                      <td className="text-right text-red-600">
+                        {formatWithCurrency(grandTotalExpense)}
+                      </td>
                       <td className="text-center">{filteredExpenses.length}</td>
-                      <td className={`text-right ${totalProfit >= 0 ? 'text-primary' : 'text-red-600'}`}>
+                      <td
+                        className={`text-right ${totalProfit >= 0 ? 'text-primary' : 'text-red-600'}`}
+                      >
                         {formatWithCurrency(totalProfit)}
                       </td>
                     </tr>
@@ -800,9 +925,7 @@ export default function FinancialReportsTab() {
               </div>
               <h3 className="text-lg font-semibold text-gray-900">Детайлни транзакции</h3>
             </div>
-            <span className="text-sm text-gray-500">
-              {unifiedTransactions.length} транзакции
-            </span>
+            <span className="text-sm text-gray-500">{unifiedTransactions.length} транзакции</span>
           </div>
 
           <div className="overflow-x-auto max-h-[600px]">
@@ -829,11 +952,11 @@ export default function FinancialReportsTab() {
                 ) : (
                   unifiedTransactions.map((tx) => (
                     <tr key={`${tx.type}-${tx.id}`} className="hover:bg-gray-50">
-                      <td className="whitespace-nowrap">
-                        {format(tx.date, 'dd.MM.yy HH:mm')}
-                      </td>
+                      <td className="whitespace-nowrap">{format(tx.date, 'dd.MM.yy HH:mm')}</td>
                       <td>
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${getTypeBadgeColor(tx.type)}`}>
+                        <span
+                          className={`px-2 py-1 rounded-full text-xs font-medium ${getTypeBadgeColor(tx.type)}`}
+                        >
                           {tx.typeLabel}
                         </span>
                       </td>
@@ -841,21 +964,27 @@ export default function FinancialReportsTab() {
                         {tx.studentName && (
                           <div className="font-medium text-gray-900">{tx.studentName}</div>
                         )}
-                        <div className="text-gray-600 truncate max-w-[200px]" title={tx.description}>
+                        <div
+                          className="text-gray-600 truncate max-w-[200px]"
+                          title={tx.description}
+                        >
                           {tx.description}
                         </div>
                       </td>
                       <td>
-                        {tx.category && (
-                          <span className="text-gray-600">{tx.category}</span>
-                        )}
+                        {tx.category && <span className="text-gray-600">{tx.category}</span>}
                         {tx.article && tx.article !== '-' && (
-                          <span className="text-xs bg-gray-100 px-2 py-1 rounded ml-1">{tx.article}</span>
+                          <span className="text-xs bg-gray-100 px-2 py-1 rounded ml-1">
+                            {tx.article}
+                          </span>
                         )}
                       </td>
                       <td className="text-right">
-                        <span className={`font-bold ${tx.amount >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                          {tx.amount >= 0 ? '+' : ''}{formatWithCurrency(tx.amount)}
+                        <span
+                          className={`font-bold ${tx.amount >= 0 ? 'text-green-600' : 'text-red-600'}`}
+                        >
+                          {tx.amount >= 0 ? '+' : ''}
+                          {formatWithCurrency(tx.amount)}
                         </span>
                       </td>
                       <td>
@@ -883,7 +1012,10 @@ export default function FinancialReportsTab() {
                       </td>
                       <td>
                         {tx.notes ? (
-                          <span className="text-gray-600 truncate max-w-[150px] block" title={tx.notes}>
+                          <span
+                            className="text-gray-600 truncate max-w-[150px] block"
+                            title={tx.notes}
+                          >
                             {tx.notes}
                           </span>
                         ) : (
@@ -904,18 +1036,30 @@ export default function FinancialReportsTab() {
                 <div>
                   <span className="text-gray-600">Приходи: </span>
                   <span className="font-bold text-green-600">
-                    {formatWithCurrency(unifiedTransactions.filter(t => t.amount > 0).reduce((sum, t) => sum + t.amount, 0))}
+                    {formatWithCurrency(
+                      unifiedTransactions
+                        .filter((t) => t.amount > 0)
+                        .reduce((sum, t) => sum + t.amount, 0)
+                    )}
                   </span>
                 </div>
                 <div>
                   <span className="text-gray-600">Разходи: </span>
                   <span className="font-bold text-red-600">
-                    {formatWithCurrency(Math.abs(unifiedTransactions.filter(t => t.amount < 0).reduce((sum, t) => sum + t.amount, 0)))}
+                    {formatWithCurrency(
+                      Math.abs(
+                        unifiedTransactions
+                          .filter((t) => t.amount < 0)
+                          .reduce((sum, t) => sum + t.amount, 0)
+                      )
+                    )}
                   </span>
                 </div>
                 <div>
                   <span className="text-gray-600">Баланс: </span>
-                  <span className={`font-bold ${unifiedTransactions.reduce((sum, t) => sum + t.amount, 0) >= 0 ? 'text-primary' : 'text-red-600'}`}>
+                  <span
+                    className={`font-bold ${unifiedTransactions.reduce((sum, t) => sum + t.amount, 0) >= 0 ? 'text-primary' : 'text-red-600'}`}
+                  >
                     {formatWithCurrency(unifiedTransactions.reduce((sum, t) => sum + t.amount, 0))}
                   </span>
                 </div>

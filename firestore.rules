@@ -119,7 +119,7 @@ service cloud.firestore {
     // --- PARENTS ---
     match /parents/{parentId} {
       allow read: if isAdminOrTeacher() || (isAuthenticated() && request.auth.uid == parentId); // Admins, teachers, or self
-      allow create: if true; // Allow public registration (validated by function)
+      allow create: if isAdminOrTeacher(); // Only admin or teacher can create parent profiles (whitelist)
       allow update: if isAdmin() || (isAuthenticated() && request.auth.uid == parentId); // Admin or self
       allow delete: if isAdmin(); // Only admins delete parents
     }
