@@ -1,5 +1,12 @@
 import { useEffect, useState, useMemo } from 'react'
-import { collection, query, onSnapshot, QueryConstraint, DocumentData } from 'firebase/firestore'
+import {
+  collection,
+  query,
+  onSnapshot,
+  QueryConstraint,
+  DocumentData,
+  doc,
+} from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import toast from 'react-hot-toast'
 import { CollectionName } from '@/lib/collections'
@@ -121,18 +128,20 @@ export function useRealtimeDocument<T extends DocumentData>(
 
     setLoading(true)
 
-    const docRef = collection(db, collectionName)
-    const q = query(docRef)
+    // 🚀 PERF FIX: Use doc() directly instead of querying entire collection
+    // Before: O(n) - loaded ALL documents, filtered client-side
+    // After: O(1) - loads only the requested document
+    const docRef = doc(db, collectionName, documentId)
 
     const unsubscribe = onSnapshot(
-      q,
-      (snapshot) => {
-        const doc = snapshot?.docs.find((d) => d.id === documentId)
-        if (doc) {
+      docRef,
+      (docSnapshot) => {
+        if (docSnapshot?.exists()) {
           setData({
-            id: doc?.id,
-            ...(doc?.data() as T),
+            id: docSnapshot?.id,
+            ...(docSnapshot?.data() as T),
           })
+          setError(null)
         } else {
           setData(null)
           setError(new Error('Document not found'))
