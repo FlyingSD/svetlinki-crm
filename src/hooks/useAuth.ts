@@ -21,13 +21,21 @@ export function useAuth() {
   const [user, setUser] = useState<FirebaseUser | null>(null)
   const [userData, setUserData] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
+  // 🚀 PERF: Separate loading state for user data (doesn't block initial render)
+  const [userDataLoading, setUserDataLoading] = useState(false)
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser)
 
+      // 🚀 PERF: Set loading=false immediately after auth check
+      // This allows UI to render while user data loads in background
+      setLoading(false)
+
       if (firebaseUser) {
-        // Fetch user data from Firestore
+        setUserDataLoading(true)
+
+        // Fetch user data from Firestore (non-blocking for UI)
         const userDocRef = doc(db, 'users', firebaseUser?.uid)
         const userDoc = await getDoc(userDocRef)
 
@@ -48,11 +56,11 @@ export function useAuth() {
           await setDoc(userDocRef, newUser)
           setUserData(newUser as User)
         }
+
+        setUserDataLoading(false)
       } else {
         setUserData(null)
       }
-
-      setLoading(false)
     })
 
     return () => unsubscribe()
@@ -311,10 +319,14 @@ export function useAuth() {
       // Note: Legacy parents in 'parents' collection are managed separately by admin
       // Portal parents are stored in 'users' collection and synced via useParents hook
       const userDocRef = doc(db, 'users', user.uid)
-      await setDoc(userDocRef, {
-        ...data,
-        updatedAt: serverTimestamp(),
-      }, { merge: true })
+      await setDoc(
+        userDocRef,
+        {
+          ...data,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      )
 
       // Update local state
       if (userData) {
@@ -343,6 +355,7 @@ export function useAuth() {
     user,
     userData,
     loading,
+    userDataLoading, // 🚀 PERF: For components that need to know if user data is still loading
     signInWithEmail,
     signInWithGoogle,
     signUp,
