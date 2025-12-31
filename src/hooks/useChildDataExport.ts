@@ -15,16 +15,15 @@ import { useState } from 'react'
 import { collection, query, where, getDocs } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { COLLECTIONS } from '@/lib/collections'
-import jsPDF from 'jspdf'
-import autoTable from 'jspdf-autotable'
 import { formatDate, formatCurrency } from '@/utils/formatters'
-import type {
-  Student,
-  StudentPayment,
-  PaymentItem,
-  StockTransaction,
-  Discount,
-} from '@/types'
+
+// Lazy load jsPDF only when export is called (saves ~350KB from initial bundle)
+const loadJsPDF = async () => {
+  const jsPDF = (await import('jspdf')).default
+  await import('jspdf-autotable')
+  return jsPDF
+}
+import type { Student, StudentPayment, PaymentItem, StockTransaction, Discount } from '@/types'
 
 interface ChildDataExport {
   student: Student
@@ -45,22 +44,25 @@ export function useChildDataExport() {
     const studentId = student.id
 
     // Fetch all collections in parallel
-    const [
-      paymentsSnap,
-      stockTransactionsSnap,
-      discountsSnap,
-    ] = await Promise.all([
+    const [paymentsSnap, stockTransactionsSnap, discountsSnap] = await Promise.all([
       getDocs(query(collection(db, COLLECTIONS.PAYMENTS), where('studentId', '==', studentId))),
-      getDocs(query(collection(db, COLLECTIONS.STOCK_TRANSACTIONS), where('relatedStudentId', '==', studentId))),
+      getDocs(
+        query(
+          collection(db, COLLECTIONS.STOCK_TRANSACTIONS),
+          where('relatedStudentId', '==', studentId)
+        )
+      ),
       getDocs(query(collection(db, COLLECTIONS.DISCOUNTS), where('studentId', '==', studentId))),
     ])
 
-    const payments = paymentsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as StudentPayment))
+    const payments = paymentsSnap.docs.map(
+      (doc) => ({ id: doc.id, ...doc.data() }) as StudentPayment
+    )
 
     // Fetch payment items for all payments
     let paymentItems: PaymentItem[] = []
     if (payments.length > 0) {
-      const paymentIds = payments.map(p => p.id)
+      const paymentIds = payments.map((p) => p.id)
       // Firestore 'in' query supports max 30 items, chunk if needed
       const chunks = []
       for (let i = 0; i < paymentIds.length; i += 30) {
@@ -72,7 +74,7 @@ export function useChildDataExport() {
           query(collection(db, COLLECTIONS.PAYMENT_ITEMS), where('paymentId', 'in', chunk))
         )
         paymentItems = paymentItems.concat(
-          itemsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as PaymentItem))
+          itemsSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() }) as PaymentItem)
         )
       }
     }
@@ -81,15 +83,18 @@ export function useChildDataExport() {
       student,
       payments,
       paymentItems,
-      stockTransactions: stockTransactionsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as StockTransaction)),
-      discounts: discountsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Discount)),
+      stockTransactions: stockTransactionsSnap.docs.map(
+        (doc) => ({ id: doc.id, ...doc.data() }) as StockTransaction
+      ),
+      discounts: discountsSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() }) as Discount),
     }
   }
 
   /**
    * Generate PDF from child data
    */
-  const generatePDF = (data: ChildDataExport) => {
+  const generatePDF = async (data: ChildDataExport) => {
+    const jsPDF = await loadJsPDF()
     const doc = new jsPDF()
     const { student, payments, paymentItems, stockTransactions, discounts } = data
 
@@ -144,7 +149,7 @@ export function useChildDataExport() {
     yPos += 5
 
     if (payments.length > 0) {
-      const paymentData = payments.map(p => [
+      const paymentData = payments.map((p) => [
         formatDate(p.date),
         p.article || 'Mesechna taksa',
         formatCurrency(p.amount),
@@ -152,7 +157,8 @@ export function useChildDataExport() {
         p.receiptNumber || '-',
       ])
 
-      autoTable(doc, {
+      // @ts-expect-error - autoTable is dynamically imported
+      doc.autoTable({
         startY: yPos,
         head: [['Data', 'Artikul', 'Suma', 'Metod', 'Dokument']],
         body: paymentData,
@@ -170,14 +176,15 @@ export function useChildDataExport() {
         doc.text('Detayli po artikuli:', 14, yPos)
         yPos += 3
 
-        const itemsData = paymentItems.map(item => [
+        const itemsData = paymentItems.map((item) => [
           item.article,
           item.quantity.toString(),
           formatCurrency(item.unitPrice),
           formatCurrency(item.totalPrice),
         ])
 
-        autoTable(doc, {
+        // @ts-expect-error - autoTable is dynamically imported
+        doc.autoTable({
           startY: yPos,
           head: [['Artikul', 'Br.', 'Ed. tsena', 'Obshto']],
           body: itemsData,
@@ -210,7 +217,7 @@ export function useChildDataExport() {
     yPos += 5
 
     if (stockTransactions.length > 0) {
-      const stockData = stockTransactions.map(s => [
+      const stockData = stockTransactions.map((s) => [
         formatDate(s.createdAt),
         s.inventoryItemName,
         s.quantity.toString(),
@@ -218,7 +225,8 @@ export function useChildDataExport() {
         s.reason,
       ])
 
-      autoTable(doc, {
+      // @ts-expect-error - autoTable is dynamically imported
+      doc.autoTable({
         startY: yPos,
         head: [['Data', 'Artikul', 'Br.', 'Suma', 'Prichina']],
         body: stockData,
@@ -248,7 +256,7 @@ export function useChildDataExport() {
     yPos += 5
 
     if (discounts.length > 0) {
-      const discountData = discounts.map(d => [
+      const discountData = discounts.map((d) => [
         d.type === 'Процент' ? 'Protsent' : 'Fiksirana suma',
         d.type === 'Процент' ? `${d.value}%` : formatCurrency(d.value),
         d.reason,
@@ -256,7 +264,8 @@ export function useChildDataExport() {
         `${formatDate(d.startDate)} - ${formatDate(d.endDate)}`,
       ])
 
-      autoTable(doc, {
+      // @ts-expect-error - autoTable is dynamically imported
+      doc.autoTable({
         startY: yPos,
         head: [['Tip', 'Stoynost', 'Prichina', 'Status', 'Period']],
         body: discountData,
@@ -295,7 +304,7 @@ export function useChildDataExport() {
       '- Pravo na prenosimost na dannite',
     ]
 
-    gdprRights.forEach(right => {
+    gdprRights.forEach((right) => {
       doc.text(right, 14, yPos)
       yPos += 5
     })
@@ -320,7 +329,7 @@ export function useChildDataExport() {
 
     try {
       const data = await fetchChildData(student)
-      generatePDF(data)
+      await generatePDF(data)
     } catch (err) {
       console.error('Error exporting child data:', err)
       setError('Greshka pri eksportirane na dannite')

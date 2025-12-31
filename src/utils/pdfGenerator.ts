@@ -1,9 +1,15 @@
-import jsPDF from 'jspdf'
-import autoTable from 'jspdf-autotable'
 import { Invoice, Payment, Student } from '@/types'
 import { formatDate, formatCurrency } from './formatters'
 
-export function generateInvoicePDF(invoice: Invoice) {
+// Lazy load jsPDF only when PDF generation is called (saves ~350KB from initial bundle)
+const loadJsPDF = async () => {
+  const jsPDF = (await import('jspdf')).default
+  await import('jspdf-autotable')
+  return jsPDF
+}
+
+export async function generateInvoicePDF(invoice: Invoice) {
+  const jsPDF = await loadJsPDF()
   const doc = new jsPDF()
 
   // Add Bulgarian font support (using default font for now)
@@ -55,7 +61,8 @@ export function generateInvoicePDF(invoice: Invoice) {
     formatCurrency(item?.total),
   ])
 
-  autoTable(doc, {
+  // @ts-expect-error - autoTable is dynamically imported
+  doc.autoTable({
     startY: 90,
     head: [['Opisanie', 'Kolichestvo', 'Ed. tsena', 'Stoynost']],
     body: tableData,
@@ -130,7 +137,8 @@ export function generateInvoicePDF(invoice: Invoice) {
  * @param payment - Payment record
  * @param student - Student information
  */
-export function generatePaymentReceipt(payment: Payment, student: Student) {
+export async function generatePaymentReceipt(payment: Payment, student: Student) {
+  const jsPDF = await loadJsPDF()
   const doc = new jsPDF()
 
   // Add Bulgarian font support
