@@ -39,7 +39,7 @@ export default function LinkStudentPage() {
   // Note: Moved BEFORE early returns to comply with Rules of Hooks
   useEffect(() => {
     if (codeFromUrl && !student && !loading) {
-      handleCodeScanned(codeFromUrl)
+      void handleCodeScanned(codeFromUrl)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [codeFromUrl])
@@ -167,7 +167,9 @@ export default function LinkStudentPage() {
 
   // Confirm linking
   async function handleConfirmLink() {
-    if (!student || !user) {return}
+    if (!student || !user) {
+      return
+    }
 
     setLinking(true)
 
@@ -236,10 +238,7 @@ export default function LinkStudentPage() {
             >
               Свържете вашето дете
             </h1>
-            <p
-              className="text-white/70 text-sm"
-              style={{ fontFamily: 'Quicksand, sans-serif' }}
-            >
+            <p className="text-white/70 text-sm" style={{ fontFamily: 'Quicksand, sans-serif' }}>
               Сканирайте QR кода или въведете кода от формуляра
             </p>
           </div>
@@ -285,7 +284,8 @@ export default function LinkStudentPage() {
                       </p>
                       {student?.dateOfBirth && (
                         <p>
-                          <span className="text-white/60">Дата на раждане:</span> {formatDate(student?.dateOfBirth)}
+                          <span className="text-white/60">Дата на раждане:</span>{' '}
+                          {formatDate(student?.dateOfBirth)}
                         </p>
                       )}
                       <p>
@@ -310,8 +310,11 @@ export default function LinkStudentPage() {
                   className="text-sm text-white"
                   style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 600 }}
                 >
-                  <span className="font-bold" style={{ color: '#FFE566' }}>Потвърдете:</span> Искате ли да свържете това дете с вашия профил? След
-                  това ще имате достъп до информация за плащания, домашни и събития.
+                  <span className="font-bold" style={{ color: '#FFE566' }}>
+                    Потвърдете:
+                  </span>{' '}
+                  Искате ли да свържете това дете с вашия профил? След това ще имате достъп до
+                  информация за плащания, домашни и събития.
                 </p>
               </div>
 
@@ -353,9 +356,7 @@ export default function LinkStudentPage() {
                   boxShadow: '0 0 20px rgba(110, 142, 240, 0.4)',
                 }}
               >
-                <div
-                  className="w-8 h-8 rounded-full flex items-center justify-center bg-white/20"
-                >
+                <div className="w-8 h-8 rounded-full flex items-center justify-center bg-white/20">
                   <QrCode className="w-5 h-5" strokeWidth={2.5} />
                 </div>
                 {loading ? 'Зареждане...' : 'Сканирай QR Код'}

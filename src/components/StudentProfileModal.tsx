@@ -674,7 +674,7 @@ function StudentProfileModal({ student, onClose, onEdit, onPay }: StudentProfile
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault()
-                      handleAddParentNote()
+                      void handleAddParentNote()
                     }
                   }}
                 />

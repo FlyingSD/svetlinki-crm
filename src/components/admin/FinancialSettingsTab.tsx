@@ -1,6 +1,14 @@
 import { useState, useEffect } from 'react'
 import { DollarSign, Percent, FileText, Calendar, Save, Wrench, Trash2 } from 'lucide-react'
-import { doc, getDoc, setDoc, serverTimestamp, collection, getDocs, updateDoc } from 'firebase/firestore'
+import {
+  doc,
+  getDoc,
+  setDoc,
+  serverTimestamp,
+  collection,
+  getDocs,
+  updateDoc,
+} from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { COLLECTIONS } from '@/lib/collections'
 import { useAuth } from '@/hooks/useAuth'
@@ -59,7 +67,7 @@ export default function FinancialSettingsTab() {
   const [repairing, setRepairing] = useState(false)
 
   useEffect(() => {
-    loadSettings()
+    void loadSettings()
   }, [])
 
   const loadSettings = async () => {
@@ -219,7 +227,11 @@ export default function FinancialSettingsTab() {
         }
 
         // Check if student already has this discount linked
-        if (student.discountId === discount.id && student.baseFee && student.baseFee > student.fee) {
+        if (
+          student.discountId === discount.id &&
+          student.baseFee &&
+          student.baseFee > student.fee
+        ) {
           console.log(`✅ Student ${student.name} already has discount ${discount.id} linked`)
           continue
         }
@@ -392,7 +404,9 @@ export default function FinancialSettingsTab() {
             updatedBy: user.uid,
           })
 
-          console.log(`✅ Repaired ${student.name}: fee=${student.fee}, baseFee=${calculatedBaseFee}`)
+          console.log(
+            `✅ Repaired ${student.name}: fee=${student.fee}, baseFee=${calculatedBaseFee}`
+          )
           repairedCount++
         }
       }
@@ -470,7 +484,9 @@ export default function FinancialSettingsTab() {
               className="input"
               placeholder="1.9600"
             />
-            <p className="text-xs text-gray-500 mt-1">1 BGN = {settings.exchangeRateBGNtoEUR} EUR</p>
+            <p className="text-xs text-gray-500 mt-1">
+              1 BGN = {settings.exchangeRateBGNtoEUR} EUR
+            </p>
           </div>
 
           <div>
@@ -484,7 +500,9 @@ export default function FinancialSettingsTab() {
               className="input"
               placeholder="0.5102"
             />
-            <p className="text-xs text-gray-500 mt-1">1 EUR = {settings.exchangeRateEURtoBGN} BGN</p>
+            <p className="text-xs text-gray-500 mt-1">
+              1 EUR = {settings.exchangeRateEURtoBGN} BGN
+            </p>
           </div>
 
           <div className="flex items-end">
@@ -504,7 +522,9 @@ export default function FinancialSettingsTab() {
         <div className="mt-4 flex items-center justify-between p-4 bg-gray-50 rounded-lg">
           <div>
             <p className="font-medium text-gray-900">Показвай и двете валути</p>
-            <p className="text-sm text-gray-600">Показва суми в BGN и EUR едновременно в интерфейса</p>
+            <p className="text-sm text-gray-600">
+              Показва суми в BGN и EUR едновременно в интерфейса
+            </p>
           </div>
           <label className="relative inline-flex items-center cursor-pointer">
             <input
@@ -686,12 +706,8 @@ export default function FinancialSettingsTab() {
           <div className="p-4 bg-white rounded-lg border border-blue-300">
             <h4 className="font-medium text-gray-900 mb-2">Какво прави този инструмент?</h4>
             <ul className="text-sm text-gray-700 space-y-2 list-disc list-inside">
-              <li>
-                Прегледа всички отстъпки в системата
-              </li>
-              <li>
-                Намира учениците към които са създадени
-              </li>
+              <li>Прегледа всички отстъпки в системата</li>
+              <li>Намира учениците към които са създадени</li>
               <li>
                 Добавя <code>discountId</code> и изчислява <code>baseFee</code> автоматично
               </li>
@@ -701,7 +717,8 @@ export default function FinancialSettingsTab() {
 
           <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
             <p className="text-sm text-amber-800">
-              <strong>Стартирай това първо!</strong> Този инструмент свързва съществуващите отстъпки с учениците.
+              <strong>Стартирай това първо!</strong> Този инструмент свързва съществуващите отстъпки
+              с учениците.
             </p>
           </div>
 
@@ -741,8 +758,12 @@ export default function FinancialSettingsTab() {
             <Trash2 className="w-6 h-6 text-red-600" />
           </div>
           <div>
-            <h3 className="text-lg font-semibold text-gray-900">🧹 Почистване на изтекли отстъпки</h3>
-            <p className="text-sm text-gray-600">Автоматично премахва изтеклите отстъпки и връща оригиналните цени</p>
+            <h3 className="text-lg font-semibold text-gray-900">
+              🧹 Почистване на изтекли отстъпки
+            </h3>
+            <p className="text-sm text-gray-600">
+              Автоматично премахва изтеклите отстъпки и връща оригиналните цени
+            </p>
           </div>
         </div>
 
@@ -752,15 +773,22 @@ export default function FinancialSettingsTab() {
             <ul className="text-sm text-gray-700 space-y-2 list-disc list-inside">
               <li>Проверява всички ученици с активни отстъпки</li>
               <li>Намира отстъпки с изтекъл краен срок</li>
-              <li>Връща оригиналната <code>baseFee</code> цена като текуща <code>fee</code></li>
-              <li>Премахва връзката <code>discountId</code> от ученика</li>
-              <li>Деактивира изтеклите отстъпки (<code>isActive: false</code>)</li>
+              <li>
+                Връща оригиналната <code>baseFee</code> цена като текуща <code>fee</code>
+              </li>
+              <li>
+                Премахва връзката <code>discountId</code> от ученика
+              </li>
+              <li>
+                Деактивира изтеклите отстъпки (<code>isActive: false</code>)
+              </li>
             </ul>
           </div>
 
           <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
             <p className="text-sm text-amber-800">
-              <strong>Препоръчително:</strong> Изпълнявайте периодично (месечно) за поддържане на чисти данни.
+              <strong>Препоръчително:</strong> Изпълнявайте периодично (месечно) за поддържане на
+              чисти данни.
             </p>
           </div>
 
@@ -800,7 +828,9 @@ export default function FinancialSettingsTab() {
           </div>
           <div>
             <h3 className="text-lg font-semibold text-gray-900">🚑 Поправка на базови цени</h3>
-            <p className="text-sm text-gray-600">Инструмент за коригиране на некоректни baseFee записи</p>
+            <p className="text-sm text-gray-600">
+              Инструмент за коригиране на некоректни baseFee записи
+            </p>
           </div>
         </div>
 
@@ -812,7 +842,8 @@ export default function FinancialSettingsTab() {
                 Проверява всички ученици с активни отстъпки (<code>discountId</code>)
               </li>
               <li>
-                Намира записи където <code>baseFee</code> == <code>fee</code> или липсва <code>baseFee</code>
+                Намира записи където <code>baseFee</code> == <code>fee</code> или липсва{' '}
+                <code>baseFee</code>
               </li>
               <li>
                 Обратно изчислява коректния <code>baseFee</code> на базата на дефинираната отстъпка
@@ -823,7 +854,8 @@ export default function FinancialSettingsTab() {
 
           <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
             <p className="text-sm text-blue-800">
-              <strong>Стартирай това второ!</strong> Този инструмент поправя grешни baseFee стойности при вече свързани отстъпки.
+              <strong>Стартирай това второ!</strong> Този инструмент поправя grешни baseFee
+              стойности при вече свързани отстъпки.
             </p>
           </div>
 

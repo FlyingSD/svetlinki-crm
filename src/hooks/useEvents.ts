@@ -272,7 +272,7 @@ export function useAddEvent() {
       return docRef?.id
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.events })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.events })
       toast?.success(SUCCESS_MESSAGES?.EVENT_ADDED)
     },
     onError: (error: Error) => {
@@ -355,8 +355,8 @@ export function useUpdateEvent() {
       await updateDoc(docRef, updateData)
     },
     onSuccess: (_, variables) => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.events })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.event(variables?.id) })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.events })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.event(variables?.id) })
       toast?.success(SUCCESS_MESSAGES?.EVENT_UPDATED)
     },
     onError: (error: Error) => {
@@ -429,7 +429,7 @@ export function useDeleteEvent() {
       await deleteDoc(docRef)
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.events })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.events })
       toast?.success(SUCCESS_MESSAGES?.EVENT_DELETED)
     },
     onError: (error: Error) => {

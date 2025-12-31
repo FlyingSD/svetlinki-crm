@@ -86,16 +86,26 @@ export function useFinancialSettings() {
           const data = docSnap.data()
           setSettings({
             defaultCurrency: data.defaultCurrency || DEFAULT_FINANCIAL_SETTINGS.defaultCurrency,
-            exchangeRateBGNToEUR: data.exchangeRateBGNToEUR || DEFAULT_FINANCIAL_SETTINGS.exchangeRateBGNToEUR,
-            exchangeRateEURToBGN: data.exchangeRateEURToBGN || DEFAULT_FINANCIAL_SETTINGS.exchangeRateEURToBGN,
-            exchangeRateLastUpdated: data.exchangeRateLastUpdated?.toDate() || DEFAULT_FINANCIAL_SETTINGS.exchangeRateLastUpdated,
+            exchangeRateBGNToEUR:
+              data.exchangeRateBGNToEUR || DEFAULT_FINANCIAL_SETTINGS.exchangeRateBGNToEUR,
+            exchangeRateEURToBGN:
+              data.exchangeRateEURToBGN || DEFAULT_FINANCIAL_SETTINGS.exchangeRateEURToBGN,
+            exchangeRateLastUpdated:
+              data.exchangeRateLastUpdated?.toDate() ||
+              DEFAULT_FINANCIAL_SETTINGS.exchangeRateLastUpdated,
             vatRate: data.vatRate || DEFAULT_FINANCIAL_SETTINGS.vatRate,
-            vatEnabled: data.vatEnabled !== undefined ? data.vatEnabled : DEFAULT_FINANCIAL_SETTINGS.vatEnabled,
+            vatEnabled:
+              data.vatEnabled !== undefined
+                ? data.vatEnabled
+                : DEFAULT_FINANCIAL_SETTINGS.vatEnabled,
             vatNumber: data.vatNumber || DEFAULT_FINANCIAL_SETTINGS.vatNumber,
             invoicePrefix: data.invoicePrefix || DEFAULT_FINANCIAL_SETTINGS.invoicePrefix,
-            currentInvoiceNumber: data.currentInvoiceNumber || DEFAULT_FINANCIAL_SETTINGS.currentInvoiceNumber,
-            financialYearStart: data.financialYearStart?.toDate() || DEFAULT_FINANCIAL_SETTINGS.financialYearStart,
-            financialYearEnd: data.financialYearEnd?.toDate() || DEFAULT_FINANCIAL_SETTINGS.financialYearEnd,
+            currentInvoiceNumber:
+              data.currentInvoiceNumber || DEFAULT_FINANCIAL_SETTINGS.currentInvoiceNumber,
+            financialYearStart:
+              data.financialYearStart?.toDate() || DEFAULT_FINANCIAL_SETTINGS.financialYearStart,
+            financialYearEnd:
+              data.financialYearEnd?.toDate() || DEFAULT_FINANCIAL_SETTINGS.financialYearEnd,
             updatedBy: data.updatedBy,
             updatedAt: data.updatedAt,
           })
@@ -112,7 +122,7 @@ export function useFinancialSettings() {
       }
     }
 
-    fetchSettings()
+    void fetchSettings()
   }, [])
 
   /**
@@ -162,10 +172,14 @@ export function useFinancialSettings() {
       const finalUpdates = { ...updates }
 
       if (updates.exchangeRateBGNToEUR !== undefined) {
-        finalUpdates.exchangeRateEURToBGN = parseFloat((1 / updates.exchangeRateBGNToEUR).toFixed(4))
+        finalUpdates.exchangeRateEURToBGN = parseFloat(
+          (1 / updates.exchangeRateBGNToEUR).toFixed(4)
+        )
         finalUpdates.exchangeRateLastUpdated = new Date()
       } else if (updates.exchangeRateEURToBGN !== undefined) {
-        finalUpdates.exchangeRateBGNToEUR = parseFloat((1 / updates.exchangeRateEURToBGN).toFixed(4))
+        finalUpdates.exchangeRateBGNToEUR = parseFloat(
+          (1 / updates.exchangeRateEURToBGN).toFixed(4)
+        )
         finalUpdates.exchangeRateLastUpdated = new Date()
       }
 
@@ -182,7 +196,7 @@ export function useFinancialSettings() {
       )
 
       // Update local state
-      setSettings(prev => ({
+      setSettings((prev) => ({
         ...prev,
         ...finalUpdates,
         updatedBy: user.uid,
@@ -191,7 +205,8 @@ export function useFinancialSettings() {
       toast.success('Финансовите настройки са актуализирани')
     } catch (err) {
       console.error('Error updating financial settings:', err)
-      const errorMessage = err instanceof Error ? err.message : 'Грешка при актуализиране на настройките'
+      const errorMessage =
+        err instanceof Error ? err.message : 'Грешка при актуализиране на настройките'
       if (!errorMessage.includes('Invalid')) {
         toast.error(errorMessage)
       }
@@ -209,10 +224,14 @@ export function useFinancialSettings() {
     }
 
     const confirmed = window.confirm(
-      'Сигурни ли сте, че искате да нулирате броя на фактурите?\n\nСледващата фактура ще бъде ' + settings.invoicePrefix + '1'
+      'Сигурни ли сте, че искате да нулирате броя на фактурите?\n\nСледващата фактура ще бъде ' +
+        settings.invoicePrefix +
+        '1'
     )
 
-    if (!confirmed) {return}
+    if (!confirmed) {
+      return
+    }
 
     await updateSettings({ currentInvoiceNumber: 1 })
     toast.success('Броячът на фактурите е нулиран')

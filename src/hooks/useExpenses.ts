@@ -125,7 +125,7 @@ export function useAddExpense() {
       return docRef?.id
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.expenses })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.expenses })
       toast?.success(SUCCESS_MESSAGES?.EXPENSE_ADDED)
     },
   })
@@ -183,7 +183,7 @@ export function useUpdateExpense() {
       await updateDoc(docRef, updateData)
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.expenses })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.expenses })
       toast?.success(SUCCESS_MESSAGES?.EXPENSE_UPDATED)
     },
     onError: createMutationErrorHandler('updating expense', ERROR_MESSAGES?.UPDATE_EXPENSE_ERROR),
@@ -241,7 +241,7 @@ export function useDeleteExpense() {
       await deleteDoc(docRef)
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.expenses })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.expenses })
       toast?.success(SUCCESS_MESSAGES?.EXPENSE_DELETED)
     },
     onError: createMutationErrorHandler('deleting expense', ERROR_MESSAGES?.DELETE_EXPENSE_ERROR),

@@ -233,7 +233,7 @@ export function useTemplates() {
       }
     }
 
-    fetchTemplates()
+    void fetchTemplates()
   }, [])
 
   /**
@@ -257,14 +257,19 @@ export function useTemplates() {
       const docRef = doc(db, COLLECTIONS.SETTINGS, 'templates')
 
       const currentCategoryTemplates = templates[category]
-      const currentTemplate = currentCategoryTemplates[templateKey as keyof typeof currentCategoryTemplates]
+      const currentTemplate =
+        currentCategoryTemplates[templateKey as keyof typeof currentCategoryTemplates]
 
       const updatedTemplates = {
         ...templates,
         [category]: {
-          ...(typeof currentCategoryTemplates === 'object' && currentCategoryTemplates !== null ? currentCategoryTemplates : {}),
+          ...(typeof currentCategoryTemplates === 'object' && currentCategoryTemplates !== null
+            ? currentCategoryTemplates
+            : {}),
           [templateKey]: {
-            ...(typeof currentTemplate === 'object' && currentTemplate !== null ? currentTemplate : {}),
+            ...(typeof currentTemplate === 'object' && currentTemplate !== null
+              ? currentTemplate
+              : {}),
             ...updates,
           },
         },
@@ -304,12 +309,19 @@ export function useTemplates() {
       throw new Error('User not authenticated')
     }
 
-    const confirmed = window.confirm('Сигурни ли сте, че искате да върнете шаблона към настройките по подразбиране?')
+    const confirmed = window.confirm(
+      'Сигурни ли сте, че искате да върнете шаблона към настройките по подразбиране?'
+    )
 
-    if (!confirmed) {return}
+    if (!confirmed) {
+      return
+    }
 
     try {
-      const defaultTemplate = DEFAULT_TEMPLATES[category][templateKey as keyof typeof DEFAULT_TEMPLATES[typeof category]]
+      const defaultTemplate =
+        DEFAULT_TEMPLATES[category][
+          templateKey as keyof (typeof DEFAULT_TEMPLATES)[typeof category]
+        ]
       await updateTemplate(category, templateKey, defaultTemplate)
       toast.success('Шаблонът е върнат към настройките по подразбиране')
     } catch (err) {

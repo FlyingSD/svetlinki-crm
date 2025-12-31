@@ -66,26 +66,41 @@ export default function ParentHomePage() {
 
   // Data hooks
   const logHomework = useParentLogHomework()
-  const { events: groupEvents, loading: eventsLoading } = useEventsByGroup(selectedChild?.group || '')
+  const { events: groupEvents, loading: eventsLoading } = useEventsByGroup(
+    selectedChild?.group || ''
+  )
 
   // Filter upcoming events (next 7 days)
   const upcomingEvents = useMemo(() => {
-    if (!groupEvents) {return []}
+    if (!groupEvents) {
+      return []
+    }
     const now = new Date()
     const weekLater = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
 
     return groupEvents
-      .filter(event => {
-        const eventDate = event.startTime instanceof Date
-          ? event.startTime
-          : event.startTime && 'toDate' in event.startTime
-            ? event.startTime.toDate()
-            : new Date(event.startTime as string)
+      .filter((event) => {
+        const eventDate =
+          event.startTime instanceof Date
+            ? event.startTime
+            : event.startTime && 'toDate' in event.startTime
+              ? event.startTime.toDate()
+              : new Date(event.startTime as string)
         return eventDate >= now && eventDate <= weekLater
       })
       .sort((a, b) => {
-        const dateA = a.startTime instanceof Date ? a.startTime : a.startTime && 'toDate' in a.startTime ? a.startTime.toDate() : new Date()
-        const dateB = b.startTime instanceof Date ? b.startTime : b.startTime && 'toDate' in b.startTime ? b.startTime.toDate() : new Date()
+        const dateA =
+          a.startTime instanceof Date
+            ? a.startTime
+            : a.startTime && 'toDate' in a.startTime
+              ? a.startTime.toDate()
+              : new Date()
+        const dateB =
+          b.startTime instanceof Date
+            ? b.startTime
+            : b.startTime && 'toDate' in b.startTime
+              ? b.startTime.toDate()
+              : new Date()
         return dateA.getTime() - dateB.getTime()
       })
       .slice(0, 3)
@@ -93,15 +108,20 @@ export default function ParentHomePage() {
 
   // Check if logged today
   const loggedToday = useMemo(() => {
-    if (!gameProfile?.lastHomeworkDate) {return false}
+    if (!gameProfile?.lastHomeworkDate) {
+      return false
+    }
 
-    const lastDate = gameProfile.lastHomeworkDate instanceof Date
-      ? gameProfile.lastHomeworkDate
-      : 'toDate' in gameProfile.lastHomeworkDate
-        ? gameProfile.lastHomeworkDate.toDate()
-        : null
+    const lastDate =
+      gameProfile.lastHomeworkDate instanceof Date
+        ? gameProfile.lastHomeworkDate
+        : 'toDate' in gameProfile.lastHomeworkDate
+          ? gameProfile.lastHomeworkDate.toDate()
+          : null
 
-    if (!lastDate) {return false}
+    if (!lastDate) {
+      return false
+    }
 
     const today = new Date()
     return (
@@ -110,7 +130,6 @@ export default function ParentHomePage() {
       lastDate.getFullYear() === today.getFullYear()
     )
   }, [gameProfile?.lastHomeworkDate])
-
 
   // Student data with fallbacks
   const studentData = {
@@ -138,7 +157,7 @@ export default function ParentHomePage() {
         if (newMarkedRows >= totalRows && totalRows > 0) {
           // Homework complete - big celebration!
           feedback.levelUp()
-          confetti({
+          void confetti({
             particleCount: 100,
             spread: 70,
             origin: { y: 0.6 },
@@ -175,10 +194,7 @@ export default function ParentHomePage() {
     >
       {/* Student Info Card */}
       <motion.div variants={cardVariants}>
-        <StudentInfoCard
-          name={selectedChild.name}
-          group={selectedChild.group}
-        />
+        <StudentInfoCard name={selectedChild.name} group={selectedChild.group} />
       </motion.div>
 
       {/* GameCenter Status Card */}

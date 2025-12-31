@@ -73,9 +73,13 @@ export default function LessonProfileModal({
 
   // Get students in this group (check both 'group' string and 'groups' array)
   const groupStudents = useMemo(() => {
-    if (!students || !group) {return []}
-    return students.filter(s => {
-      if (s.status !== 'active' || s.isDeleted) {return false}
+    if (!students || !group) {
+      return []
+    }
+    return students.filter((s) => {
+      if (s.status !== 'active' || s.isDeleted) {
+        return false
+      }
       // Check if student belongs to this group via groups array OR group string
       if (s.groups && Array.isArray(s.groups)) {
         return s.groups.includes(group.name)
@@ -89,15 +93,21 @@ export default function LessonProfileModal({
 
   // Get attendance for this lesson (match by studentId and date)
   const lessonAttendance = useMemo(() => {
-    if (!allAttendance) {return {}}
+    if (!allAttendance) {
+      return {}
+    }
     const attendanceMap: Record<string, { id: string; status: string }> = {}
 
     // Get student IDs in this group for filtering
-    const groupStudentIds = new Set(groupStudents.map(s => s.id))
+    const groupStudentIds = new Set(groupStudents.map((s) => s.id))
 
-    allAttendance.forEach(att => {
+    allAttendance.forEach((att) => {
       const attDate = att.date instanceof Date ? att.date : att.date?.toDate?.()
-      if (attDate && format(attDate, 'yyyy-MM-dd') === lessonDateStr && groupStudentIds.has(att.studentId)) {
+      if (
+        attDate &&
+        format(attDate, 'yyyy-MM-dd') === lessonDateStr &&
+        groupStudentIds.has(att.studentId)
+      ) {
         attendanceMap[att.studentId] = { id: att.id, status: att.status }
       }
     })
@@ -107,7 +117,9 @@ export default function LessonProfileModal({
 
   // Check if student has overdue payment
   const isStudentOverdue = (student: Student) => {
-    if (!student.dueDate) {return false}
+    if (!student.dueDate) {
+      return false
+    }
     const dueDate = student.dueDate instanceof Date ? student.dueDate : student.dueDate?.toDate?.()
     return dueDate && dueDate < new Date()
   }
@@ -125,7 +137,10 @@ export default function LessonProfileModal({
   }, [event.start, event.end])
 
   // Handle attendance toggle
-  const handleAttendanceToggle = async (student: Student, status: 'present' | 'absent' | 'late' | 'excused') => {
+  const handleAttendanceToggle = async (
+    student: Student,
+    status: 'present' | 'absent' | 'late' | 'excused'
+  ) => {
     const existing = lessonAttendance[student.id]
 
     try {
@@ -154,7 +169,7 @@ export default function LessonProfileModal({
   const handleSaveNotes = async () => {
     setIsSavingNotes(true)
     // TODO: Save to Firestore lessonNotes collection
-    await new Promise(resolve => setTimeout(resolve, 500))
+    await new Promise((resolve) => setTimeout(resolve, 500))
     toast.success('Бележките са запазени')
     setIsSavingNotes(false)
   }
@@ -165,19 +180,32 @@ export default function LessonProfileModal({
 
   // Count attendance stats
   const attendanceStats = useMemo(() => {
-    let present = 0, absent = 0, late = 0, excused = 0, unmarked = 0
+    let present = 0,
+      absent = 0,
+      late = 0,
+      excused = 0,
+      unmarked = 0
 
-    groupStudents.forEach(student => {
+    groupStudents.forEach((student) => {
       const att = lessonAttendance[student.id]
       if (!att) {
         unmarked++
       } else {
         switch (att.status) {
-          case 'present': present++; break
-          case 'absent': absent++; break
-          case 'late': late++; break
-          case 'excused': excused++; break
-          default: unmarked++
+          case 'present':
+            present++
+            break
+          case 'absent':
+            absent++
+            break
+          case 'late':
+            late++
+            break
+          case 'excused':
+            excused++
+            break
+          default:
+            unmarked++
         }
       }
     })
@@ -186,7 +214,11 @@ export default function LessonProfileModal({
   }, [groupStudents, lessonAttendance])
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" role="presentation" onClick={onClose}>
+    <div
+      className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+      role="presentation"
+      onClick={onClose}
+    >
       <div
         ref={modalRef}
         role="dialog"
@@ -203,7 +235,9 @@ export default function LessonProfileModal({
               <Users className="w-7 h-7 text-white" />
             </div>
             <div>
-              <h2 id="lesson-profile-modal-title" className="text-2xl font-bold text-white">{group.name}</h2>
+              <h2 id="lesson-profile-modal-title" className="text-2xl font-bold text-white">
+                {group.name}
+              </h2>
               <p className="text-white/80">{dateFormatted}</p>
             </div>
           </div>
@@ -248,31 +282,41 @@ export default function LessonProfileModal({
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-6 -mt-4">
           <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-4 shadow-lg shadow-blue-500/20">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-blue-100 text-xs font-medium uppercase tracking-wider">Час</span>
+              <span className="text-blue-100 text-xs font-medium uppercase tracking-wider">
+                Час
+              </span>
               <Clock className="w-4 h-4 text-blue-200" />
             </div>
             <p className="text-white text-lg font-bold">{timeRange}</p>
           </div>
           <div className="bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-2xl p-4 shadow-lg shadow-emerald-500/20">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-emerald-100 text-xs font-medium uppercase tracking-wider">Ученици</span>
+              <span className="text-emerald-100 text-xs font-medium uppercase tracking-wider">
+                Ученици
+              </span>
               <Users className="w-4 h-4 text-emerald-200" />
             </div>
             <p className="text-white text-xl font-bold">{groupStudents.length}</p>
           </div>
           <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl p-4 shadow-lg shadow-purple-500/20">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-purple-100 text-xs font-medium uppercase tracking-wider">Продължителност</span>
+              <span className="text-purple-100 text-xs font-medium uppercase tracking-wider">
+                Продължителност
+              </span>
               <Calendar className="w-4 h-4 text-purple-200" />
             </div>
             <p className="text-white text-lg font-bold">{duration}</p>
           </div>
           <div className="bg-gradient-to-br from-amber-400 to-orange-500 rounded-2xl p-4 shadow-lg shadow-amber-500/20">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-amber-900/80 text-xs font-medium uppercase tracking-wider">Учител</span>
+              <span className="text-amber-900/80 text-xs font-medium uppercase tracking-wider">
+                Учител
+              </span>
               <GraduationCap className="w-4 h-4 text-amber-800" />
             </div>
-            <p className="text-amber-900 text-lg font-bold truncate">{group.teacherName || 'Не е зададен'}</p>
+            <p className="text-amber-900 text-lg font-bold truncate">
+              {group.teacherName || 'Не е зададен'}
+            </p>
           </div>
         </div>
 
@@ -305,7 +349,7 @@ export default function LessonProfileModal({
 
             <div className="space-y-2 max-h-[300px] overflow-y-auto">
               {groupStudents.length > 0 ? (
-                groupStudents.map(student => {
+                groupStudents.map((student) => {
                   const att = lessonAttendance[student.id]
                   const isOverdue = isStudentOverdue(student)
 
@@ -322,11 +366,13 @@ export default function LessonProfileModal({
                         className="flex items-center gap-3 flex-1 cursor-pointer hover:opacity-80"
                         onClick={() => onStudentClick?.(student)}
                       >
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold shadow-md ${
-                          isOverdue
-                            ? 'bg-gradient-to-br from-red-400 to-red-500'
-                            : 'bg-gradient-to-br from-blue-400 to-indigo-500'
-                        }`}>
+                        <div
+                          className={`w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold shadow-md ${
+                            isOverdue
+                              ? 'bg-gradient-to-br from-red-400 to-red-500'
+                              : 'bg-gradient-to-br from-blue-400 to-indigo-500'
+                          }`}
+                        >
                           {student.name?.charAt(0) || '?'}
                         </div>
                         <div className="flex-1 min-w-0">
@@ -452,9 +498,9 @@ export default function LessonProfileModal({
               <button
                 onClick={() => {
                   // Mark all as present
-                  groupStudents.forEach(student => {
+                  groupStudents.forEach((student) => {
                     if (!lessonAttendance[student.id]) {
-                      handleAttendanceToggle(student, 'present')
+                      void handleAttendanceToggle(student, 'present')
                     }
                   })
                 }}

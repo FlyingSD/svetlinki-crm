@@ -101,7 +101,9 @@ export default function MyChildrenPage() {
   }
 
   const handleDownloadQR = () => {
-    if (!qrCodeUrl || !qrModalStudent) {return}
+    if (!qrCodeUrl || !qrModalStudent) {
+      return
+    }
 
     const link = document.createElement('a')
     link.href = qrCodeUrl
@@ -277,7 +279,7 @@ export default function MyChildrenPage() {
                   <button
                     onClick={() => {
                       triggerHaptic('tap')
-                      handleShareQR(student)
+                      void handleShareQR(student)
                     }}
                     className="btn border-2 border-blue-500 text-blue-600 hover:bg-blue-50 flex items-center justify-center gap-2 min-h-[44px]"
                   >

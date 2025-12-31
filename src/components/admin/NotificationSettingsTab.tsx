@@ -46,9 +46,7 @@ import type {
   DigestConfig,
   NotificationType,
 } from '@/types/notifications'
-import {
-  DEFAULT_NOTIFICATION_SYSTEM_CONFIG,
-} from '@/types/notifications'
+import { DEFAULT_NOTIFICATION_SYSTEM_CONFIG } from '@/types/notifications'
 import toast from 'react-hot-toast'
 
 // Days of week in Bulgarian
@@ -190,33 +188,43 @@ export default function NotificationSettingsTab() {
         setSystemConfigLoading(false)
       }
     }
-    loadSystemConfig()
+    void loadSystemConfig()
   }, [])
 
   // Save system config to Firestore
-  const saveSystemConfig = useCallback(async (updates: Partial<NotificationSystemConfig>) => {
-    if (!user) {return}
-    setSystemConfigSaving(true)
-    try {
-      const docRef = doc(db, 'system_config', 'notifications')
-      const newConfig = { ...systemConfig, ...updates, updatedBy: user.uid, updatedAt: serverTimestamp() }
-      await setDoc(docRef, newConfig, { merge: true })
-      setSystemConfig(newConfig as NotificationSystemConfig)
-      toast.success('Системните настройки бяха запазени')
-    } catch (err) {
-      console.error('Error saving system config:', err)
-      toast.error('Грешка при запазване')
-    } finally {
-      setSystemConfigSaving(false)
-    }
-  }, [systemConfig, user])
+  const saveSystemConfig = useCallback(
+    async (updates: Partial<NotificationSystemConfig>) => {
+      if (!user) {
+        return
+      }
+      setSystemConfigSaving(true)
+      try {
+        const docRef = doc(db, 'system_config', 'notifications')
+        const newConfig = {
+          ...systemConfig,
+          ...updates,
+          updatedBy: user.uid,
+          updatedAt: serverTimestamp(),
+        }
+        await setDoc(docRef, newConfig, { merge: true })
+        setSystemConfig(newConfig as NotificationSystemConfig)
+        toast.success('Системните настройки бяха запазени')
+      } catch (err) {
+        console.error('Error saving system config:', err)
+        toast.error('Грешка при запазване')
+      } finally {
+        setSystemConfigSaving(false)
+      }
+    },
+    [systemConfig, user]
+  )
 
   // Add option to a reminder array
   const addOption = (field: keyof NotificationSystemConfig, value: number) => {
     const currentOptions = (systemConfig[field] as number[]) || []
     if (!currentOptions.includes(value)) {
       const newOptions = [...currentOptions, value].sort((a, b) => a - b)
-      saveSystemConfig({ [field]: newOptions })
+      void saveSystemConfig({ [field]: newOptions })
     }
     setNewOptionValue((prev) => ({ ...prev, [field]: '' }))
   }
@@ -225,7 +233,7 @@ export default function NotificationSettingsTab() {
   const removeOption = (field: keyof NotificationSystemConfig, value: number) => {
     const currentOptions = (systemConfig[field] as number[]) || []
     const newOptions = currentOptions.filter((v) => v !== value)
-    saveSystemConfig({ [field]: newOptions })
+    void saveSystemConfig({ [field]: newOptions })
   }
 
   // Get target user ID - either selected user or current user
@@ -244,7 +252,9 @@ export default function NotificationSettingsTab() {
 
   // Filter users for selection dropdown
   const filteredUsers = useMemo(() => {
-    if (!users) {return []}
+    if (!users) {
+      return []
+    }
     return users.filter(
       (u) =>
         u.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -265,7 +275,9 @@ export default function NotificationSettingsTab() {
     isActive: boolean,
     field: 'reminderMinutes' | 'reminderDays'
   ) => {
-    if (!settings?.preferences) {return}
+    if (!settings?.preferences) {
+      return
+    }
 
     const currentPrefs = settings.preferences[type] as any
     const currentValues = currentPrefs[field] || []
@@ -314,15 +326,9 @@ export default function NotificationSettingsTab() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold text-gray-900">Настройки за нотификации</h2>
-          <p className="text-gray-600 mt-1">
-            Управление на нотификациите за потребителите
-          </p>
+          <p className="text-gray-600 mt-1">Управление на нотификациите за потребителите</p>
         </div>
-        <button
-          onClick={resetToDefaults}
-          disabled={isSaving}
-          className="btn btn-secondary"
-        >
+        <button onClick={resetToDefaults} disabled={isSaving} className="btn btn-secondary">
           <RotateCcw className="w-4 h-4" />
           Възстанови по подразбиране
         </button>
@@ -399,7 +405,9 @@ export default function NotificationSettingsTab() {
                 <Bell className="w-4 h-4 text-primary" />
                 <span className="text-sm text-gray-700">
                   Редактиране на настройки за:{' '}
-                  <strong>{users?.find((u) => u.id === selectedUserId)?.name || 'Потребител'}</strong>
+                  <strong>
+                    {users?.find((u) => u.id === selectedUserId)?.name || 'Потребител'}
+                  </strong>
                 </span>
               </div>
               <button
@@ -430,9 +438,7 @@ export default function NotificationSettingsTab() {
                 <Smartphone className="w-5 h-5 text-gray-600" />
                 <div>
                   <p className="font-medium text-gray-900">Push нотификации</p>
-                  <p className="text-sm text-gray-500">
-                    Получавайте известия в браузъра
-                  </p>
+                  <p className="text-sm text-gray-500">Получавайте известия в браузъра</p>
                 </div>
               </div>
               <ToggleSwitch
@@ -448,9 +454,7 @@ export default function NotificationSettingsTab() {
                 <Mail className="w-5 h-5 text-gray-600" />
                 <div>
                   <p className="font-medium text-gray-900">Имейл нотификации</p>
-                  <p className="text-sm text-gray-500">
-                    Получавайте имейли за важни събития
-                  </p>
+                  <p className="text-sm text-gray-500">Получавайте имейли за важни събития</p>
                 </div>
               </div>
               <ToggleSwitch
@@ -466,9 +470,7 @@ export default function NotificationSettingsTab() {
                 <BellRing className="w-5 h-5 text-gray-600" />
                 <div>
                   <p className="font-medium text-gray-900">В приложението</p>
-                  <p className="text-sm text-gray-500">
-                    Показване на известия в системата
-                  </p>
+                  <p className="text-sm text-gray-500">Показване на известия в системата</p>
                 </div>
               </div>
               <ToggleSwitch
@@ -493,9 +495,7 @@ export default function NotificationSettingsTab() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-medium text-gray-900">Активирай тихи часове</p>
-                <p className="text-sm text-gray-500">
-                  Без нотификации през нощта
-                </p>
+                <p className="text-sm text-gray-500">Без нотификации през нощта</p>
               </div>
               <ToggleSwitch
                 checked={settings?.quietHours?.enabled ?? true}
@@ -512,9 +512,7 @@ export default function NotificationSettingsTab() {
                     <select
                       className="input"
                       value={settings?.quietHours?.startHour ?? 22}
-                      onChange={(e) =>
-                        updateQuietHours({ startHour: parseInt(e.target.value) })
-                      }
+                      onChange={(e) => updateQuietHours({ startHour: parseInt(e.target.value) })}
                       disabled={isSaving}
                     >
                       {Array.from({ length: 24 }, (_, i) => (
@@ -529,9 +527,7 @@ export default function NotificationSettingsTab() {
                     <select
                       className="input"
                       value={settings?.quietHours?.endHour ?? 7}
-                      onChange={(e) =>
-                        updateQuietHours({ endHour: parseInt(e.target.value) })
-                      }
+                      onChange={(e) => updateQuietHours({ endHour: parseInt(e.target.value) })}
                       disabled={isSaving}
                     >
                       {Array.from({ length: 24 }, (_, i) => (
@@ -561,9 +557,7 @@ export default function NotificationSettingsTab() {
           </div>
           <div>
             <h3 className="text-xl font-bold text-gray-900">Настройки по тип</h3>
-            <p className="text-sm text-gray-500">
-              Конфигурирайте напомняния за всеки тип събитие
-            </p>
+            <p className="text-sm text-gray-500">Конфигурирайте напомняния за всеки тип събитие</p>
           </div>
         </div>
 
@@ -646,7 +640,9 @@ export default function NotificationSettingsTab() {
                       updatePreferences({
                         events: {
                           enabled: checked,
-                          reminderMinutes: settings?.preferences?.events?.reminderMinutes ?? [1440, 60],
+                          reminderMinutes: settings?.preferences?.events?.reminderMinutes ?? [
+                            1440, 60,
+                          ],
                         },
                       })
                     }
@@ -858,9 +854,7 @@ export default function NotificationSettingsTab() {
             </div>
             <div>
               <h3 className="text-xl font-bold text-gray-900">Системни настройки</h3>
-              <p className="text-sm text-gray-500">
-                Конфигурирайте наличните опции за напомняния
-              </p>
+              <p className="text-sm text-gray-500">Конфигурирайте наличните опции за напомняния</p>
             </div>
           </div>
 
@@ -891,12 +885,19 @@ export default function NotificationSettingsTab() {
                   className="input w-32"
                   placeholder="Минути"
                   value={newOptionValue.lessonReminderOptions || ''}
-                  onChange={(e) => setNewOptionValue((prev) => ({ ...prev, lessonReminderOptions: e.target.value }))}
+                  onChange={(e) =>
+                    setNewOptionValue((prev) => ({
+                      ...prev,
+                      lessonReminderOptions: e.target.value,
+                    }))
+                  }
                 />
                 <button
                   onClick={() => {
                     const val = parseInt(newOptionValue.lessonReminderOptions || '0')
-                    if (val > 0) {addOption('lessonReminderOptions', val)}
+                    if (val > 0) {
+                      addOption('lessonReminderOptions', val)
+                    }
                   }}
                   className="btn btn-secondary"
                   disabled={systemConfigSaving}
@@ -933,12 +934,16 @@ export default function NotificationSettingsTab() {
                   className="input w-32"
                   placeholder="Минути"
                   value={newOptionValue.eventReminderOptions || ''}
-                  onChange={(e) => setNewOptionValue((prev) => ({ ...prev, eventReminderOptions: e.target.value }))}
+                  onChange={(e) =>
+                    setNewOptionValue((prev) => ({ ...prev, eventReminderOptions: e.target.value }))
+                  }
                 />
                 <button
                   onClick={() => {
                     const val = parseInt(newOptionValue.eventReminderOptions || '0')
-                    if (val > 0) {addOption('eventReminderOptions', val)}
+                    if (val > 0) {
+                      addOption('eventReminderOptions', val)
+                    }
                   }}
                   className="btn btn-secondary"
                   disabled={systemConfigSaving}
@@ -975,12 +980,19 @@ export default function NotificationSettingsTab() {
                   className="input w-32"
                   placeholder="Дни"
                   value={newOptionValue.paymentReminderOptions || ''}
-                  onChange={(e) => setNewOptionValue((prev) => ({ ...prev, paymentReminderOptions: e.target.value }))}
+                  onChange={(e) =>
+                    setNewOptionValue((prev) => ({
+                      ...prev,
+                      paymentReminderOptions: e.target.value,
+                    }))
+                  }
                 />
                 <button
                   onClick={() => {
                     const val = parseInt(newOptionValue.paymentReminderOptions || '0')
-                    if (val > 0) {addOption('paymentReminderOptions', val)}
+                    if (val > 0) {
+                      addOption('paymentReminderOptions', val)
+                    }
                   }}
                   className="btn btn-secondary"
                   disabled={systemConfigSaving}
@@ -1017,12 +1029,19 @@ export default function NotificationSettingsTab() {
                   className="input w-32"
                   placeholder="Дни"
                   value={newOptionValue.homeworkReminderOptions || ''}
-                  onChange={(e) => setNewOptionValue((prev) => ({ ...prev, homeworkReminderOptions: e.target.value }))}
+                  onChange={(e) =>
+                    setNewOptionValue((prev) => ({
+                      ...prev,
+                      homeworkReminderOptions: e.target.value,
+                    }))
+                  }
                 />
                 <button
                   onClick={() => {
                     const val = parseInt(newOptionValue.homeworkReminderOptions || '0')
-                    if (val > 0) {addOption('homeworkReminderOptions', val)}
+                    if (val > 0) {
+                      addOption('homeworkReminderOptions', val)
+                    }
                   }}
                   className="btn btn-secondary"
                   disabled={systemConfigSaving}
@@ -1074,7 +1093,11 @@ export default function NotificationSettingsTab() {
                         ...systemConfig.dailyDigest,
                         enabled: checked,
                         hour: systemConfig.dailyDigest?.hour ?? 8,
-                        types: systemConfig.dailyDigest?.types ?? ['lesson', 'payment_reminder', 'homework'],
+                        types: systemConfig.dailyDigest?.types ?? [
+                          'lesson',
+                          'payment_reminder',
+                          'homework',
+                        ],
                       },
                     })
                   }
@@ -1113,7 +1136,8 @@ export default function NotificationSettingsTab() {
                     <label className="label">Какво да включва</label>
                     <div className="flex flex-wrap gap-2">
                       {DIGEST_NOTIFICATION_TYPES.map((type) => {
-                        const isActive = systemConfig.dailyDigest?.types?.includes(type.value) ?? false
+                        const isActive =
+                          systemConfig.dailyDigest?.types?.includes(type.value) ?? false
                         return (
                           <button
                             key={type.value}
@@ -1122,7 +1146,7 @@ export default function NotificationSettingsTab() {
                               const newTypes = isActive
                                 ? currentTypes.filter((t) => t !== type.value)
                                 : [...currentTypes, type.value]
-                              saveSystemConfig({
+                              void saveSystemConfig({
                                 dailyDigest: {
                                   ...systemConfig.dailyDigest,
                                   enabled: true,
@@ -1167,7 +1191,12 @@ export default function NotificationSettingsTab() {
                         enabled: checked,
                         hour: systemConfig.weeklyDigest?.hour ?? 9,
                         dayOfWeek: systemConfig.weeklyDigest?.dayOfWeek ?? 1,
-                        types: systemConfig.weeklyDigest?.types ?? ['lesson', 'payment_reminder', 'homework', 'event'],
+                        types: systemConfig.weeklyDigest?.types ?? [
+                          'lesson',
+                          'payment_reminder',
+                          'homework',
+                          'event',
+                        ],
                       },
                     })
                   }
@@ -1234,7 +1263,8 @@ export default function NotificationSettingsTab() {
                     <label className="label">Какво да включва</label>
                     <div className="flex flex-wrap gap-2">
                       {DIGEST_NOTIFICATION_TYPES.map((type) => {
-                        const isActive = systemConfig.weeklyDigest?.types?.includes(type.value) ?? false
+                        const isActive =
+                          systemConfig.weeklyDigest?.types?.includes(type.value) ?? false
                         return (
                           <button
                             key={type.value}
@@ -1243,7 +1273,7 @@ export default function NotificationSettingsTab() {
                               const newTypes = isActive
                                 ? currentTypes.filter((t) => t !== type.value)
                                 : [...currentTypes, type.value]
-                              saveSystemConfig({
+                              void saveSystemConfig({
                                 weeklyDigest: {
                                   ...systemConfig.weeklyDigest,
                                   enabled: true,
@@ -1271,8 +1301,8 @@ export default function NotificationSettingsTab() {
             </div>
 
             <p className="text-sm text-gray-500">
-              Digest имейлите се изпращат на всички потребители с включен Email канал.
-              Съдържат обобщение на предстоящите уроци, плащания и събития.
+              Digest имейлите се изпращат на всички потребители с включен Email канал. Съдържат
+              обобщение на предстоящите уроци, плащания и събития.
             </p>
           </div>
         </div>

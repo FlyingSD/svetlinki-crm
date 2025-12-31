@@ -53,7 +53,7 @@ export default function PermissionsTab() {
   })
 
   useEffect(() => {
-    loadSettings()
+    void loadSettings()
   }, [])
 
   const loadSettings = async () => {
@@ -76,7 +76,9 @@ export default function PermissionsTab() {
   }
 
   const handleSave = async () => {
-    if (!user) {return}
+    if (!user) {
+      return
+    }
 
     setSaving(true)
     try {

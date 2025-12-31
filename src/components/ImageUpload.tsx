@@ -94,7 +94,9 @@ export default function ImageUpload({
 
   // Handle file delete
   const handleDelete = async () => {
-    if (!value) {return}
+    if (!value) {
+      return
+    }
 
     try {
       // Delete from Firebase Storage
@@ -133,7 +135,7 @@ export default function ImageUpload({
 
     const files = e.dataTransfer.files
     if (files && files.length > 0) {
-      handleFileUpload(files[0])
+      void handleFileUpload(files[0])
     }
   }
 
@@ -141,7 +143,7 @@ export default function ImageUpload({
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
     if (files && files.length > 0) {
-      handleFileUpload(files[0])
+      void handleFileUpload(files[0])
     }
   }
 

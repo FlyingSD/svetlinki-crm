@@ -129,7 +129,7 @@ export function useAddPaymentPlan() {
       return docRef?.id
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.paymentPlans })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.paymentPlans })
       toast?.success('Планът за плащане е създаден успешно!')
     },
     onError: (error) => {
@@ -179,7 +179,7 @@ export function useUpdatePaymentPlan() {
       await updateDoc(docRef, updateData)
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.paymentPlans })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.paymentPlans })
       toast?.success('Планът за плащане е обновен успешно!')
     },
     onError: (error) => {
@@ -208,7 +208,7 @@ export function useDeletePaymentPlan() {
       await deleteDoc(doc(db, COLLECTIONS?.PAYMENT_PLANS, id))
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.paymentPlans })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.paymentPlans })
       toast?.success('Планът за плащане е изтрит успешно!')
     },
     onError: (error) => {
@@ -276,7 +276,7 @@ export function useMarkInstallmentPaid() {
       })
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.paymentPlans })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.paymentPlans })
       toast?.success('Вноската е маркирана като платена!')
     },
     onError: (error) => {

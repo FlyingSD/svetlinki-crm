@@ -140,7 +140,7 @@ export function useUpdateGameSettings() {
       })
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.gameSettings })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.gameSettings })
       toast.success(SUCCESS_MESSAGES.GAME_SETTINGS_UPDATED)
     },
     onError: (error: Error) => {

@@ -39,7 +39,16 @@ export const DEFAULT_CURRENCY_CONFIG: CurrencyConfig = {
 export const DEFAULT_SYSTEM_CONFIG: Omit<SystemConfig, 'id'> = {
   paymentMethods: ['Кеш', 'ПОС', 'Банков път', 'Фактура'],
   paymentArticles: ['Такса', 'Абакус', 'Учебна тетрадка', 'Материали', 'Други'],
-  expenseCategories: ['Наем', 'Ток', 'Вода', 'Интернет', 'Заплати', 'Материали', 'Реклама', 'Други'],
+  expenseCategories: [
+    'Наем',
+    'Ток',
+    'Вода',
+    'Интернет',
+    'Заплати',
+    'Материали',
+    'Реклама',
+    'Други',
+  ],
   eventTypes: ['Урок', 'Събитие', 'Ваканция', 'Друго'],
   inventoryCategories: ['Абакуси', 'Учебници', 'Тетрадки', 'Материали', 'Други'],
   stockReasons: ['Покупка от доставчик', 'Продажба на ученик', 'Брак', 'Инвентаризация', 'Друго'],
@@ -97,14 +106,17 @@ export function useSystemConfig() {
             paymentArticles: data.paymentArticles || DEFAULT_SYSTEM_CONFIG.paymentArticles,
             expenseCategories: data.expenseCategories || DEFAULT_SYSTEM_CONFIG.expenseCategories,
             eventTypes: data.eventTypes || DEFAULT_SYSTEM_CONFIG.eventTypes,
-            inventoryCategories: data.inventoryCategories || DEFAULT_SYSTEM_CONFIG.inventoryCategories,
+            inventoryCategories:
+              data.inventoryCategories || DEFAULT_SYSTEM_CONFIG.inventoryCategories,
             stockReasons: data.stockReasons || DEFAULT_SYSTEM_CONFIG.stockReasons,
             studyTypes: data.studyTypes || DEFAULT_SYSTEM_CONFIG.studyTypes,
             relationshipTypes: data.relationshipTypes || DEFAULT_SYSTEM_CONFIG.relationshipTypes,
             currency: {
-              primaryCurrency: data.currency?.primaryCurrency || DEFAULT_CURRENCY_CONFIG.primaryCurrency,
+              primaryCurrency:
+                data.currency?.primaryCurrency || DEFAULT_CURRENCY_CONFIG.primaryCurrency,
               bgnToEurRate: data.currency?.bgnToEurRate || DEFAULT_CURRENCY_CONFIG.bgnToEurRate,
-              showBothCurrencies: data.currency?.showBothCurrencies ?? DEFAULT_CURRENCY_CONFIG.showBothCurrencies,
+              showBothCurrencies:
+                data.currency?.showBothCurrencies ?? DEFAULT_CURRENCY_CONFIG.showBothCurrencies,
             },
             updatedBy: data.updatedBy,
             updatedAt: data.updatedAt,
@@ -130,7 +142,7 @@ export function useSystemConfig() {
       }
     }
 
-    fetchConfig()
+    void fetchConfig()
   }, [])
 
   /**
@@ -157,7 +169,7 @@ export function useSystemConfig() {
         }
         // Validate that all values are non-empty strings
         if (Array.isArray(value)) {
-          const hasEmpty = value.some(item => !item || item.trim() === '')
+          const hasEmpty = value.some((item) => !item || item.trim() === '')
           if (hasEmpty) {
             toast.error(`Всички стойности в "${key}" трябва да са непразни`)
             throw new Error(`Empty values not allowed in ${key}`)
@@ -176,7 +188,7 @@ export function useSystemConfig() {
       )
 
       // Update local state
-      setConfig(prev => ({
+      setConfig((prev) => ({
         ...prev,
         ...updates,
         updatedBy: user.uid,
@@ -185,7 +197,8 @@ export function useSystemConfig() {
       toast.success('Конфигурацията е актуализирана успешно')
     } catch (err) {
       console.error('Error updating system config:', err)
-      const errorMessage = err instanceof Error ? err.message : 'Грешка при актуализиране на конфигурацията'
+      const errorMessage =
+        err instanceof Error ? err.message : 'Грешка при актуализиране на конфигурацията'
       toast.error(errorMessage)
       throw err
     }

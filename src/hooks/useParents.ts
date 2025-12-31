@@ -127,7 +127,9 @@ export function useParents(options?: { limit?: number }) {
         // Add legacy parents first (they have priority)
         legacyParents.forEach((p) => {
           combined.push(p)
-          if (p.email) {emailSet.add(p.email.toLowerCase())}
+          if (p.email) {
+            emailSet.add(p.email.toLowerCase())
+          }
         })
 
         // Add portal parents that don't already exist in legacy
@@ -224,15 +226,14 @@ export function useParents(options?: { limit?: number }) {
             // Query legacy parents collection
             for (const batch of batches) {
               try {
-                const legacyParentsQuery = query(
-                  parentsCollection,
-                  where('__name__', 'in', batch)
-                )
+                const legacyParentsQuery = query(parentsCollection, where('__name__', 'in', batch))
                 const parentsSnapshot = await getDocs(legacyParentsQuery)
                 parentsSnapshot?.forEach((doc) => {
                   const parent = { id: doc?.id, ...doc?.data() } as Parent
                   allParents.push(parent)
-                  if (parent.email) {foundEmails.add(parent.email.toLowerCase())}
+                  if (parent.email) {
+                    foundEmails.add(parent.email.toLowerCase())
+                  }
                 })
               } catch (err) {
                 console.error('Error fetching from parents collection:', err)
@@ -462,7 +463,7 @@ export function useAddParent() {
       return docRef?.id
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.parents })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.parents })
       toast?.success(SUCCESS_MESSAGES?.PARENT_ADDED)
     },
     onError: (error: Error) => {
@@ -559,8 +560,8 @@ export function useUpdateParent() {
       await updateDoc(docRef, updateData)
     },
     onSuccess: (_, variables) => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.parents })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.parent(variables?.id) })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.parents })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.parent(variables?.id) })
       toast?.success(SUCCESS_MESSAGES?.PARENT_UPDATED)
     },
     onError: (error: Error) => {
@@ -616,12 +617,12 @@ export function useDeleteParent() {
         throw new Error(ERROR_MESSAGES?.NOT_LOGGED_IN)
       }
 
-      const parentData = await validateDocumentOwnership(
+      const parentData = (await validateDocumentOwnership(
         COLLECTIONS?.PARENTS,
         parentId,
         userData,
         ERROR_MESSAGES?.PARENT_NOT_FOUND
-      ) as unknown as Parent
+      )) as unknown as Parent
 
       const docRef = doc(db, COLLECTIONS?.PARENTS, parentId)
 
@@ -665,7 +666,7 @@ export function useDeleteParent() {
       await deleteDoc(docRef)
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.parents })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.parents })
       toast?.success(SUCCESS_MESSAGES?.PARENT_DELETED)
     },
     onError: (error: Error) => {
@@ -703,8 +704,8 @@ export function useAddStudentToParent() {
       })
     },
     onSuccess: (_, variables) => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.parents })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.parent(variables?.parentId) })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.parents })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.parent(variables?.parentId) })
     },
     onError: (error: Error) => {
       console.error('Error adding student to parent:', error)
@@ -737,8 +738,8 @@ export function useRemoveStudentFromParent() {
       })
     },
     onSuccess: (_, variables) => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.parents })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.parent(variables?.parentId) })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.parents })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.parent(variables?.parentId) })
     },
     onError: (error: Error) => {
       console.error('Error removing student from parent:', error)
@@ -794,8 +795,8 @@ export function useUploadVideoToParent() {
       return downloadURL
     },
     onSuccess: (_, variables) => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.parents })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.parent(variables?.parentId) })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.parents })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.parent(variables?.parentId) })
       toast?.success('Видеото беше качено успешно!')
     },
     onError: (error: Error) => {
@@ -834,8 +835,8 @@ export function useDeleteVideoFromParent() {
       })
     },
     onSuccess: (_, variables) => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.parents })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.parent(variables?.parentId) })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.parents })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.parent(variables?.parentId) })
       toast?.success('Видеото беше изтрито успешно!')
     },
     onError: (error: Error) => {

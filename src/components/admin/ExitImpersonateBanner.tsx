@@ -40,7 +40,7 @@ export default function ExitImpersonateBanner() {
       }
     }
 
-    fetchUserName()
+    void fetchUserName()
   }, [impersonatingUserId])
 
   if (!isImpersonating) {

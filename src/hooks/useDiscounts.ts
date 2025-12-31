@@ -329,7 +329,9 @@ export function useAddDiscount() {
               updatedBy: user?.uid,
             })
 
-            console.log(`✅ Auto-linked discount ${discountId} to student: baseFee=${originalBaseFee}, fee=${discountedFee}`)
+            console.log(
+              `✅ Auto-linked discount ${discountId} to student: baseFee=${originalBaseFee}, fee=${discountedFee}`
+            )
           }
         } catch (error) {
           console.error('Error auto-linking discount to student:', error)
@@ -340,8 +342,8 @@ export function useAddDiscount() {
       return discountId
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.discounts })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.discounts })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
       toast?.success(SUCCESS_MESSAGES?.DISCOUNT_ADDED)
     },
   })
@@ -380,7 +382,7 @@ export function useUpdateDiscount() {
       await updateDoc(docRef, updateData)
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.discounts })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.discounts })
       toast?.success(SUCCESS_MESSAGES?.DISCOUNT_UPDATED)
     },
     onError: (error) => {
@@ -411,7 +413,7 @@ export function useDeleteDiscount() {
       await deleteDoc(doc(db, COLLECTIONS?.DISCOUNTS, id))
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.discounts })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.discounts })
       toast?.success(SUCCESS_MESSAGES?.DISCOUNT_DELETED)
     },
     onError: (error) => {

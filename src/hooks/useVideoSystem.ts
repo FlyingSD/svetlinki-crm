@@ -229,7 +229,9 @@ export function useStudentAccessibleVideos(studentId: string | null) {
 
   // Compute accessible videos
   const accessibleVideos = useMemo(() => {
-    if (!student || videosLoading || profilesLoading) {return []}
+    if (!student || videosLoading || profilesLoading) {
+      return []
+    }
 
     const activeVideos = videos.filter((v) => v.isActive).sort((a, b) => a.order - b.order)
 
@@ -257,17 +259,20 @@ export function useStudentAccessibleVideos(studentId: string | null) {
           break
         case 'progressive':
           if (profile.progressiveSettings) {
-            const { startingVideos, lessonsPerUnlock, videosPerUnlock } = profile.progressiveSettings
+            const { startingVideos, lessonsPerUnlock, videosPerUnlock } =
+              profile.progressiveSettings
 
             // Calculate total lessons completed (across all levels)
             let totalLessons = 0
             if (gameProfile) {
               const lessonsPerLevel = gameProfile.lessonsForNextLevel || 26 // Default to 26 if not set
-              totalLessons = (gameProfile.currentLevel - 1) * lessonsPerLevel + gameProfile.lessonsCompleted
+              totalLessons =
+                (gameProfile.currentLevel - 1) * lessonsPerLevel + gameProfile.lessonsCompleted
             }
 
             // Calculate how many videos should be unlocked
-            const unlockedBatches = lessonsPerUnlock > 0 ? Math.floor(totalLessons / lessonsPerUnlock) : 0
+            const unlockedBatches =
+              lessonsPerUnlock > 0 ? Math.floor(totalLessons / lessonsPerUnlock) : 0
             const totalUnlockedVideos = startingVideos + unlockedBatches * videosPerUnlock
 
             // Get videos by order up to the unlocked count
@@ -290,7 +295,9 @@ export function useStudentAccessibleVideos(studentId: string | null) {
 
   // Calculate progress info for UI
   const progressInfo = useMemo(() => {
-    if (!student || !gameProfile) {return null}
+    if (!student || !gameProfile) {
+      return null
+    }
 
     const profile = profiles.find((p) => p.id === student.videoProfileId)
     if (!profile || profile.type !== 'progressive' || !profile.progressiveSettings) {
@@ -302,9 +309,13 @@ export function useStudentAccessibleVideos(studentId: string | null) {
     const totalVideos = activeVideos.length
 
     const lessonsPerLevel = gameProfile.lessonsForNextLevel || 26
-    const totalLessons = (gameProfile.currentLevel - 1) * lessonsPerLevel + gameProfile.lessonsCompleted
+    const totalLessons =
+      (gameProfile.currentLevel - 1) * lessonsPerLevel + gameProfile.lessonsCompleted
     const unlockedBatches = lessonsPerUnlock > 0 ? Math.floor(totalLessons / lessonsPerUnlock) : 0
-    const currentUnlocked = Math.min(startingVideos + unlockedBatches * videosPerUnlock, totalVideos)
+    const currentUnlocked = Math.min(
+      startingVideos + unlockedBatches * videosPerUnlock,
+      totalVideos
+    )
     const lessonsToNextUnlock = lessonsPerUnlock - (totalLessons % lessonsPerUnlock)
 
     return {
@@ -339,10 +350,13 @@ export function useAddVideo() {
 
   return useMutation({
     mutationFn: async (data: VideoFormValues) => {
-      if (!user) {throw new Error(ERROR_MESSAGES.NOT_LOGGED_IN)}
+      if (!user) {
+        throw new Error(ERROR_MESSAGES.NOT_LOGGED_IN)
+      }
 
       // Generate thumbnail URL from YouTube ID if not provided
-      const thumbnailUrl = data.thumbnailUrl || `https://img.youtube.com/vi/${data.youtubeId}/hqdefault.jpg`
+      const thumbnailUrl =
+        data.thumbnailUrl || `https://img.youtube.com/vi/${data.youtubeId}/hqdefault.jpg`
 
       const video = {
         ...data,
@@ -355,7 +369,7 @@ export function useAddVideo() {
       return docRef.id
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.videos })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.videos })
       toast.success(SUCCESS_MESSAGES.VIDEO_ADDED)
     },
     onError: (error: Error) => {
@@ -384,7 +398,7 @@ export function useUpdateVideo() {
       await updateDoc(docRef, updateData)
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.videos })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.videos })
       toast.success(SUCCESS_MESSAGES.VIDEO_UPDATED)
     },
     onError: (error: Error) => {
@@ -405,7 +419,7 @@ export function useDeleteVideo() {
       await deleteDoc(doc(db, COLLECTIONS.VIDEOS, id))
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.videos })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.videos })
       toast.success(SUCCESS_MESSAGES.VIDEO_DELETED)
     },
     onError: (error: Error) => {
@@ -428,7 +442,9 @@ export function useAddVideoProfile() {
 
   return useMutation({
     mutationFn: async (data: VideoAccessProfileFormValues) => {
-      if (!user) {throw new Error(ERROR_MESSAGES.NOT_LOGGED_IN)}
+      if (!user) {
+        throw new Error(ERROR_MESSAGES.NOT_LOGGED_IN)
+      }
 
       // If this is default, unset other defaults first
       if (data.isDefault) {
@@ -453,7 +469,7 @@ export function useAddVideoProfile() {
       return docRef.id
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.videoProfiles })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.videoProfiles })
       toast.success(SUCCESS_MESSAGES.VIDEO_PROFILE_ADDED)
     },
     onError: (error: Error) => {
@@ -470,7 +486,13 @@ export function useUpdateVideoProfile() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Partial<VideoAccessProfileFormValues> }) => {
+    mutationFn: async ({
+      id,
+      data,
+    }: {
+      id: string
+      data: Partial<VideoAccessProfileFormValues>
+    }) => {
       const docRef = doc(db, COLLECTIONS.VIDEO_PROFILES, id)
 
       // If setting as default, unset other defaults first
@@ -490,7 +512,7 @@ export function useUpdateVideoProfile() {
       await updateDoc(docRef, { ...data, updatedAt: serverTimestamp() })
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.videoProfiles })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.videoProfiles })
       toast.success(SUCCESS_MESSAGES.VIDEO_PROFILE_UPDATED)
     },
     onError: (error: Error) => {
@@ -525,8 +547,8 @@ export function useDeleteVideoProfile() {
       await deleteDoc(doc(db, COLLECTIONS.VIDEO_PROFILES, id))
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.videoProfiles })
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.students })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.videoProfiles })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.students })
       toast.success(SUCCESS_MESSAGES.VIDEO_PROFILE_DELETED)
     },
     onError: (error: Error) => {
@@ -543,14 +565,10 @@ export function useAssignProfileToStudents() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async ({
-      profileId,
-      studentIds,
-    }: {
-      profileId: string
-      studentIds: string[]
-    }) => {
-      if (studentIds.length === 0) {return 0}
+    mutationFn: async ({ profileId, studentIds }: { profileId: string; studentIds: string[] }) => {
+      if (studentIds.length === 0) {
+        return 0
+      }
 
       const batch = writeBatch(db)
 
@@ -571,8 +589,8 @@ export function useAssignProfileToStudents() {
       return studentIds.length
     },
     onSuccess: (count) => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.students })
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.videoProfiles })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.students })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.videoProfiles })
       toast.success(SUCCESS_MESSAGES.VIDEO_PROFILE_ASSIGNED(count))
     },
     onError: (error: Error) => {
@@ -595,7 +613,9 @@ export function useUpdateVideoSettings() {
 
   return useMutation({
     mutationFn: async (data: Partial<VideoSettings>) => {
-      if (!user) {throw new Error(ERROR_MESSAGES.NOT_LOGGED_IN)}
+      if (!user) {
+        throw new Error(ERROR_MESSAGES.NOT_LOGGED_IN)
+      }
 
       const settingsDocRef = doc(db, COLLECTIONS.SETTINGS, 'video')
       await setDoc(
@@ -609,7 +629,7 @@ export function useUpdateVideoSettings() {
       )
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.videoSettings })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.videoSettings })
       toast.success(SUCCESS_MESSAGES.VIDEO_SETTINGS_UPDATED)
     },
     onError: (error: Error) => {
@@ -638,16 +658,16 @@ async function updateProfileStudentCounts() {
 
   // Count students per profile
   const studentsSnapshot = await getDocs(
-    query(
-      collection(db, COLLECTIONS.STUDENTS),
-      where('isDeleted', '!=', true)
-    )
+    query(collection(db, COLLECTIONS.STUDENTS), where('isDeleted', '!=', true))
   )
 
   studentsSnapshot.forEach((doc) => {
     const student = doc.data() as Student
     if (student.videoProfileId && profileCounts.has(student.videoProfileId)) {
-      profileCounts.set(student.videoProfileId, (profileCounts.get(student.videoProfileId) || 0) + 1)
+      profileCounts.set(
+        student.videoProfileId,
+        (profileCounts.get(student.videoProfileId) || 0) + 1
+      )
     }
   })
 
@@ -664,7 +684,10 @@ async function updateProfileStudentCounts() {
 /**
  * Get YouTube thumbnail URL from video ID
  */
-export function getYouTubeThumbnail(youtubeId: string, quality: 'default' | 'hq' | 'mq' | 'sd' | 'maxres' = 'hq'): string {
+export function getYouTubeThumbnail(
+  youtubeId: string,
+  quality: 'default' | 'hq' | 'mq' | 'sd' | 'maxres' = 'hq'
+): string {
   const qualityMap = {
     default: 'default',
     mq: 'mqdefault',

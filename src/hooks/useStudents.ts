@@ -551,9 +551,9 @@ export function useAddStudent() {
       return { id: docRef?.id, group: data.group, status: studentData.status }
     },
     onSuccess: (result) => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups }) // Invalidate groups for count update
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.discounts }) // 🆕 TASK 3: Invalidate discounts cache
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups }) // Invalidate groups for count update
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.discounts }) // 🆕 TASK 3: Invalidate discounts cache
       toast?.success(SUCCESS_MESSAGES?.STUDENT_ADDED)
 
       // 🔄 AUTO-SYNC: Increment group student count (only if student is active)
@@ -729,10 +729,10 @@ export function useUpdateStudent() {
       return { id, oldGroup, newGroup: data?.group }
     },
     onSuccess: (_, variables) => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.student(variables?.id) })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups }) // Invalidate groups for count update
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.discounts }) // 🆕 TASK 3: Invalidate discounts cache
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.student(variables?.id) })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups }) // Invalidate groups for count update
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.discounts }) // 🆕 TASK 3: Invalidate discounts cache
       toast?.success(SUCCESS_MESSAGES?.STUDENT_UPDATED)
     },
     onError: (error: Error) => {
@@ -838,8 +838,8 @@ export function useDeleteStudent() {
       }
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups }) // Invalidate groups for count update
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups }) // Invalidate groups for count update
       toast?.success(SUCCESS_MESSAGES?.STUDENT_DELETED)
     },
     onError: (error: Error) => {
@@ -954,7 +954,7 @@ export function useBulkAddStudents() {
       await Promise?.all(promises)
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
       toast?.success(SUCCESS_MESSAGES?.STUDENTS_IMPORTED)
     },
     onError: (error: Error) => {
@@ -1059,8 +1059,8 @@ export function useRestoreStudent() {
       }
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups }) // Invalidate groups for count update
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups }) // Invalidate groups for count update
       toast?.success('Ученикът е възстановен успешно')
     },
     onError: (error: Error) => {

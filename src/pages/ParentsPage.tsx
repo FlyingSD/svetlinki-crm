@@ -67,7 +67,7 @@ export default function ParentsPage() {
   // Pull-to-refresh
   const { isRefreshing, pullDistance, pullProgress, containerRef } = usePullToRefresh({
     onRefresh: async () => {
-      await new Promise(resolve => setTimeout(resolve, 500))
+      await new Promise((resolve) => setTimeout(resolve, 500))
     },
     disabled: loading,
   })
@@ -99,9 +99,11 @@ export default function ParentsPage() {
 
   // Get payments for viewing parent's children
   const childrenPayments = useMemo(() => {
-    if (!viewingParent || !payments) {return []}
+    if (!viewingParent || !payments) {
+      return []
+    }
     return payments
-      .filter(p => viewingParent.studentIds?.includes(p.studentId))
+      .filter((p) => viewingParent.studentIds?.includes(p.studentId))
       .sort((a, b) => {
         const dateA = a.date instanceof Date ? a.date : a.date.toDate()
         const dateB = b.date instanceof Date ? b.date : b.date.toDate()
@@ -112,9 +114,11 @@ export default function ParentsPage() {
 
   // Calculate total paid by parent's children
   const totalPaidByChildren = useMemo(() => {
-    if (!viewingParent || !payments) {return 0}
+    if (!viewingParent || !payments) {
+      return 0
+    }
     return payments
-      .filter(p => viewingParent.studentIds?.includes(p.studentId))
+      .filter((p) => viewingParent.studentIds?.includes(p.studentId))
       .reduce((sum, p) => sum + p.amount, 0)
   }, [viewingParent, payments])
 
@@ -133,10 +137,8 @@ export default function ParentsPage() {
     // Group filter - check if parent has children in selected group
     let matchesGroup = true
     if (filterGroup !== 'all') {
-      const parentChildren = students?.filter(s =>
-        parent.studentIds?.includes(s.id)
-      )
-      matchesGroup = parentChildren?.some(child => child.group === filterGroup)
+      const parentChildren = students?.filter((s) => parent.studentIds?.includes(s.id))
+      matchesGroup = parentChildren?.some((child) => child.group === filterGroup)
     }
 
     return matchesSearch && matchesGroup
@@ -217,7 +219,7 @@ export default function ParentsPage() {
   const handleVideoFileSelect = (e: React.ChangeEvent<HTMLInputElement>, parentId: string) => {
     const file = e?.target?.files?.[0]
     if (file) {
-      handleVideoUpload(parentId, file)
+      void handleVideoUpload(parentId, file)
     }
     setUploadingVideoFor(null)
   }
@@ -234,10 +236,7 @@ export default function ParentsPage() {
   }
 
   return (
-    <div
-      ref={containerRef}
-      className="min-h-screen p-4 md:p-6 relative"
-    >
+    <div ref={containerRef} className="min-h-screen p-4 md:p-6 relative">
       {/* Pull-to-refresh indicator */}
       <PullToRefreshIndicator
         progress={pullProgress}
@@ -287,7 +286,9 @@ export default function ParentsPage() {
             <span className="text-purple-100 text-sm font-medium">С няколко деца</span>
             <Heart className="w-5 h-5 text-purple-200" />
           </div>
-          <p className="text-gray-900 text-2xl md:text-3xl font-bold">{parentsWithMultipleChildren}</p>
+          <p className="text-gray-900 text-2xl md:text-3xl font-bold">
+            {parentsWithMultipleChildren}
+          </p>
         </div>
 
         {/* Student Links - Amber */}
@@ -372,7 +373,10 @@ export default function ParentsPage() {
           {/* Parents Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
             {paginatedParents?.map((parent) => {
-              const parentChildren = parent?.studentIds?.map(id => students?.find(s => s.id === id)).filter(Boolean) || []
+              const parentChildren =
+                parent?.studentIds
+                  ?.map((id) => students?.find((s) => s.id === id))
+                  .filter(Boolean) || []
 
               return (
                 <div
@@ -419,14 +423,20 @@ export default function ParentsPage() {
                     <div className="space-y-2">
                       <div className="flex items-center gap-3 p-2 bg-gray-50 rounded-xl">
                         <Phone className="w-4 h-4 text-blue-500" />
-                        <a href={`tel:${parent?.phone}`} className="text-gray-900 font-medium hover:text-blue-600 transition">
+                        <a
+                          href={`tel:${parent?.phone}`}
+                          className="text-gray-900 font-medium hover:text-blue-600 transition"
+                        >
                           {parent?.phone}
                         </a>
                       </div>
                       {parent?.email && (
                         <div className="flex items-center gap-3 p-2 bg-gray-50 rounded-xl">
                           <Mail className="w-4 h-4 text-purple-500" />
-                          <a href={`mailto:${parent?.email}`} className="text-gray-600 text-sm hover:text-purple-600 transition truncate">
+                          <a
+                            href={`mailto:${parent?.email}`}
+                            className="text-gray-600 text-sm hover:text-purple-600 transition truncate"
+                          >
                             {parent?.email}
                           </a>
                         </div>
@@ -508,7 +518,10 @@ export default function ParentsPage() {
 
       {/* Parent Details Modal with Bento Grid UI */}
       {viewingParent && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" role="presentation">
+        <div
+          className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          role="presentation"
+        >
           <div className="bg-gray-50 rounded-2xl max-w-5xl w-full max-h-[90dvh] overflow-y-auto shadow-2xl">
             {/* Header with gradient */}
             <div className="bg-gradient-to-r from-amber-500 to-orange-500 p-6 flex items-center justify-between sticky top-0 z-10 rounded-t-2xl">
@@ -533,31 +546,45 @@ export default function ParentsPage() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-6 -mt-4">
               <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-4 shadow-lg shadow-blue-500/20">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-blue-100 text-xs font-medium uppercase tracking-wider">Деца</span>
+                  <span className="text-blue-100 text-xs font-medium uppercase tracking-wider">
+                    Деца
+                  </span>
                   <UsersIcon className="w-4 h-4 text-blue-200" />
                 </div>
-                <p className="text-white text-2xl font-bold">{viewingParent?.studentIds?.length || 0}</p>
+                <p className="text-white text-2xl font-bold">
+                  {viewingParent?.studentIds?.length || 0}
+                </p>
               </div>
               <div className="bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-2xl p-4 shadow-lg shadow-emerald-500/20">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-emerald-100 text-xs font-medium uppercase tracking-wider">Платено</span>
+                  <span className="text-emerald-100 text-xs font-medium uppercase tracking-wider">
+                    Платено
+                  </span>
                   <CreditCard className="w-4 h-4 text-emerald-200" />
                 </div>
-                <p className="text-white text-2xl font-bold">{formatCurrency(totalPaidByChildren)}</p>
+                <p className="text-white text-2xl font-bold">
+                  {formatCurrency(totalPaidByChildren)}
+                </p>
               </div>
               <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl p-4 shadow-lg shadow-purple-500/20">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-purple-100 text-xs font-medium uppercase tracking-wider">Плащания</span>
+                  <span className="text-purple-100 text-xs font-medium uppercase tracking-wider">
+                    Плащания
+                  </span>
                   <Calendar className="w-4 h-4 text-purple-200" />
                 </div>
                 <p className="text-white text-2xl font-bold">{childrenPayments.length}</p>
               </div>
               <div className="bg-gradient-to-br from-amber-400 to-orange-500 rounded-2xl p-4 shadow-lg shadow-amber-500/20">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-amber-900/80 text-xs font-medium uppercase tracking-wider">Видеа</span>
+                  <span className="text-amber-900/80 text-xs font-medium uppercase tracking-wider">
+                    Видеа
+                  </span>
                   <Video className="w-4 h-4 text-amber-800" />
                 </div>
-                <p className="text-amber-900 text-2xl font-bold">{viewingParent?.videoUrls?.length || 0}</p>
+                <p className="text-amber-900 text-2xl font-bold">
+                  {viewingParent?.videoUrls?.length || 0}
+                </p>
               </div>
             </div>
 
@@ -613,7 +640,9 @@ export default function ParentsPage() {
                     </div>
                     {viewingParent?.companyVAT && (
                       <div className="p-2 bg-gray-50 rounded-xl">
-                        <p className="text-xs text-gray-500 uppercase tracking-wider">ЕИК/БУЛСТАТ</p>
+                        <p className="text-xs text-gray-500 uppercase tracking-wider">
+                          ЕИК/БУЛСТАТ
+                        </p>
                         <p className="font-medium text-gray-900">{viewingParent?.companyVAT}</p>
                       </div>
                     )}
@@ -632,7 +661,9 @@ export default function ParentsPage() {
                     <div className="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center">
                       <UsersIcon className="w-4 h-4 text-amber-600" />
                     </div>
-                    <h3 className="font-bold text-gray-900">Деца ({viewingParent?.studentIds?.length})</h3>
+                    <h3 className="font-bold text-gray-900">
+                      Деца ({viewingParent?.studentIds?.length})
+                    </h3>
                   </div>
                   <div className="space-y-2">
                     {viewingParent?.studentIds?.map((studentId) => {
@@ -647,7 +678,9 @@ export default function ParentsPage() {
                             {student?.name?.charAt(0) || '?'}
                           </div>
                           <div className="flex-1">
-                            <p className="font-semibold text-gray-900 group-hover:text-amber-600 transition">{student?.name || 'Неизвестен'}</p>
+                            <p className="font-semibold text-gray-900 group-hover:text-amber-600 transition">
+                              {student?.name || 'Неизвестен'}
+                            </p>
                             {student && <p className="text-sm text-gray-500">{student?.group}</p>}
                           </div>
                         </div>
@@ -667,7 +700,9 @@ export default function ParentsPage() {
                     <div className="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center">
                       <UsersIcon className="w-4 h-4 text-amber-600" />
                     </div>
-                    <h3 className="font-bold text-gray-900">Деца ({viewingParent?.studentIds?.length})</h3>
+                    <h3 className="font-bold text-gray-900">
+                      Деца ({viewingParent?.studentIds?.length})
+                    </h3>
                   </div>
                   <div className="space-y-2">
                     {viewingParent?.studentIds?.map((studentId) => {
@@ -682,7 +717,9 @@ export default function ParentsPage() {
                             {student?.name?.charAt(0) || '?'}
                           </div>
                           <div className="flex-1">
-                            <p className="font-semibold text-gray-900 group-hover:text-amber-600 transition">{student?.name || 'Неизвестен'}</p>
+                            <p className="font-semibold text-gray-900 group-hover:text-amber-600 transition">
+                              {student?.name || 'Неизвестен'}
+                            </p>
                             {student && <p className="text-sm text-gray-500">{student?.group}</p>}
                           </div>
                         </div>
@@ -706,7 +743,8 @@ export default function ParentsPage() {
                 <div className="space-y-2 max-h-[250px] overflow-y-auto">
                   {childrenPayments.length > 0 ? (
                     childrenPayments.map((payment) => {
-                      const paymentDate = payment.date instanceof Date ? payment.date : payment.date.toDate()
+                      const paymentDate =
+                        payment.date instanceof Date ? payment.date : payment.date.toDate()
                       return (
                         <div
                           key={payment.id}
@@ -718,10 +756,14 @@ export default function ParentsPage() {
                             </div>
                             <div>
                               <p className="font-medium text-gray-900">{payment.studentName}</p>
-                              <p className="text-xs text-gray-500">{formatDate(paymentDate)} • {payment.method}</p>
+                              <p className="text-xs text-gray-500">
+                                {formatDate(paymentDate)} • {payment.method}
+                              </p>
                             </div>
                           </div>
-                          <p className="font-bold text-emerald-600">{formatCurrency(payment.amount)}</p>
+                          <p className="font-bold text-emerald-600">
+                            {formatCurrency(payment.amount)}
+                          </p>
                         </div>
                       )
                     })
@@ -741,7 +783,9 @@ export default function ParentsPage() {
                     <div className="w-8 h-8 bg-rose-100 rounded-lg flex items-center justify-center">
                       <Video className="w-4 h-4 text-rose-600" />
                     </div>
-                    <h3 className="font-bold text-gray-900">Видео клипове ({viewingParent?.videoUrls?.length || 0})</h3>
+                    <h3 className="font-bold text-gray-900">
+                      Видео клипове ({viewingParent?.videoUrls?.length || 0})
+                    </h3>
                   </div>
                   <label className="bg-gradient-to-r from-amber-400 to-orange-500 text-white px-4 py-2 rounded-xl font-medium cursor-pointer hover:shadow-lg hover:shadow-amber-500/25 transition flex items-center gap-2 text-sm">
                     <Upload className="w-4 h-4" />
@@ -757,8 +801,15 @@ export default function ParentsPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {viewingParent?.videoUrls && viewingParent?.videoUrls.length > 0 ? (
                     viewingParent?.videoUrls.map((videoUrl, index) => (
-                      <div key={index} className="relative group rounded-xl overflow-hidden shadow-sm">
-                        <video src={videoUrl} controls className="w-full aspect-video object-cover" />
+                      <div
+                        key={index}
+                        className="relative group rounded-xl overflow-hidden shadow-sm"
+                      >
+                        <video
+                          src={videoUrl}
+                          controls
+                          className="w-full aspect-video object-cover"
+                        />
                         <button
                           onClick={() => handleVideoDelete(viewingParent?.id, videoUrl)}
                           className="absolute top-2 right-2 p-2 bg-red-500 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"

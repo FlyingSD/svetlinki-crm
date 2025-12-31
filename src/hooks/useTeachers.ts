@@ -71,7 +71,7 @@ export function useTeachers() {
       }
     }
 
-    fetchTeachers()
+    void fetchTeachers()
   }, [])
 
   return { teachers, loading, error }

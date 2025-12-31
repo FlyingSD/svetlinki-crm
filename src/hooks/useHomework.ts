@@ -253,7 +253,9 @@ export function useAddHomework() {
         createdBy: user?.uid,
         createdAt: serverTimestamp(),
         // Set completedDate and grade to null if not provided (Firestore accepts null but not undefined)
-        completedDate: homeworkData?.completedDate ? toTimestamp(homeworkData?.completedDate) : null,
+        completedDate: homeworkData?.completedDate
+          ? toTimestamp(homeworkData?.completedDate)
+          : null,
         grade: homeworkData?.grade !== undefined ? homeworkData?.grade : null,
       }
 
@@ -261,7 +263,7 @@ export function useAddHomework() {
       return docRef?.id
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.homework })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.homework })
       toast?.success(SUCCESS_MESSAGES?.HOMEWORK_ADDED)
     },
     onError: (error: Error) => {
@@ -345,7 +347,7 @@ export function useUpdateHomework() {
       await updateDoc(docRef, updateData)
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.homework })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.homework })
       toast?.success(SUCCESS_MESSAGES?.HOMEWORK_UPDATED)
     },
     onError: (error: Error) => {
@@ -407,7 +409,7 @@ export function useDeleteHomework() {
       await deleteDoc(docRef)
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.homework })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.homework })
       toast?.success(SUCCESS_MESSAGES?.HOMEWORK_DELETED)
     },
     onError: (error: Error) => {

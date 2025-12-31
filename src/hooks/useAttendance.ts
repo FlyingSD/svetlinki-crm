@@ -303,7 +303,7 @@ export function useAddAttendance() {
       return docRef?.id
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.attendance })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.attendance })
       toast?.success(SUCCESS_MESSAGES?.ATTENDANCE_ADDED)
     },
   })
@@ -345,7 +345,7 @@ export function useUpdateAttendance() {
       await updateDoc(docRef, updateData)
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.attendance })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.attendance })
       toast?.success(SUCCESS_MESSAGES?.ATTENDANCE_UPDATED)
     },
   })
@@ -376,7 +376,7 @@ export function useDeleteAttendance() {
       await deleteDoc(doc(db, COLLECTIONS?.ATTENDANCE, id))
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.attendance })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.attendance })
       toast?.success(SUCCESS_MESSAGES?.ATTENDANCE_DELETED)
     },
   })
@@ -436,7 +436,7 @@ export function useBulkAddAttendance() {
       await Promise?.all(promises)
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.attendance })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.attendance })
       toast?.success(SUCCESS_MESSAGES?.BULK_ATTENDANCE_ADDED)
     },
     onError: (error) => {

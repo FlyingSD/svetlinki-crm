@@ -276,7 +276,7 @@ export function useAddInvoice() {
       return docRef?.id
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.invoices })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.invoices })
       toast?.success(SUCCESS_MESSAGES?.INVOICE_ADDED)
     },
     onError: (error: Error) => {
@@ -333,8 +333,8 @@ export function useUpdateInvoice() {
       await updateDoc(docRef, updateData)
     },
     onSuccess: (_, variables) => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.invoices })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.invoice(variables?.id) })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.invoices })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.invoice(variables?.id) })
       toast?.success(SUCCESS_MESSAGES?.INVOICE_UPDATED)
     },
     onError: (error: Error) => {
@@ -374,7 +374,7 @@ export function useDeleteInvoice() {
       await deleteDoc(docRef)
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.invoices })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.invoices })
       toast?.success(SUCCESS_MESSAGES?.INVOICE_DELETED)
     },
     onError: (error: Error) => {
@@ -423,8 +423,8 @@ export function useMarkInvoicePaid() {
       })
     },
     onSuccess: (_, invoiceId) => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.invoices })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.invoice(invoiceId) })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.invoices })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.invoice(invoiceId) })
       toast?.success(SUCCESS_MESSAGES?.INVOICE_MARKED_PAID)
     },
     onError: (error: Error) => {

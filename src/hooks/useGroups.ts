@@ -259,7 +259,7 @@ export function useAddGroup() {
       return docRef?.id
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups })
       toast?.success('Групата е добавена успешно')
     },
     onError: (error: Error) => {
@@ -358,8 +358,8 @@ export function useUpdateGroup() {
       await updateDoc(docRef, cleanData)
     },
     onSuccess: (_, variables) => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.group(variables?.id) })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.group(variables?.id) })
       toast?.success('Групата е актуализирана успешно')
     },
     onError: (error: Error) => {
@@ -445,10 +445,7 @@ export function useDeleteGroup() {
       }
 
       // Check for events with this group ID
-      const eventsQuery = query(
-        collection(db, COLLECTIONS?.EVENTS),
-        where('group', '==', groupId)
-      )
+      const eventsQuery = query(collection(db, COLLECTIONS?.EVENTS), where('group', '==', groupId))
       const eventsSnapshot = await getDocs(eventsQuery)
 
       if (!eventsSnapshot?.empty) {
@@ -463,10 +460,12 @@ export function useDeleteGroup() {
       return { deletedGroupName: groupName, studentsUpdated: studentsSnapshot.size }
     },
     onSuccess: (result) => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
       if (result?.studentsUpdated > 0) {
-        toast?.success(`Групата е изтрита. ${result.studentsUpdated} ученика бяха преместени без група.`)
+        toast?.success(
+          `Групата е изтрита. ${result.studentsUpdated} ученика бяха преместени без група.`
+        )
       } else {
         toast?.success('Групата е изтрита успешно')
       }

@@ -33,7 +33,7 @@ if ('serviceWorker' in navigator) {
         // Check for updates every hour
         setInterval(
           () => {
-            registration?.update()
+            void registration?.update()
           },
           1000 * 60 * 60
         )

@@ -67,7 +67,7 @@ export function useSettings() {
       }
     }
 
-    loadSettings()
+    void loadSettings()
   }, [])
 
   return { settings, loading, error }

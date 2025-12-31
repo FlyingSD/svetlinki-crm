@@ -153,7 +153,7 @@ export function useCreateUser() {
       return userCredential.user.uid
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] })
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
       toast.success('Потребителят е създаден успешно')
     },
     onError: (error: Error) => {
@@ -203,7 +203,7 @@ export function useUpdateUser() {
       })
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] })
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
       toast.success('Потребителят е обновен успешно')
     },
     onError: (error: Error) => {
@@ -254,7 +254,9 @@ export function useDeleteUser() {
       // Check for related data
       // Teachers: Check if they have assigned groups
       const userDoc = doc(db, COLLECTIONS.USERS, userId)
-      const userSnap = await getDocs(query(collection(db, COLLECTIONS.USERS), where('id', '==', userId)))
+      const userSnap = await getDocs(
+        query(collection(db, COLLECTIONS.USERS), where('id', '==', userId))
+      )
 
       if (!userSnap.empty) {
         const userData = userSnap.docs[0].data()
@@ -276,7 +278,7 @@ export function useDeleteUser() {
       // For now, we only delete Firestore document
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] })
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
       toast.success('Потребителят е изтрит успешно')
     },
     onError: (error: Error) => {
@@ -383,7 +385,7 @@ export function useChangeRole() {
       await updateDoc(userDocRef, updates)
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] })
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
       toast.success('Ролята е променена успешно')
     },
     onError: (error: Error) => {
@@ -432,12 +434,8 @@ export function useToggleUserActive() {
       })
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['users'] })
-      toast.success(
-        variables.isActive
-          ? 'Потребителят е активиран'
-          : 'Потребителят е деактивиран'
-      )
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
+      toast.success(variables.isActive ? 'Потребителят е активиран' : 'Потребителят е деактивиран')
     },
     onError: (error: Error) => {
       console.error('Error toggling user active:', error)
