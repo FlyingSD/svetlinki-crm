@@ -25,12 +25,24 @@ export default function LoginPage() {
     <div className="min-h-screen bg-gradient-to-br from-cream-50 via-white to-amber-50 flex items-center justify-center p-4 relative overflow-hidden">
       {/* Background Animated Symbols */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-[10%] left-[10%] text-amber-200 text-4xl font-bold animate-float opacity-50">+</div>
-        <div className="absolute top-[20%] right-[15%] text-orange-200 text-3xl font-bold animate-float-delayed opacity-50">÷</div>
-        <div className="absolute bottom-[15%] left-[20%] text-amber-300 text-5xl font-bold animate-float opacity-30">×</div>
-        <div className="absolute bottom-[25%] right-[10%] text-orange-200 text-4xl font-bold animate-float-delayed opacity-40">−</div>
-        <div className="absolute top-[40%] left-[5%] text-amber-100 text-6xl font-serif animate-float opacity-20">π</div>
-        <div className="absolute top-[15%] right-[30%] text-orange-100 text-2xl font-bold animate-float opacity-60">∑</div>
+        <div className="absolute top-[10%] left-[10%] text-amber-200 text-4xl font-bold animate-float opacity-50">
+          +
+        </div>
+        <div className="absolute top-[20%] right-[15%] text-orange-200 text-3xl font-bold animate-float-delayed opacity-50">
+          ÷
+        </div>
+        <div className="absolute bottom-[15%] left-[20%] text-amber-300 text-5xl font-bold animate-float opacity-30">
+          ×
+        </div>
+        <div className="absolute bottom-[25%] right-[10%] text-orange-200 text-4xl font-bold animate-float-delayed opacity-40">
+          −
+        </div>
+        <div className="absolute top-[40%] left-[5%] text-amber-100 text-6xl font-serif animate-float opacity-20">
+          π
+        </div>
+        <div className="absolute top-[15%] right-[30%] text-orange-100 text-2xl font-bold animate-float opacity-60">
+          ∑
+        </div>
 
         {/* Floating Particles */}
         <div className="absolute top-1/4 left-1/3 w-3 h-3 bg-amber-300 rounded-full animate-float opacity-20 blur-[1px]" />
@@ -49,9 +61,7 @@ export default function LoginPage() {
           <p className="text-sm font-semibold text-gray-600 tracking-[0.2em] uppercase mb-1">
             Учебен Център
           </p>
-          <h1 className="text-4xl font-bold text-gray-900 tracking-tight">
-            СВЕТЛИНКИ
-          </h1>
+          <h1 className="text-4xl font-bold text-gray-900 tracking-tight">СВЕТЛИНКИ</h1>
         </div>
 
         {/* Login Card */}
@@ -62,10 +72,11 @@ export default function LoginPage() {
               type="button"
               onClick={() => setIsSignUp(false)}
               data-testid="login-tab"
-              className={`flex-1 py-3 px-4 rounded-xl font-semibold text-sm transition-all duration-300 ${!isSignUp
+              className={`flex-1 py-3 px-4 rounded-xl font-semibold text-sm transition-all duration-300 ${
+                !isSignUp
                   ? 'bg-white text-amber-600 shadow-sm ring-1 ring-black/5'
                   : 'text-gray-500 hover:text-gray-700'
-                }`}
+              }`}
             >
               Вход
             </button>
@@ -73,10 +84,11 @@ export default function LoginPage() {
               type="button"
               onClick={() => setIsSignUp(true)}
               data-testid="signup-tab"
-              className={`flex-1 py-3 px-4 rounded-xl font-semibold text-sm transition-all duration-300 ${isSignUp
+              className={`flex-1 py-3 px-4 rounded-xl font-semibold text-sm transition-all duration-300 ${
+                isSignUp
                   ? 'bg-white text-amber-600 shadow-sm ring-1 ring-black/5'
                   : 'text-gray-500 hover:text-gray-700'
-                }`}
+              }`}
             >
               Регистрация
             </button>
@@ -160,23 +172,35 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {/* Demo Credentials */}
-          {!isSignUp && (
+          {/* Demo Credentials - Only shown if VITE_SHOW_DEMO_CREDENTIALS=true */}
+          {!isSignUp && import.meta.env.VITE_SHOW_DEMO_CREDENTIALS === 'true' && (
             <div className="mt-8 p-5 bg-amber-50/50 rounded-2xl border border-amber-100/50 animate-fade-in">
               <h3 className="text-sm font-bold text-amber-800/80 mb-3 flex items-center gap-2 uppercase tracking-wide">
                 <span className="text-lg">🔐</span>
                 Демо достъп
               </h3>
               <div className="space-y-2 bg-white/50 p-3 rounded-xl border border-amber-100/30">
-                <div className="flex items-center justify-between text-sm group cursor-pointer hover:bg-white p-1.5 rounded-lg transition-colors"
-                  onClick={() => navigator.clipboard.writeText('admin@svetlinki.bg')}>
+                <div
+                  className="flex items-center justify-between text-sm group cursor-pointer hover:bg-white p-1.5 rounded-lg transition-colors"
+                  onClick={() =>
+                    navigator.clipboard.writeText(import.meta.env.VITE_DEMO_EMAIL || '')
+                  }
+                >
                   <span className="text-gray-500">Email:</span>
-                  <code className="bg-amber-100/50 px-2 py-0.5 rounded text-amber-900 font-mono font-medium group-hover:bg-amber-200/50 transition-colors">admin@svetlinki.bg</code>
+                  <code className="bg-amber-100/50 px-2 py-0.5 rounded text-amber-900 font-mono font-medium group-hover:bg-amber-200/50 transition-colors">
+                    {import.meta.env.VITE_DEMO_EMAIL}
+                  </code>
                 </div>
-                <div className="flex items-center justify-between text-sm group cursor-pointer hover:bg-white p-1.5 rounded-lg transition-colors"
-                  onClick={() => navigator.clipboard.writeText('REDACTED_PASSWORD')}>
+                <div
+                  className="flex items-center justify-between text-sm group cursor-pointer hover:bg-white p-1.5 rounded-lg transition-colors"
+                  onClick={() =>
+                    navigator.clipboard.writeText(import.meta.env.VITE_DEMO_PASSWORD || '')
+                  }
+                >
                   <span className="text-gray-500">Pass:</span>
-                  <code className="bg-amber-100/50 px-2 py-0.5 rounded text-amber-900 font-mono font-medium group-hover:bg-amber-200/50 transition-colors">REDACTED_PASSWORD</code>
+                  <code className="bg-amber-100/50 px-2 py-0.5 rounded text-amber-900 font-mono font-medium group-hover:bg-amber-200/50 transition-colors">
+                    {import.meta.env.VITE_DEMO_PASSWORD}
+                  </code>
                 </div>
               </div>
             </div>
