@@ -21,21 +21,16 @@ export function useAuth() {
   const [user, setUser] = useState<FirebaseUser | null>(null)
   const [userData, setUserData] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
-  // 🚀 PERF: Separate loading state for user data (doesn't block initial render)
   const [userDataLoading, setUserDataLoading] = useState(false)
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser)
 
-      // 🚀 PERF: Set loading=false immediately after auth check
-      // This allows UI to render while user data loads in background
-      setLoading(false)
-
       if (firebaseUser) {
         setUserDataLoading(true)
 
-        // Fetch user data from Firestore (non-blocking for UI)
+        // Fetch user data from Firestore
         const userDocRef = doc(db, 'users', firebaseUser?.uid)
         const userDoc = await getDoc(userDocRef)
 
@@ -58,8 +53,13 @@ export function useAuth() {
         }
 
         setUserDataLoading(false)
+        // 🔧 FIX: Only set loading=false AFTER userData is loaded
+        // This prevents hooks from re-subscribing when userData changes from null to actual data
+        setLoading(false)
       } else {
         setUserData(null)
+        // For logged-out users, set loading=false immediately
+        setLoading(false)
       }
     })
 
