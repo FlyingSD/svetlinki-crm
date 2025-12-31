@@ -4,6 +4,7 @@ import { getFirestore, enableIndexedDbPersistence } from 'firebase/firestore'
 import { getStorage } from 'firebase/storage'
 import { getFunctions } from 'firebase/functions'
 import { getMessaging, isSupported, type Messaging } from 'firebase/messaging'
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check'
 
 // Firebase configuration from environment variables
 const firebaseConfig = {
@@ -17,6 +18,31 @@ const firebaseConfig = {
 
 // Initialize Firebase
 export const app = initializeApp(firebaseConfig)
+
+// 🔒 SECURITY: Firebase App Check - Protects against bots and abuse
+// Requires reCAPTCHA Enterprise setup in Google Cloud Console
+// https://console.cloud.google.com/security/recaptcha
+const appCheckSiteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY
+
+if (appCheckSiteKey) {
+  try {
+    // Enable debug mode in development (allows localhost)
+    if (import.meta.env.DEV) {
+      // @ts-expect-error - Debug token for development
+      self.FIREBASE_APPCHECK_DEBUG_TOKEN = true
+    }
+
+    initializeAppCheck(app, {
+      provider: new ReCaptchaEnterpriseProvider(appCheckSiteKey),
+      isTokenAutoRefreshEnabled: true, // Auto-refresh tokens before expiry
+    })
+    console.log('🛡️ Firebase App Check initialized')
+  } catch (error) {
+    console.warn('⚠️ Firebase App Check initialization failed:', error)
+  }
+} else {
+  console.warn('⚠️ VITE_RECAPTCHA_SITE_KEY not set - App Check disabled')
+}
 
 // Initialize Firebase services
 export const auth = getAuth(app)
@@ -51,7 +77,9 @@ let messaging: Messaging | null = null
  * Call this before using FCM features
  */
 export async function getMessagingInstance(): Promise<Messaging | null> {
-  if (messaging) {return messaging}
+  if (messaging) {
+    return messaging
+  }
 
   try {
     const supported = await isSupported()
