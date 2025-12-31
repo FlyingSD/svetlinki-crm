@@ -38,6 +38,7 @@ import { useViewAs } from '@/hooks/useViewAs'
 import { useStudents } from '@/hooks/useStudents'
 import { useParents } from '@/hooks/useParents'
 import { useGroups } from '@/hooks/useGroups'
+import { useDebounce } from '@/hooks/useDebounce'
 import { isAdmin, getRoleDisplayName, getRoleBadgeColor } from '@/utils/permissions'
 import { triggerHaptic } from '@/utils/touchGestures'
 import { FeatureName } from '@/types'
@@ -220,6 +221,7 @@ export default function Layout() {
   const [addMenuOpen, setAddMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+  const debouncedSearch = useDebounce(searchQuery, 300) // Debounce search for performance
 
   // Modal states for direct opening from Add menu
   const [studentModalOpen, setStudentModalOpen] = useState(false)
@@ -249,9 +251,9 @@ export default function Layout() {
   const { parents } = useParents()
   const { groups } = useGroups()
 
-  // Global search results
+  // Global search results (uses debounced value to reduce re-renders)
   const searchResults = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim()
+    const q = debouncedSearch.toLowerCase().trim()
     if (q.length < 2) {
       return { students: [], parents: [], groups: [] }
     }
@@ -285,7 +287,7 @@ export default function Layout() {
       parents: filteredParents,
       groups: filteredGroups,
     }
-  }, [searchQuery, students, parents, groups])
+  }, [debouncedSearch, students, parents, groups])
 
   // Get effective role (actual role or view-as role for admins)
   const actualRole = userData?.role || 'parent'

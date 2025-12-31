@@ -76,7 +76,9 @@ export default function VideoSettingsTab() {
 
   const handleDeleteVideo = async (video: VideoType) => {
     // eslint-disable-next-line no-alert
-    if (!confirm(`Сигурни ли сте, че искате да изтриете "${video.title}"?`)) {return}
+    if (!confirm(`Сигурни ли сте, че искате да изтриете "${video.title}"?`)) {
+      return
+    }
     await deleteVideo.mutateAsync(video.id)
   }
 
@@ -87,11 +89,15 @@ export default function VideoSettingsTab() {
 
   const handleDeleteProfile = async (profile: VideoAccessProfile) => {
     if (profile.studentCount > 0) {
-      toast.error(`Този профил има ${profile.studentCount} ученика. Първо ги преместете в друг профил.`)
+      toast.error(
+        `Този профил има ${profile.studentCount} ученика. Първо ги преместете в друг профил.`
+      )
       return
     }
     // eslint-disable-next-line no-alert
-    if (!confirm(`Сигурни ли сте, че искате да изтриете профил "${profile.name}"?`)) {return}
+    if (!confirm(`Сигурни ли сте, че искате да изтриете профил "${profile.name}"?`)) {
+      return
+    }
     await deleteProfile.mutateAsync(profile.id)
   }
 
@@ -145,15 +151,10 @@ export default function VideoSettingsTab() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold text-gray-900">Видео достъп</h2>
-          <p className="text-gray-600 mt-1">
-            Управление на видеа и профили за достъп
-          </p>
+          <p className="text-gray-600 mt-1">Управление на видеа и профили за достъп</p>
         </div>
         <div className="flex gap-2">
-          <button
-            onClick={() => setShowProfileModal(true)}
-            className="btn btn-secondary"
-          >
+          <button onClick={() => setShowProfileModal(true)} className="btn btn-secondary">
             <Layers className="w-5 h-5" />
             Нов профил
           </button>
@@ -207,18 +208,14 @@ export default function VideoSettingsTab() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <h4 className="font-semibold text-gray-900 truncate">
-                            {profile.name}
-                          </h4>
+                          <h4 className="font-semibold text-gray-900 truncate">{profile.name}</h4>
                           {profile.isDefault && (
                             <span className="px-2 py-0.5 bg-violet-100 text-violet-700 text-xs rounded-full">
                               Default
                             </span>
                           )}
                         </div>
-                        <p className="text-sm text-gray-500 mt-1">
-                          {getProfileTypeLabel(profile)}
-                        </p>
+                        <p className="text-sm text-gray-500 mt-1">{getProfileTypeLabel(profile)}</p>
                         <div className="flex items-center gap-1 mt-2 text-xs text-gray-500">
                           <UserCheck className="w-3.5 h-3.5" />
                           <span>{profile.studentCount} ученика</span>
@@ -360,6 +357,7 @@ export default function VideoSettingsTab() {
                                 <img
                                   src={video.thumbnailUrl}
                                   alt={video.title}
+                                  loading="lazy"
                                   className="w-full h-full object-cover"
                                 />
                               ) : (
@@ -459,18 +457,11 @@ export default function VideoSettingsTab() {
 
       {/* Modals */}
       {showVideoModal && (
-        <VideoModal
-          video={editingVideo}
-          onClose={closeVideoModal}
-          nextOrder={nextVideoOrder}
-        />
+        <VideoModal video={editingVideo} onClose={closeVideoModal} nextOrder={nextVideoOrder} />
       )}
 
       {showProfileModal && (
-        <VideoProfileModal
-          profile={editingProfile}
-          onClose={closeProfileModal}
-        />
+        <VideoProfileModal profile={editingProfile} onClose={closeProfileModal} />
       )}
 
       {bulkAssignProfile && (

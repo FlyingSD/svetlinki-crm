@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, lazy, Suspense } from 'react'
 import {
   Shield,
   Users,
@@ -15,24 +15,34 @@ import {
   PieChart,
   Bell,
   Video,
+  Loader2,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { isAdmin } from '@/utils/permissions'
-
-// Import all tab components
-import UserManagementTab from '@/components/admin/UserManagementTab'
-import GeneralSettingsTab from '@/components/admin/GeneralSettingsTab'
-import PermissionsTab from '@/components/admin/PermissionsTab'
-import SystemConfigTab from '@/components/admin/SystemConfigTab'
-import FinancialSettingsTab from '@/components/admin/FinancialSettingsTab'
-import FinancialReportsTab from '@/components/admin/FinancialReportsTab'
-import ExportTab from '@/components/admin/ExportTab'
-import AuditLogTab from '@/components/admin/AuditLogTab'
-import DataExplorerTab from '@/components/admin/DataExplorerTab'
-import SystemHealthTab from '@/components/admin/SystemHealthTab'
-import NotificationSettingsTab from '@/components/admin/NotificationSettingsTab'
-import VideoSettingsTab from '@/components/admin/VideoSettingsTab'
 import ExitImpersonateBanner from '@/components/admin/ExitImpersonateBanner'
+
+// Lazy load tab components - only loads the active tab (~200KB saved on initial load)
+const UserManagementTab = lazy(() => import('@/components/admin/UserManagementTab'))
+const GeneralSettingsTab = lazy(() => import('@/components/admin/GeneralSettingsTab'))
+const PermissionsTab = lazy(() => import('@/components/admin/PermissionsTab'))
+const SystemConfigTab = lazy(() => import('@/components/admin/SystemConfigTab'))
+const FinancialSettingsTab = lazy(() => import('@/components/admin/FinancialSettingsTab'))
+const FinancialReportsTab = lazy(() => import('@/components/admin/FinancialReportsTab'))
+const ExportTab = lazy(() => import('@/components/admin/ExportTab'))
+const AuditLogTab = lazy(() => import('@/components/admin/AuditLogTab'))
+const DataExplorerTab = lazy(() => import('@/components/admin/DataExplorerTab'))
+const SystemHealthTab = lazy(() => import('@/components/admin/SystemHealthTab'))
+const NotificationSettingsTab = lazy(() => import('@/components/admin/NotificationSettingsTab'))
+const VideoSettingsTab = lazy(() => import('@/components/admin/VideoSettingsTab'))
+
+// Loading fallback for tabs
+function TabLoader() {
+  return (
+    <div className="flex items-center justify-center py-12">
+      <Loader2 className="w-8 h-8 text-primary animate-spin" />
+    </div>
+  )
+}
 
 type TabId =
   | 'users'
@@ -252,23 +262,25 @@ export default function AdministrativeSettingsPage() {
           })}
         </div>
 
-        {/* Tab Content */}
+        {/* Tab Content - Lazy loaded */}
         <div className="mt-8">
-          {activeTab === 'users' && <UserManagementTab />}
-          {activeTab === 'settings' && <GeneralSettingsTab />}
-          {activeTab === 'permissions' && <PermissionsTab />}
-          {activeTab === 'sysconfig' && <SystemConfigTab />}
-          {activeTab === 'financial' && <FinancialSettingsTab />}
-          {activeTab === 'reports' && <FinancialReportsTab />}
-          {activeTab === 'notifications' && <NotificationSettingsTab />}
-          {activeTab === 'videos' && <VideoSettingsTab />}
-          {activeTab === 'export' && <ExportTab />}
-          {activeTab === 'audit' && <AuditLogTab />}
+          <Suspense fallback={<TabLoader />}>
+            {activeTab === 'users' && <UserManagementTab />}
+            {activeTab === 'settings' && <GeneralSettingsTab />}
+            {activeTab === 'permissions' && <PermissionsTab />}
+            {activeTab === 'sysconfig' && <SystemConfigTab />}
+            {activeTab === 'financial' && <FinancialSettingsTab />}
+            {activeTab === 'reports' && <FinancialReportsTab />}
+            {activeTab === 'notifications' && <NotificationSettingsTab />}
+            {activeTab === 'videos' && <VideoSettingsTab />}
+            {activeTab === 'export' && <ExportTab />}
+            {activeTab === 'audit' && <AuditLogTab />}
 
-          {/* Placeholder for upcoming features */}
-          {activeTab === 'templates' && <ComingSoonPlaceholder feature="Templates Editor" />}
-          {activeTab === 'health' && <SystemHealthTab />}
-          {activeTab === 'explorer' && <DataExplorerTab />}
+            {/* Placeholder for upcoming features */}
+            {activeTab === 'templates' && <ComingSoonPlaceholder feature="Templates Editor" />}
+            {activeTab === 'health' && <SystemHealthTab />}
+            {activeTab === 'explorer' && <DataExplorerTab />}
+          </Suspense>
         </div>
       </div>
     </>

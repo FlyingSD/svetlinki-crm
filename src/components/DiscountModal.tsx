@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, memo } from 'react'
 import { useModalAccessibility } from '@/hooks/useModalAccessibility'
 import { X, Save, Calendar, Percent, User, FileText, ToggleLeft, DollarSign } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -13,7 +13,7 @@ interface DiscountModalProps {
   onClose: () => void
 }
 
-export default function DiscountModal({ discount, onClose }: DiscountModalProps) {
+function DiscountModal({ discount, onClose }: DiscountModalProps) {
   // 🔒 Accessibility: ESC key, focus trap, body scroll lock
   const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
 
@@ -131,10 +131,7 @@ export default function DiscountModal({ discount, onClose }: DiscountModalProps)
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-white/20 rounded-xl transition-colors"
-          >
+          <button onClick={onClose} className="p-2 hover:bg-white/20 rounded-xl transition-colors">
             <X className="w-6 h-6 text-white" />
           </button>
         </div>
@@ -144,7 +141,6 @@ export default function DiscountModal({ discount, onClose }: DiscountModalProps)
           <div className="p-6 space-y-4">
             {/* Bento Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-
               {/* Student Selection */}
               <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
                 <div className="flex items-center gap-2 mb-4">
@@ -170,9 +166,7 @@ export default function DiscountModal({ discount, onClose }: DiscountModalProps)
                     ))}
                 </select>
                 {discount && (
-                  <p className="text-xs text-gray-500 mt-2">
-                    Ученикът не може да бъде променен
-                  </p>
+                  <p className="text-xs text-gray-500 mt-2">Ученикът не може да бъде променен</p>
                 )}
               </div>
 
@@ -193,9 +187,7 @@ export default function DiscountModal({ discount, onClose }: DiscountModalProps)
                   />
                   <div>
                     <span className="font-medium text-gray-700">Отстъпката е активна</span>
-                    <p className="text-xs text-gray-500">
-                      Деактивирайте за временно спиране
-                    </p>
+                    <p className="text-xs text-gray-500">Деактивирайте за временно спиране</p>
                   </div>
                 </label>
               </div>
@@ -302,10 +294,16 @@ export default function DiscountModal({ discount, onClose }: DiscountModalProps)
                         className="w-full px-4 py-3 pr-16 border border-gray-200 rounded-xl focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition-all bg-gray-50"
                         placeholder={formData.type === 'Процент' ? '10' : '50.00'}
                         value={formData?.value || ''}
-                        onChange={(e) => setFormData({ ...formData, value: Number(e?.target.value) })}
+                        onChange={(e) =>
+                          setFormData({ ...formData, value: Number(e?.target.value) })
+                        }
                       />
                       <div className="absolute right-3 top-1/2 -translate-y-1/2 font-medium text-gray-600">
-                        {formData.type === 'Процент' ? '%' : primaryCurrency === 'EUR' ? '€' : 'лв.'}
+                        {formData.type === 'Процент'
+                          ? '%'
+                          : primaryCurrency === 'EUR'
+                            ? '€'
+                            : 'лв.'}
                       </div>
                     </div>
                   )}
@@ -414,3 +412,5 @@ export default function DiscountModal({ discount, onClose }: DiscountModalProps)
     </div>
   )
 }
+
+export default memo(DiscountModal)

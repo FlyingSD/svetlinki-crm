@@ -1,6 +1,18 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, memo } from 'react'
 import { useModalAccessibility } from '@/hooks/useModalAccessibility'
-import { X, Save, User, Phone, Mail, Building2, MapPin, CreditCard, Heart, ChevronDown, ChevronUp } from 'lucide-react'
+import {
+  X,
+  Save,
+  User,
+  Phone,
+  Mail,
+  Building2,
+  MapPin,
+  CreditCard,
+  Heart,
+  ChevronDown,
+  ChevronUp,
+} from 'lucide-react'
 import { useAddParent, useUpdateParent } from '@/hooks/useParents'
 import { useSystemConfig } from '@/hooks/useSystemConfig'
 import { Parent, ParentFormValues } from '@/types'
@@ -11,7 +23,7 @@ interface ParentModalProps {
   onParentCreated?: (parentId: string) => void
 }
 
-export default function ParentModal({ parent, onClose, onParentCreated }: ParentModalProps) {
+function ParentModal({ parent, onClose, onParentCreated }: ParentModalProps) {
   // 🔒 Accessibility: ESC key, focus trap, body scroll lock
   const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
 
@@ -81,7 +93,11 @@ export default function ParentModal({ parent, onClose, onParentCreated }: Parent
   }
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-2 sm:p-4" role="presentation" onClick={onClose}>
+    <div
+      className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-2 sm:p-4"
+      role="presentation"
+      onClick={onClose}
+    >
       <div
         ref={modalRef}
         role="dialog"
@@ -101,9 +117,7 @@ export default function ParentModal({ parent, onClose, onParentCreated }: Parent
               <h2 id="parent-modal-title" className="text-lg sm:text-2xl font-bold text-white">
                 {parent ? 'Редактиране на родител' : 'Нов родител'}
               </h2>
-              {parent && (
-                <p className="text-white/80 text-sm">{parent.phone}</p>
-              )}
+              {parent && <p className="text-white/80 text-sm">{parent.phone}</p>}
             </div>
           </div>
           <button
@@ -118,7 +132,6 @@ export default function ParentModal({ parent, onClose, onParentCreated }: Parent
         <form onSubmit={handleSubmit} className="p-4 sm:p-6">
           {/* Bento Grid Layout */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-
             {/* Section: Основна информация */}
             <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100">
               <div className="flex items-center gap-2 mb-4">
@@ -147,40 +160,48 @@ export default function ParentModal({ parent, onClose, onParentCreated }: Parent
 
                 {/* Relationship */}
                 <div>
-                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">Родство</label>
+                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                    Родство
+                  </label>
                   <select
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all text-gray-900"
                     value={formData?.relationship || ''}
                     onChange={(e) =>
                       setFormData({
                         ...formData,
-                        relationship: (e.target.value || undefined),
+                        relationship: e.target.value || undefined,
                       })
                     }
                   >
                     <option value="">Изберете...</option>
                     {systemConfig.relationshipTypes?.map((type) => (
-                      <option key={type} value={type}>{type}</option>
+                      <option key={type} value={type}>
+                        {type}
+                      </option>
                     ))}
                   </select>
                 </div>
 
                 {/* Payment Method */}
                 <div>
-                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">Метод на плащане</label>
+                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                    Метод на плащане
+                  </label>
                   <select
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all text-gray-900"
                     value={formData?.paymentMethod || ''}
                     onChange={(e) =>
                       setFormData({
                         ...formData,
-                        paymentMethod: (e.target.value || undefined),
+                        paymentMethod: e.target.value || undefined,
                       })
                     }
                   >
                     <option value="">Изберете...</option>
                     {systemConfig.paymentMethods?.map((method) => (
-                      <option key={method} value={method}>{method}</option>
+                      <option key={method} value={method}>
+                        {method}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -215,7 +236,9 @@ export default function ParentModal({ parent, onClose, onParentCreated }: Parent
 
                 {/* Phone 2 */}
                 <div>
-                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">Втори телефон</label>
+                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                    Втори телефон
+                  </label>
                   <input
                     type="tel"
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900"
@@ -227,7 +250,9 @@ export default function ParentModal({ parent, onClose, onParentCreated }: Parent
 
                 {/* Email */}
                 <div>
-                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">Имейл</label>
+                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                    Имейл
+                  </label>
                   <input
                     type="email"
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900"
@@ -251,7 +276,9 @@ export default function ParentModal({ parent, onClose, onParentCreated }: Parent
               <div className="space-y-4">
                 {/* Address */}
                 <div>
-                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">Улица и номер</label>
+                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                    Улица и номер
+                  </label>
                   <input
                     type="text"
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all text-gray-900"
@@ -263,7 +290,9 @@ export default function ParentModal({ parent, onClose, onParentCreated }: Parent
 
                 {/* City */}
                 <div>
-                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">Град</label>
+                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                    Град
+                  </label>
                   <input
                     type="text"
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all text-gray-900"
@@ -299,7 +328,9 @@ export default function ParentModal({ parent, onClose, onParentCreated }: Parent
                 <div className="space-y-4">
                   {/* Company Name */}
                   <div>
-                    <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">Име на фирма</label>
+                    <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                      Име на фирма
+                    </label>
                     <input
                       type="text"
                       className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all text-gray-900"
@@ -311,7 +342,9 @@ export default function ParentModal({ parent, onClose, onParentCreated }: Parent
 
                   {/* Company VAT */}
                   <div>
-                    <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">ЕИК/БУЛСТАТ</label>
+                    <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                      ЕИК/БУЛСТАТ
+                    </label>
                     <input
                       type="text"
                       className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all text-gray-900"
@@ -324,13 +357,17 @@ export default function ParentModal({ parent, onClose, onParentCreated }: Parent
 
                   {/* Company Address */}
                   <div>
-                    <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">Адрес за фактури</label>
+                    <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                      Адрес за фактури
+                    </label>
                     <input
                       type="text"
                       className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all text-gray-900"
                       placeholder="гр. София, ул. Бизнес №1"
                       value={formData?.companyAddress}
-                      onChange={(e) => setFormData({ ...formData, companyAddress: e?.target.value })}
+                      onChange={(e) =>
+                        setFormData({ ...formData, companyAddress: e?.target.value })
+                      }
                     />
                   </div>
                 </div>
@@ -354,7 +391,6 @@ export default function ParentModal({ parent, onClose, onParentCreated }: Parent
                 onChange={(e) => setFormData({ ...formData, notes: e?.target.value })}
               />
             </div>
-
           </div>
 
           {/* Sticky Footer Actions */}
@@ -390,3 +426,5 @@ export default function ParentModal({ parent, onClose, onParentCreated }: Parent
     </div>
   )
 }
+
+export default memo(ParentModal)

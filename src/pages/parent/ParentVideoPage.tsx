@@ -59,7 +59,9 @@ export default function ParentVideoPage() {
 
   // Auto-select first video when loaded
   const selectedVideo = useMemo(() => {
-    if (!safeVideos.length) {return null}
+    if (!safeVideos.length) {
+      return null
+    }
     if (selectedVideoId) {
       return safeVideos.find((v) => v.id === selectedVideoId) || null
     }
@@ -190,10 +192,7 @@ export default function ParentVideoPage() {
           >
             <Film className="w-4 h-4 text-white" />
           </div>
-          <h3
-            className="text-lg font-bold text-white"
-            style={{ fontFamily: 'Nunito, sans-serif' }}
-          >
+          <h3 className="text-lg font-bold text-white" style={{ fontFamily: 'Nunito, sans-serif' }}>
             Всички видеа
           </h3>
           <span className="text-white/40 text-sm">({safeVideos.length})</span>
@@ -212,13 +211,17 @@ export default function ParentVideoPage() {
                 className={`w-full glass-panel rounded-xl p-3 flex items-center gap-3 text-left transition-all active:scale-[0.98] ${
                   isSelected ? 'ring-2' : ''
                 }`}
-                style={{
-                  borderLeft: isSelected ? `3px solid ${colorTheme.color}` : '3px solid transparent',
-                  boxShadow: isSelected
-                    ? `0 4px 16px rgba(0, 0, 0, 0.3), 0 0 0 1px ${colorTheme.glow} inset`
-                    : undefined,
-                  '--ring-color': colorTheme.color,
-                } as React.CSSProperties}
+                style={
+                  {
+                    borderLeft: isSelected
+                      ? `3px solid ${colorTheme.color}`
+                      : '3px solid transparent',
+                    boxShadow: isSelected
+                      ? `0 4px 16px rgba(0, 0, 0, 0.3), 0 0 0 1px ${colorTheme.glow} inset`
+                      : undefined,
+                    '--ring-color': colorTheme.color,
+                  } as React.CSSProperties
+                }
               >
                 {/* Thumbnail */}
                 <div className="relative w-20 h-12 rounded-lg overflow-hidden bg-black/40 flex-shrink-0">
@@ -226,6 +229,7 @@ export default function ParentVideoPage() {
                     <img
                       src={video.thumbnailUrl}
                       alt={video.title}
+                      loading="lazy"
                       className="w-full h-full object-cover"
                     />
                   ) : (
@@ -297,16 +301,10 @@ export default function ParentVideoPage() {
       {/* Total Duration */}
       <motion.div variants={itemVariants}>
         <div className="glass-panel rounded-xl p-4 flex items-center justify-between">
-          <span
-            className="text-white/60 text-sm"
-            style={{ fontFamily: 'Quicksand, sans-serif' }}
-          >
+          <span className="text-white/60 text-sm" style={{ fontFamily: 'Quicksand, sans-serif' }}>
             Общо времетраене:
           </span>
-          <span
-            className="font-bold text-[#FDD649]"
-            style={{ fontFamily: 'Nunito, sans-serif' }}
-          >
+          <span className="font-bold text-[#FDD649]" style={{ fontFamily: 'Nunito, sans-serif' }}>
             {formatVideoDuration(safeVideos.reduce((sum, v) => sum + v.duration, 0))}
           </span>
         </div>

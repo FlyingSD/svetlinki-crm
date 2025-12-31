@@ -34,7 +34,9 @@ export default function Leaderboard({ limit = 20 }: LeaderboardProps) {
 
   // Filter by search
   const filteredEntries = useMemo(() => {
-    if (!searchTerm) {return entries}
+    if (!searchTerm) {
+      return entries
+    }
     return entries.filter((entry) =>
       entry.studentName.toLowerCase().includes(searchTerm.toLowerCase())
     )
@@ -112,9 +114,7 @@ export default function Leaderboard({ limit = 20 }: LeaderboardProps) {
         <table className="w-full">
           <thead className="bg-gray-50 border-b border-gray-100">
             <tr>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                #
-              </th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">#</th>
               <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
                 Ученик
               </th>
@@ -214,9 +214,7 @@ function PodiumCard({ entry, place, showTokens, showLevel }: PodiumCardProps) {
   const Icon = config.icon
 
   return (
-    <div
-      className={`${config.bgClass} rounded-xl p-4 text-center ${config.scale} ${config.order}`}
-    >
+    <div className={`${config.bgClass} rounded-xl p-4 text-center ${config.scale} ${config.order}`}>
       <div
         className={`${config.avatarSize} ${config.iconBg} rounded-full flex items-center justify-center mx-auto mb-2 ${place === 1 ? 'shadow-md' : ''}`}
       >
@@ -235,9 +233,7 @@ function PodiumCard({ entry, place, showTokens, showLevel }: PodiumCardProps) {
             {entry.totalEarned}
           </p>
           <p className={`text-xs ${config.textColor} opacity-70`}>общо спечелени</p>
-          <p className={`text-sm ${config.textColor} opacity-60 mt-1`}>
-            🪙 {entry.tokens} налични
-          </p>
+          <p className={`text-sm ${config.textColor} opacity-60 mt-1`}>🪙 {entry.tokens} налични</p>
         </>
       )}
       {showLevel && !showTokens && (
@@ -259,14 +255,22 @@ interface LeaderboardRowProps {
 
 function LeaderboardRow({ entry, index, showTokens, showLevel }: LeaderboardRowProps) {
   const getRankStyle = (idx: number) => {
-    if (idx === 0) {return 'bg-amber-400 text-amber-900'}
-    if (idx === 1) {return 'bg-gray-300 text-gray-700'}
-    if (idx === 2) {return 'bg-orange-300 text-orange-800'}
+    if (idx === 0) {
+      return 'bg-amber-400 text-amber-900'
+    }
+    if (idx === 1) {
+      return 'bg-gray-300 text-gray-700'
+    }
+    if (idx === 2) {
+      return 'bg-orange-300 text-orange-800'
+    }
     return 'bg-gray-100 text-gray-600'
   }
 
   const getRowBg = (idx: number) => {
-    if (idx < 3) {return 'bg-amber-50/30'}
+    if (idx < 3) {
+      return 'bg-amber-50/30'
+    }
     return ''
   }
 
@@ -299,6 +303,7 @@ function LeaderboardRow({ entry, index, showTokens, showLevel }: LeaderboardRowP
             <img
               src={entry.studentAvatar}
               alt={entry.studentName}
+              loading="lazy"
               className="w-10 h-10 rounded-full object-cover"
             />
           ) : (

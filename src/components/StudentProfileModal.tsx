@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, memo } from 'react'
 import { useModalAccessibility } from '@/hooks/useModalAccessibility'
 import {
   X,
@@ -54,7 +54,7 @@ interface StudentProfileModalProps {
  * - Print functionality
  * - Edit/Delete actions (admin only)
  */
-export default function StudentProfileModal({ student, onClose, onEdit, onPay }: StudentProfileModalProps) {
+function StudentProfileModal({ student, onClose, onEdit, onPay }: StudentProfileModalProps) {
   // 🔒 Accessibility: ESC key, focus trap, body scroll lock
   const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
 
@@ -84,11 +84,11 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
     if (showQR && !qrDataUrl && student.studentCode) {
       setQrLoading(true)
       generateQRCodeDataUrl(student.studentCode, { width: 250 })
-        .then(url => {
+        .then((url) => {
           setQrDataUrl(url)
           setQrLoading(false)
         })
-        .catch(err => {
+        .catch((err) => {
           console.error('Error generating QR:', err)
           setQrLoading(false)
           toast.error('Грешка при генериране на QR код')
@@ -120,23 +120,29 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
 
   // Get student's parents
   const studentParents = useMemo(() => {
-    if (!parents || !student.parentIds || student.parentIds.length === 0) {return []}
-    return parents.filter(p => student.parentIds?.includes(p.id))
+    if (!parents || !student.parentIds || student.parentIds.length === 0) {
+      return []
+    }
+    return parents.filter((p) => student.parentIds?.includes(p.id))
   }, [parents, student.parentIds])
 
   // Calculate totals
   const totalPaid = useMemo(() => {
-    if (!payments) {return 0}
+    if (!payments) {
+      return 0
+    }
     return payments.reduce((sum, p) => sum + p.amount, 0)
   }, [payments])
 
   // Group payments by month
   const paymentsByMonth = useMemo(() => {
-    if (!payments) {return {}}
+    if (!payments) {
+      return {}
+    }
 
     const groups: Record<string, Payment[]> = {}
 
-    payments.forEach(payment => {
+    payments.forEach((payment) => {
       const date = payment.date instanceof Date ? payment.date : payment.date.toDate()
       const monthKey = date.toLocaleDateString('bg-BG', { year: 'numeric', month: 'long' })
 
@@ -151,13 +157,19 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
 
   // Get materials purchased (payments with article field - non-empty means materials)
   const materialsPurchased = useMemo(() => {
-    if (!payments) {return []}
+    if (!payments) {
+      return []
+    }
     // Filter payments where article is one of the material types (not empty)
-    return payments.filter(p => p.article)
+    return payments.filter((p) => p.article)
   }, [payments])
 
   const handleDelete = async () => {
-    if (!window.confirm(`Сигурни ли сте, че искате да изтриете ${student.name}?\n\nУченикът ще бъде маркиран като изтрит, но данните ще се запазят в архива.`)) {
+    if (
+      !window.confirm(
+        `Сигурни ли сте, че искате да изтриете ${student.name}?\n\nУченикът ще бъде маркиран като изтрит, но данните ще се запазят в архива.`
+      )
+    ) {
       return
     }
 
@@ -243,14 +255,20 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
 
   // Calculate if payment is overdue
   const isOverdue = useMemo(() => {
-    if (!student.dueDate) {return false}
+    if (!student.dueDate) {
+      return false
+    }
     const dueDate = student.dueDate instanceof Date ? student.dueDate : student.dueDate.toDate()
     return dueDate < new Date()
   }, [student.dueDate])
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 print:hidden" role="presentation" onClick={onClose}>
+      <div
+        className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 print:hidden"
+        role="presentation"
+        onClick={onClose}
+      >
         <div
           ref={modalRef}
           role="dialog"
@@ -267,7 +285,9 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
                 <GraduationCap className="w-7 h-7 text-white" />
               </div>
               <div>
-                <h2 id="student-profile-modal-title" className="text-2xl font-bold text-white">{student.name}</h2>
+                <h2 id="student-profile-modal-title" className="text-2xl font-bold text-white">
+                  {student.name}
+                </h2>
                 <p className="text-white/80">Код: {student.studentCode}</p>
               </div>
             </div>
@@ -320,39 +340,65 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
           <div className="hidden print:block p-6 border-b">
             <h1 className="text-3xl font-bold text-gray-900 mb-2">{student.name}</h1>
             <p className="text-gray-600">Профил на ученик • Код: {student.studentCode}</p>
-            <p className="text-sm text-gray-500 mt-2">Генериран: {new Date().toLocaleString('bg-BG')}</p>
+            <p className="text-sm text-gray-500 mt-2">
+              Генериран: {new Date().toLocaleString('bg-BG')}
+            </p>
           </div>
 
           {/* Stats Row */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4 p-3 sm:p-6 -mt-4 overflow-hidden">
             <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-4 shadow-lg shadow-blue-500/20">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-blue-100 text-xs font-medium uppercase tracking-wider">Група</span>
+                <span className="text-blue-100 text-xs font-medium uppercase tracking-wider">
+                  Група
+                </span>
                 <Users className="w-4 h-4 text-blue-200" />
               </div>
               <p className="text-white text-lg font-bold truncate">{student.group}</p>
             </div>
             <div className="bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-2xl p-4 shadow-lg shadow-emerald-500/20">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-emerald-100 text-xs font-medium uppercase tracking-wider">Месечна такса</span>
+                <span className="text-emerald-100 text-xs font-medium uppercase tracking-wider">
+                  Месечна такса
+                </span>
                 <CreditCard className="w-4 h-4 text-emerald-200" />
               </div>
               <p className="text-white text-xl font-bold">{formatCurrency(student.fee)}</p>
             </div>
-            <div className={`bg-gradient-to-br ${isOverdue ? 'from-red-500 to-red-600' : 'from-purple-500 to-purple-600'} rounded-2xl p-4 shadow-lg ${isOverdue ? 'shadow-red-500/20' : 'shadow-purple-500/20'}`}>
+            <div
+              className={`bg-gradient-to-br ${isOverdue ? 'from-red-500 to-red-600' : 'from-purple-500 to-purple-600'} rounded-2xl p-4 shadow-lg ${isOverdue ? 'shadow-red-500/20' : 'shadow-purple-500/20'}`}
+            >
               <div className="flex items-center justify-between mb-2">
-                <span className={`${isOverdue ? 'text-red-100' : 'text-purple-100'} text-xs font-medium uppercase tracking-wider`}>Следващо плащане</span>
+                <span
+                  className={`${isOverdue ? 'text-red-100' : 'text-purple-100'} text-xs font-medium uppercase tracking-wider`}
+                >
+                  Следващо плащане
+                </span>
                 <Clock className={`w-4 h-4 ${isOverdue ? 'text-red-200' : 'text-purple-200'}`} />
               </div>
               <p className="text-white text-lg font-bold">{formatDate(student.dueDate)}</p>
             </div>
-            <div className={`bg-gradient-to-br ${student.status === 'active' && !student.isDeleted ? 'from-amber-400 to-orange-500' : 'from-gray-400 to-gray-500'} rounded-2xl p-4 shadow-lg ${student.status === 'active' ? 'shadow-amber-500/20' : 'shadow-gray-500/20'}`}>
+            <div
+              className={`bg-gradient-to-br ${student.status === 'active' && !student.isDeleted ? 'from-amber-400 to-orange-500' : 'from-gray-400 to-gray-500'} rounded-2xl p-4 shadow-lg ${student.status === 'active' ? 'shadow-amber-500/20' : 'shadow-gray-500/20'}`}
+            >
               <div className="flex items-center justify-between mb-2">
-                <span className={`${student.status === 'active' && !student.isDeleted ? 'text-amber-900/80' : 'text-gray-100'} text-xs font-medium uppercase tracking-wider`}>Статус</span>
-                <GraduationCap className={`w-4 h-4 ${student.status === 'active' && !student.isDeleted ? 'text-amber-800' : 'text-gray-200'}`} />
+                <span
+                  className={`${student.status === 'active' && !student.isDeleted ? 'text-amber-900/80' : 'text-gray-100'} text-xs font-medium uppercase tracking-wider`}
+                >
+                  Статус
+                </span>
+                <GraduationCap
+                  className={`w-4 h-4 ${student.status === 'active' && !student.isDeleted ? 'text-amber-800' : 'text-gray-200'}`}
+                />
               </div>
-              <p className={`${student.status === 'active' && !student.isDeleted ? 'text-amber-900' : 'text-white'} text-xl font-bold`}>
-                {student.isDeleted ? 'Изтрит' : student.status === 'active' ? 'Активен' : 'Неактивен'}
+              <p
+                className={`${student.status === 'active' && !student.isDeleted ? 'text-amber-900' : 'text-white'} text-xl font-bold`}
+              >
+                {student.isDeleted
+                  ? 'Изтрит'
+                  : student.status === 'active'
+                    ? 'Активен'
+                    : 'Неактивен'}
               </p>
             </div>
           </div>
@@ -379,7 +425,9 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
                   <div className="flex items-center gap-3 p-2 bg-gray-50 rounded-xl">
                     <Calendar className="w-4 h-4 text-gray-400" />
                     <div>
-                      <p className="text-xs text-gray-500 uppercase tracking-wider">Дата на раждане</p>
+                      <p className="text-xs text-gray-500 uppercase tracking-wider">
+                        Дата на раждане
+                      </p>
                       <p className="font-medium text-gray-900">{formatDate(student.dateOfBirth)}</p>
                     </div>
                   </div>
@@ -423,7 +471,11 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
                           onClick={handleCopyCode}
                           className="flex items-center gap-2 px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium text-gray-700 transition"
                         >
-                          {codeCopied ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />}
+                          {codeCopied ? (
+                            <Check className="w-4 h-4 text-green-600" />
+                          ) : (
+                            <Copy className="w-4 h-4" />
+                          )}
                           {codeCopied ? 'Копирано!' : 'Копирай код'}
                         </button>
                         <button
@@ -442,7 +494,9 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
                     <CreditCard className="w-4 h-4 text-gray-400" />
                     <div>
                       <p className="text-xs text-gray-500 uppercase tracking-wider">Такса в EUR</p>
-                      <p className="font-medium text-gray-900">{formatCurrency(student.feeEUR, 'EUR')}</p>
+                      <p className="font-medium text-gray-900">
+                        {formatCurrency(student.feeEUR, 'EUR')}
+                      </p>
                     </div>
                   </div>
                 )}
@@ -463,7 +517,7 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
                     <div className="w-6 h-6 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" />
                   </div>
                 ) : studentParents.length > 0 ? (
-                  studentParents.map(parent => (
+                  studentParents.map((parent) => (
                     <div
                       key={parent.id}
                       className="flex items-center gap-3 p-3 bg-gradient-to-r from-amber-50 to-orange-50 rounded-xl"
@@ -475,13 +529,19 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
                         <p className="font-semibold text-gray-900">{parent.name}</p>
                         <div className="flex flex-wrap gap-2 mt-1">
                           {parent.phone && (
-                            <a href={`tel:${parent.phone}`} className="flex items-center gap-1 text-xs text-gray-500 hover:text-blue-600 transition">
+                            <a
+                              href={`tel:${parent.phone}`}
+                              className="flex items-center gap-1 text-xs text-gray-500 hover:text-blue-600 transition"
+                            >
                               <Phone className="w-3 h-3" />
                               {parent.phone}
                             </a>
                           )}
                           {parent.email && (
-                            <a href={`mailto:${parent.email}`} className="flex items-center gap-1 text-xs text-gray-500 hover:text-purple-600 transition truncate">
+                            <a
+                              href={`mailto:${parent.email}`}
+                              className="flex items-center gap-1 text-xs text-gray-500 hover:text-purple-600 transition truncate"
+                            >
                               <Mail className="w-3 h-3" />
                               {parent.email}
                             </a>
@@ -511,7 +571,9 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
               </div>
               <div className="space-y-3">
                 <div className="p-4 bg-gradient-to-r from-emerald-50 to-green-50 rounded-xl">
-                  <p className="text-xs text-emerald-600 uppercase tracking-wider mb-1">Общо платено</p>
+                  <p className="text-xs text-emerald-600 uppercase tracking-wider mb-1">
+                    Общо платено
+                  </p>
                   <p className="text-2xl font-bold text-emerald-700">{formatCurrency(totalPaid)}</p>
                   <p className="text-sm text-emerald-600 mt-1">{payments?.length || 0} плащания</p>
                 </div>
@@ -537,7 +599,7 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
               </div>
               <div className="space-y-2 max-h-[200px] overflow-y-auto">
                 {materialsPurchased.length > 0 ? (
-                  materialsPurchased.map(payment => (
+                  materialsPurchased.map((payment) => (
                     <div
                       key={payment.id}
                       className="flex items-center justify-between p-3 bg-gradient-to-r from-purple-50 to-fuchsia-50 rounded-xl"
@@ -551,7 +613,9 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
                           <p className="text-xs text-gray-500">{formatDate(payment.date)}</p>
                         </div>
                       </div>
-                      <span className="font-semibold text-purple-700">{formatCurrency(payment.amount)}</span>
+                      <span className="font-semibold text-purple-700">
+                        {formatCurrency(payment.amount)}
+                      </span>
                     </div>
                   ))
                 ) : (
@@ -637,7 +701,8 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
                       return dateB.getTime() - dateA.getTime() // Newest first in admin view
                     })
                     .map((note) => {
-                      const noteDate = note.createdAt instanceof Date ? note.createdAt : note.createdAt.toDate()
+                      const noteDate =
+                        note.createdAt instanceof Date ? note.createdAt : note.createdAt.toDate()
                       return (
                         <div
                           key={note.id}
@@ -648,11 +713,20 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 mb-1">
-                              <span className="font-medium text-gray-900 text-sm">{note.createdByName}</span>
+                              <span className="font-medium text-gray-900 text-sm">
+                                {note.createdByName}
+                              </span>
                               <span className="text-xs text-gray-400">
-                                {noteDate.toLocaleDateString('bg-BG', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                {noteDate.toLocaleDateString('bg-BG', {
+                                  day: 'numeric',
+                                  month: 'short',
+                                  year: 'numeric',
+                                })}
                                 {' в '}
-                                {noteDate.toLocaleTimeString('bg-BG', { hour: '2-digit', minute: '2-digit' })}
+                                {noteDate.toLocaleTimeString('bg-BG', {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
                               </span>
                             </div>
                             <p className="text-gray-700 break-words">{note.text}</p>
@@ -711,9 +785,11 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
                 <div className="space-y-4 max-h-[400px] overflow-y-auto">
                   {Object.entries(paymentsByMonth).map(([month, monthPayments]) => (
                     <div key={month}>
-                      <h4 className="font-medium text-gray-700 mb-2 sticky top-0 bg-white py-1">{month}</h4>
+                      <h4 className="font-medium text-gray-700 mb-2 sticky top-0 bg-white py-1">
+                        {month}
+                      </h4>
                       <div className="space-y-2">
-                        {monthPayments.map(payment => (
+                        {monthPayments.map((payment) => (
                           <div
                             key={payment.id}
                             className="flex items-center justify-between p-3 bg-gradient-to-r from-blue-50 to-cyan-50 rounded-xl"
@@ -736,9 +812,13 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
                               </div>
                             </div>
                             <div className="text-right">
-                              <p className="font-semibold text-blue-700">{formatCurrency(payment.amount)}</p>
+                              <p className="font-semibold text-blue-700">
+                                {formatCurrency(payment.amount)}
+                              </p>
                               {payment.amountEUR && (
-                                <p className="text-xs text-gray-500">{formatCurrency(payment.amountEUR, 'EUR')}</p>
+                                <p className="text-xs text-gray-500">
+                                  {formatCurrency(payment.amountEUR, 'EUR')}
+                                </p>
                               )}
                             </div>
                           </div>
@@ -798,3 +878,5 @@ export default function StudentProfileModal({ student, onClose, onEdit, onPay }:
     </>
   )
 }
+
+export default memo(StudentProfileModal)

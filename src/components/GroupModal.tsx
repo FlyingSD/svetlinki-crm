@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, memo } from 'react'
 import { useModalAccessibility } from '@/hooks/useModalAccessibility'
 import { X, Save, Calendar, Plus, Trash2, Video } from 'lucide-react'
 import { useAddGroup, useUpdateGroup } from '@/hooks/useGroups'
@@ -28,7 +28,7 @@ interface ScheduleItem {
   location?: string
 }
 
-export default function GroupModal({ group, onClose }: GroupModalProps) {
+function GroupModal({ group, onClose }: GroupModalProps) {
   // 🔒 Accessibility: ESC key, focus trap, body scroll lock
   const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
 
@@ -118,26 +118,52 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
       currentStudents: formData.currentStudents,
       status: formData.status,
       // Schedule - always include, empty array if no schedule
-      schedule: schedule.length > 0
-        ? schedule.map(s => ({
-            dayOfWeek: s.dayOfWeek as 'Понеделник' | 'Вторник' | 'Сряда' | 'Четвъртък' | 'Петък' | 'Събота' | 'Неделя',
-            startTime: s.startTime,
-            endTime: s.endTime,
-            ...(s.location ? { location: s.location } : {}),
-          }))
-        : [],
+      schedule:
+        schedule.length > 0
+          ? schedule.map((s) => ({
+              dayOfWeek: s.dayOfWeek as
+                | 'Понеделник'
+                | 'Вторник'
+                | 'Сряда'
+                | 'Четвъртък'
+                | 'Петък'
+                | 'Събота'
+                | 'Неделя',
+              startTime: s.startTime,
+              endTime: s.endTime,
+              ...(s.location ? { location: s.location } : {}),
+            }))
+          : [],
     }
 
     // Only add optional fields if they have values (Firestore doesn't accept undefined)
-    if (formData.description) {groupData.description = formData.description}
-    if (formData.teacherId) {groupData.teacherId = formData.teacherId}
-    if (formData.teacherName) {groupData.teacherName = formData.teacherName}
-    if (formData.subject) {groupData.subject = formData.subject}
-    if (formData.capacity !== undefined) {groupData.capacity = formData.capacity}
-    if (formData.startDate) {groupData.startDate = formData.startDate}
-    if (formData.endDate) {groupData.endDate = formData.endDate}
-    if (formData.notes) {groupData.notes = formData.notes}
-    if (formData.videoProfileId) {groupData.videoProfileId = formData.videoProfileId}
+    if (formData.description) {
+      groupData.description = formData.description
+    }
+    if (formData.teacherId) {
+      groupData.teacherId = formData.teacherId
+    }
+    if (formData.teacherName) {
+      groupData.teacherName = formData.teacherName
+    }
+    if (formData.subject) {
+      groupData.subject = formData.subject
+    }
+    if (formData.capacity !== undefined) {
+      groupData.capacity = formData.capacity
+    }
+    if (formData.startDate) {
+      groupData.startDate = formData.startDate
+    }
+    if (formData.endDate) {
+      groupData.endDate = formData.endDate
+    }
+    if (formData.notes) {
+      groupData.notes = formData.notes
+    }
+    if (formData.videoProfileId) {
+      groupData.videoProfileId = formData.videoProfileId
+    }
 
     console.log('📅 GroupModal saving schedule:', schedule)
     console.log('📦 GroupModal saving data:', groupData)
@@ -204,7 +230,11 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-2 sm:p-4" role="presentation" onClick={onClose}>
+    <div
+      className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-2 sm:p-4"
+      role="presentation"
+      onClick={onClose}
+    >
       <div
         ref={modalRef}
         role="dialog"
@@ -224,9 +254,7 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
               <h2 id="group-modal-title" className="text-lg sm:text-2xl font-bold text-white">
                 {group ? 'Редактиране на група' : 'Нова група'}
               </h2>
-              {group && (
-                <p className="text-white/80 text-sm">{group.name}</p>
-              )}
+              {group && <p className="text-white/80 text-sm">{group.name}</p>}
             </div>
           </div>
           <button
@@ -241,7 +269,6 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
         <form onSubmit={handleSubmit} className="p-4 sm:p-6">
           {/* Bento Grid Layout */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-
             {/* Section: Основна информация */}
             <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100">
               <div className="flex items-center gap-2 mb-4">
@@ -269,7 +296,9 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
 
                 {/* Subject */}
                 <div>
-                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">Предмет</label>
+                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                    Предмет
+                  </label>
                   <input
                     type="text"
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all text-gray-900"
@@ -281,7 +310,9 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
 
                 {/* Description */}
                 <div>
-                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">Описание</label>
+                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                    Описание
+                  </label>
                   <textarea
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all text-gray-900 min-h-[80px] resize-y"
                     placeholder="Кратко описание на групата..."
@@ -304,7 +335,9 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
               <div className="space-y-4">
                 {/* Teacher */}
                 <div>
-                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">Учител</label>
+                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                    Учител
+                  </label>
                   {loadingTeachers ? (
                     <div className="px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl flex items-center gap-2">
                       <div className="w-4 h-4 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
@@ -328,7 +361,9 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
 
                 {/* Level - Age Group */}
                 <div>
-                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">Възрастова група</label>
+                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                    Възрастова група
+                  </label>
                   <select
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900"
                     value={formData?.level}
@@ -360,7 +395,9 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
                     <select
                       className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all text-gray-900"
                       value={formData?.videoProfileId}
-                      onChange={(e) => setFormData({ ...formData, videoProfileId: e?.target.value })}
+                      onChange={(e) =>
+                        setFormData({ ...formData, videoProfileId: e?.target.value })
+                      }
                     >
                       <option value="">Без видео профил</option>
                       {videoProfiles?.map((profile) => (
@@ -377,16 +414,20 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
 
                 {/* Status */}
                 <div>
-                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-2">Статус</label>
+                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-2">
+                    Статус
+                  </label>
                   <div className="flex flex-wrap gap-2">
                     {GROUP_STATUS_OPTIONS?.map((status) => (
                       <label
                         key={status}
                         className={`flex-1 min-w-[80px] flex items-center justify-center gap-2 p-3 rounded-xl cursor-pointer transition-all ${
                           formData.status === status
-                            ? status === 'active' ? 'bg-emerald-100 border-2 border-emerald-500 text-emerald-700'
-                            : status === 'inactive' ? 'bg-gray-200 border-2 border-gray-500 text-gray-700'
-                            : 'bg-amber-100 border-2 border-amber-500 text-amber-700'
+                            ? status === 'active'
+                              ? 'bg-emerald-100 border-2 border-emerald-500 text-emerald-700'
+                              : status === 'inactive'
+                                ? 'bg-gray-200 border-2 border-gray-500 text-gray-700'
+                                : 'bg-amber-100 border-2 border-amber-500 text-amber-700'
                             : 'bg-gray-50 border-2 border-gray-200 text-gray-600'
                         }`}
                       >
@@ -439,7 +480,9 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
 
                 {/* EUR */}
                 <div>
-                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">Сума в евро</label>
+                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                    Сума в евро
+                  </label>
                   <div className="flex gap-2">
                     <input
                       type="number"
@@ -470,7 +513,9 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
               <div className="space-y-4">
                 {/* Max Capacity */}
                 <div>
-                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">Максимален брой ученици</label>
+                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                    Максимален брой ученици
+                  </label>
                   <input
                     type="number"
                     min="1"
@@ -488,7 +533,9 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
 
                 {/* Current Students */}
                 <div>
-                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">Текущ брой ученици</label>
+                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                    Текущ брой ученици
+                  </label>
                   <input
                     type="number"
                     min="0"
@@ -499,7 +546,9 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
                       setFormData({ ...formData, currentStudents: Number(e?.target.value) || 0 })
                     }
                   />
-                  <p className="text-xs text-gray-500 mt-1">Автоматично обновяване при добавяне на ученици</p>
+                  <p className="text-xs text-gray-500 mt-1">
+                    Автоматично обновяване при добавяне на ученици
+                  </p>
                 </div>
               </div>
             </div>
@@ -516,7 +565,9 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
               <div className="space-y-4">
                 {/* Start Date */}
                 <div>
-                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">Дата на започване</label>
+                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                    Дата на започване
+                  </label>
                   <input
                     type="date"
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-rose-500 focus:border-transparent transition-all text-gray-900"
@@ -536,7 +587,9 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
 
                 {/* End Date */}
                 <div>
-                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">Дата на приключване</label>
+                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                    Дата на приключване
+                  </label>
                   <input
                     type="date"
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-rose-500 focus:border-transparent transition-all text-gray-900"
@@ -613,7 +666,9 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
                           <select
                             className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-cyan-500 text-sm"
                             value={item?.dayOfWeek}
-                            onChange={(e) => updateScheduleItem(index, 'dayOfWeek', e?.target.value)}
+                            onChange={(e) =>
+                              updateScheduleItem(index, 'dayOfWeek', e?.target.value)
+                            }
                           >
                             {DAYS_OF_WEEK_OPTIONS?.map((day) => (
                               <option key={day} value={day}>
@@ -629,7 +684,9 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
                             type="time"
                             className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-cyan-500 text-sm"
                             value={item?.startTime}
-                            onChange={(e) => updateScheduleItem(index, 'startTime', e?.target.value)}
+                            onChange={(e) =>
+                              updateScheduleItem(index, 'startTime', e?.target.value)
+                            }
                           />
                         </div>
 
@@ -675,7 +732,6 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
                 onChange={(e) => setFormData({ ...formData, notes: e?.target.value })}
               />
             </div>
-
           </div>
 
           {/* Sticky Footer Actions */}
@@ -710,3 +766,5 @@ export default function GroupModal({ group, onClose }: GroupModalProps) {
     </div>
   )
 }
+
+export default memo(GroupModal)

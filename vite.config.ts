@@ -1,13 +1,15 @@
 import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
+import react from '@vitejs/plugin-react-swc'
 import path from 'path'
 import removeConsole from 'vite-plugin-remove-console'
+// import { visualizer } from 'rollup-plugin-visualizer' // Uncomment to analyze bundle
 
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [
     react(),
     removeConsole(), // Removes console.* in production build
+    // visualizer({ open: true, filename: 'bundle-stats.html' }), // Bundle analyzer
   ],
   resolve: {
     alias: {

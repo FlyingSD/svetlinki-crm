@@ -1,8 +1,21 @@
-import * as XLSX from 'xlsx'
-import { Student, Payment, Expense, Parent, Invoice, Attendance, InventoryItem, Discount, Group } from '@/types'
+import {
+  Student,
+  Payment,
+  Expense,
+  Parent,
+  Invoice,
+  Attendance,
+  InventoryItem,
+  Discount,
+  Group,
+} from '@/types'
 import { formatDate, formatCurrency } from './formatters'
 
-export function exportStudentsToExcel(students: Student[]) {
+// Lazy load XLSX only when export is called (saves 724KB from initial bundle)
+const loadXLSX = () => import('xlsx')
+
+export async function exportStudentsToExcel(students: Student[]) {
+  const XLSX = await loadXLSX()
   const data = students?.map((student) => ({
     Име: student?.name,
     Група: student?.group,
@@ -32,7 +45,8 @@ export function exportStudentsToExcel(students: Student[]) {
   XLSX?.writeFile(wb, `Ученици_${formatDate(new Date(), 'yyyy-MM-dd')}.xlsx`)
 }
 
-export function exportPaymentsToExcel(payments: Payment[]) {
+export async function exportPaymentsToExcel(payments: Payment[]) {
+  const XLSX = await loadXLSX()
   const data = payments?.map((payment) => ({
     Ученик: payment?.studentName,
     'Сума (BGN)': payment?.amount,
@@ -69,7 +83,8 @@ export function exportPaymentsToExcel(payments: Payment[]) {
   XLSX?.writeFile(wb, `Плащания_${formatDate(new Date(), 'yyyy-MM-dd')}.xlsx`)
 }
 
-export function exportExpensesToExcel(expenses: Expense[]) {
+export async function exportExpensesToExcel(expenses: Expense[]) {
+  const XLSX = await loadXLSX()
   const data = expenses?.map((expense) => ({
     Дата: formatDate(expense?.date),
     Категория: expense?.category,
@@ -105,7 +120,8 @@ export function exportExpensesToExcel(expenses: Expense[]) {
   XLSX?.writeFile(wb, `Разходи_${formatDate(new Date(), 'yyyy-MM-dd')}.xlsx`)
 }
 
-export function exportParentsToExcel(parents: Parent[]) {
+export async function exportParentsToExcel(parents: Parent[]) {
+  const XLSX = await loadXLSX()
   const data = parents?.map((parent) => ({
     Име: parent?.name,
     Телефон: parent?.phone,
@@ -138,7 +154,8 @@ export function exportParentsToExcel(parents: Parent[]) {
   XLSX?.writeFile(wb, `Родители_${formatDate(new Date(), 'yyyy-MM-dd')}.xlsx`)
 }
 
-export function exportInvoicesToExcel(invoices: Invoice[]) {
+export async function exportInvoicesToExcel(invoices: Invoice[]) {
+  const XLSX = await loadXLSX()
   const data = invoices?.map((invoice) => ({
     Номер: invoice?.invoiceNumber,
     Тип: invoice?.type,
@@ -185,7 +202,8 @@ export function exportInvoicesToExcel(invoices: Invoice[]) {
   XLSX?.writeFile(wb, `Фактури_${formatDate(new Date(), 'yyyy-MM-dd')}.xlsx`)
 }
 
-export function exportAttendanceToExcel(attendance: Attendance[]) {
+export async function exportAttendanceToExcel(attendance: Attendance[]) {
+  const XLSX = await loadXLSX()
   const data = attendance?.map((record) => ({
     Дата: formatDate(record?.date),
     Ученик: record?.studentName,
@@ -218,7 +236,8 @@ export function exportAttendanceToExcel(attendance: Attendance[]) {
   XLSX?.writeFile(wb, `Присъствия_${formatDate(new Date(), 'yyyy-MM-dd')}.xlsx`)
 }
 
-export function exportInventoryToExcel(inventory: InventoryItem[]) {
+export async function exportInventoryToExcel(inventory: InventoryItem[]) {
+  const XLSX = await loadXLSX()
   const data = inventory?.map((item) => ({
     SKU: item?.sku,
     Име: item?.name,
@@ -247,7 +266,9 @@ export function exportInventoryToExcel(inventory: InventoryItem[]) {
     'Мин. количество': '',
     'Входна цена': '',
     'Продажна цена': '',
-    'Обща стойност': inventory?.reduce((sum, i) => sum + (i?.currentStock * i?.salePrice), 0).toFixed(2),
+    'Обща стойност': inventory
+      ?.reduce((sum, i) => sum + i?.currentStock * i?.salePrice, 0)
+      .toFixed(2),
   }
   XLSX?.utils?.sheet_add_json(ws, [totals], { origin: -1, skipHeader: true })
 
@@ -264,11 +285,13 @@ export function exportInventoryToExcel(inventory: InventoryItem[]) {
   XLSX?.writeFile(wb, `Склад_${formatDate(new Date(), 'yyyy-MM-dd')}.xlsx`)
 }
 
-export function exportDiscountsToExcel(discounts: Discount[]) {
+export async function exportDiscountsToExcel(discounts: Discount[]) {
+  const XLSX = await loadXLSX()
   const data = discounts?.map((discount) => ({
     Ученик: discount?.studentName,
     Тип: discount?.type,
-    Стойност: discount?.type === 'Процент' ? `${discount?.value}%` : `${discount?.value.toFixed(2)} лв.`,
+    Стойност:
+      discount?.type === 'Процент' ? `${discount?.value}%` : `${discount?.value.toFixed(2)} лв.`,
     Причина: discount?.reason,
     'Начална дата': formatDate(discount?.startDate),
     'Крайна дата': formatDate(discount?.endDate),
@@ -293,7 +316,8 @@ export function exportDiscountsToExcel(discounts: Discount[]) {
   XLSX?.writeFile(wb, `Отстъпки_${formatDate(new Date(), 'yyyy-MM-dd')}.xlsx`)
 }
 
-export function exportGroupsToExcel(groups: Group[]) {
+export async function exportGroupsToExcel(groups: Group[]) {
+  const XLSX = await loadXLSX()
   const data = groups?.map((group) => ({
     Име: group?.name,
     Предмет: group?.subject || '',
@@ -303,8 +327,14 @@ export function exportGroupsToExcel(groups: Group[]) {
     'Цена (EUR)': group?.priceEUR?.toFixed(2) || '',
     Капацитет: group?.capacity || '',
     'Текущи ученици': group?.currentStudents,
-    График: group?.schedule?.map((s) => `${s?.dayOfWeek} ${s?.startTime}-${s?.endTime}`).join(', ') || '',
-    Статус: group?.status === 'active' ? 'Активна' : group?.status === 'inactive' ? 'Неактивна' : 'Архивирана',
+    График:
+      group?.schedule?.map((s) => `${s?.dayOfWeek} ${s?.startTime}-${s?.endTime}`).join(', ') || '',
+    Статус:
+      group?.status === 'active'
+        ? 'Активна'
+        : group?.status === 'inactive'
+          ? 'Неактивна'
+          : 'Архивирана',
     Описание: group?.description || '',
   }))
 

@@ -1,6 +1,18 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, memo } from 'react'
 import { useModalAccessibility } from '@/hooks/useModalAccessibility'
-import { X, Save, Package, Tag, FileText, DollarSign, Layers, MapPin, Truck, ToggleLeft, TrendingUp } from 'lucide-react'
+import {
+  X,
+  Save,
+  Package,
+  Tag,
+  FileText,
+  DollarSign,
+  Layers,
+  MapPin,
+  Truck,
+  ToggleLeft,
+  TrendingUp,
+} from 'lucide-react'
 import { useAddInventoryItem, useUpdateInventoryItem } from '@/hooks/useInventory'
 import { useAuth } from '@/hooks/useAuth'
 import { useSystemConfig } from '@/hooks/useSystemConfig'
@@ -12,7 +24,7 @@ interface InventoryModalProps {
   onClose: () => void
 }
 
-export default function InventoryModal({ item, onClose }: InventoryModalProps) {
+function InventoryModal({ item, onClose }: InventoryModalProps) {
   // 🔒 Accessibility: ESC key, focus trap, body scroll lock
   const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
 
@@ -152,10 +164,7 @@ export default function InventoryModal({ item, onClose }: InventoryModalProps) {
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-white/20 rounded-xl transition-colors"
-          >
+          <button onClick={onClose} className="p-2 hover:bg-white/20 rounded-xl transition-colors">
             <X className="w-6 h-6 text-white" />
           </button>
         </div>
@@ -165,7 +174,6 @@ export default function InventoryModal({ item, onClose }: InventoryModalProps) {
           <div className="p-6 space-y-4">
             {/* Bento Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-
               {/* Name */}
               <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
                 <div className="flex items-center gap-2 mb-4">
@@ -223,7 +231,9 @@ export default function InventoryModal({ item, onClose }: InventoryModalProps) {
                   }
                 >
                   {config.inventoryCategories.map((cat) => (
-                    <option key={cat} value={cat}>{cat}</option>
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -245,9 +255,7 @@ export default function InventoryModal({ item, onClose }: InventoryModalProps) {
                   />
                   <div>
                     <span className="font-medium text-gray-700">Артикулът е активен</span>
-                    <p className="text-xs text-gray-500">
-                      Неактивните не се показват в списъка
-                    </p>
+                    <p className="text-xs text-gray-500">Неактивните не се показват в списъка</p>
                   </div>
                 </label>
               </div>
@@ -281,7 +289,9 @@ export default function InventoryModal({ item, onClose }: InventoryModalProps) {
                   <div className="space-y-4">
                     {/* Purchase Price - Dual */}
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">Входна цена</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Входна цена
+                      </label>
                       <div className="grid grid-cols-2 gap-4">
                         <div className="relative">
                           <input
@@ -294,7 +304,9 @@ export default function InventoryModal({ item, onClose }: InventoryModalProps) {
                             value={formData?.purchasePrice || ''}
                             onChange={(e) => handlePurchasePriceBGNChange(Number(e?.target.value))}
                           />
-                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 font-medium">лв</span>
+                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 font-medium">
+                            лв
+                          </span>
                         </div>
                         <div className="relative">
                           <input
@@ -307,13 +319,17 @@ export default function InventoryModal({ item, onClose }: InventoryModalProps) {
                             value={purchasePriceEUR || ''}
                             onChange={(e) => handlePurchasePriceEURChange(Number(e?.target.value))}
                           />
-                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 font-medium">€</span>
+                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 font-medium">
+                            €
+                          </span>
                         </div>
                       </div>
                     </div>
                     {/* Sale Price - Dual */}
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">Продажна цена</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Продажна цена
+                      </label>
                       <div className="grid grid-cols-2 gap-4">
                         <div className="relative">
                           <input
@@ -326,7 +342,9 @@ export default function InventoryModal({ item, onClose }: InventoryModalProps) {
                             value={formData?.salePrice || ''}
                             onChange={(e) => handleSalePriceBGNChange(Number(e?.target.value))}
                           />
-                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 font-medium">лв</span>
+                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 font-medium">
+                            лв
+                          </span>
                         </div>
                         <div className="relative">
                           <input
@@ -339,7 +357,9 @@ export default function InventoryModal({ item, onClose }: InventoryModalProps) {
                             value={salePriceEUR || ''}
                             onChange={(e) => handleSalePriceEURChange(Number(e?.target.value))}
                           />
-                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 font-medium">€</span>
+                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 font-medium">
+                            €
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -406,8 +426,8 @@ export default function InventoryModal({ item, onClose }: InventoryModalProps) {
                   <div className="mt-4 p-4 bg-gradient-to-r from-emerald-50 to-green-50 rounded-xl border border-emerald-200 flex items-center gap-3">
                     <TrendingUp className="w-5 h-5 text-emerald-600" />
                     <p className="text-sm text-gray-700">
-                      <span className="font-semibold">Печалба:</span> {profit?.toFixed(2)} {primaryCurrency === 'EUR' ? '€' : 'лв'} (
-                      {profitPercent}%)
+                      <span className="font-semibold">Печалба:</span> {profit?.toFixed(2)}{' '}
+                      {primaryCurrency === 'EUR' ? '€' : 'лв'} ({profitPercent}%)
                     </p>
                   </div>
                 )}
@@ -538,3 +558,5 @@ export default function InventoryModal({ item, onClose }: InventoryModalProps) {
     </div>
   )
 }
+
+export default memo(InventoryModal)
