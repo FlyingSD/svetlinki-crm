@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, lazy, Suspense } from 'react'
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard,
@@ -44,17 +44,17 @@ import { FeatureName } from '@/types'
 import ViewAsSwitcher from './admin/ViewAsSwitcher'
 import { NotificationBell } from './notifications'
 
-// Import all modal components for direct opening from Add menu
-import StudentModal from './StudentModal'
-import PaymentModal from './PaymentModal'
-import HomeworkModal from './HomeworkModal'
-import EventModal from './EventModal'
-import ExpenseModal from './ExpenseModal'
-import InventoryModal from './InventoryModal'
-import GroupModal from './GroupModal'
-import ParentModal from './ParentModal'
-import DiscountModal from './DiscountModal'
-import StudentProfileModal from './StudentProfileModal'
+// Lazy load modal components - only loaded when user opens Add menu
+const StudentModal = lazy(() => import('./StudentModal'))
+const PaymentModal = lazy(() => import('./PaymentModal'))
+const HomeworkModal = lazy(() => import('./HomeworkModal'))
+const EventModal = lazy(() => import('./EventModal'))
+const ExpenseModal = lazy(() => import('./ExpenseModal'))
+const InventoryModal = lazy(() => import('./InventoryModal'))
+const GroupModal = lazy(() => import('./GroupModal'))
+const ParentModal = lazy(() => import('./ParentModal'))
+const DiscountModal = lazy(() => import('./DiscountModal'))
+const StudentProfileModal = lazy(() => import('./StudentProfileModal'))
 
 // Navigation item type
 interface NavItem {
@@ -201,7 +201,12 @@ const getParentNavigation = (labels: any): NavItem[] => [
 
 // Admin-only navigation generator
 const getAdminNavigation = (labels: any): NavItem[] => [
-  { name: 'Административни настройки', href: '/administrative-settings', icon: Settings, roles: ['admin'] },
+  {
+    name: 'Административни настройки',
+    href: '/administrative-settings',
+    icon: Settings,
+    roles: ['admin'],
+  },
   { name: 'Архив на изтрити ученици', href: '/archive', icon: Archive, roles: ['admin'] },
 ]
 
@@ -228,7 +233,7 @@ export default function Layout() {
   const [discountModalOpen, setDiscountModalOpen] = useState(false)
 
   // Search result selection (for opening profile modal)
-  const [selectedStudent, setSelectedStudent] = useState<typeof students[0] | null>(null)
+  const [selectedStudent, setSelectedStudent] = useState<(typeof students)[0] | null>(null)
 
   const location = useLocation()
   const navigate = useNavigate()
@@ -247,31 +252,32 @@ export default function Layout() {
   // Global search results
   const searchResults = useMemo(() => {
     const q = searchQuery.toLowerCase().trim()
-    if (q.length < 2) {return { students: [], parents: [], groups: [] }}
+    if (q.length < 2) {
+      return { students: [], parents: [], groups: [] }
+    }
 
     const filteredStudents = (students || [])
-      .filter(s =>
-        s.name?.toLowerCase().includes(q) ||
-        s.group?.toLowerCase().includes(q) ||
-        s.studentCode?.toLowerCase().includes(q) ||
-        s.studyType?.toLowerCase().includes(q) ||
-        s.notes?.toLowerCase().includes(q)
+      .filter(
+        (s) =>
+          s.name?.toLowerCase().includes(q) ||
+          s.group?.toLowerCase().includes(q) ||
+          s.studentCode?.toLowerCase().includes(q) ||
+          s.studyType?.toLowerCase().includes(q) ||
+          s.notes?.toLowerCase().includes(q)
       )
       .slice(0, 5)
 
     const filteredParents = (parents || [])
-      .filter(p =>
-        p.name?.toLowerCase().includes(q) ||
-        p.email?.toLowerCase().includes(q) ||
-        p.phone?.toLowerCase().includes(q)
+      .filter(
+        (p) =>
+          p.name?.toLowerCase().includes(q) ||
+          p.email?.toLowerCase().includes(q) ||
+          p.phone?.toLowerCase().includes(q)
       )
       .slice(0, 5)
 
     const filteredGroups = (groups || [])
-      .filter(g =>
-        g.name?.toLowerCase().includes(q) ||
-        g.teacherName?.toLowerCase().includes(q)
-      )
+      .filter((g) => g.name?.toLowerCase().includes(q) || g.teacherName?.toLowerCase().includes(q))
       .slice(0, 5)
 
     return {
@@ -295,7 +301,9 @@ export default function Layout() {
     if (userRole === 'parent') {
       // Filter parent navigation by feature permissions
       return parentNavigation?.filter((item) => {
-        if (!item?.feature) {return true} // No feature check needed
+        if (!item?.feature) {
+          return true
+        } // No feature check needed
         return hasFeatureAccess(item?.feature, userRole)
       })
     }
@@ -303,10 +311,14 @@ export default function Layout() {
     // For admin and teacher, filter by role AND feature permissions
     const nav = mainNavigation?.filter((item) => {
       // First check if role is allowed
-      if (!item?.roles.includes(userRole)) {return false}
+      if (!item?.roles.includes(userRole)) {
+        return false
+      }
 
       // Then check feature permission (admins always pass this check)
-      if (!item?.feature) {return true} // No feature check needed (e?.g., Settings)
+      if (!item?.feature) {
+        return true
+      } // No feature check needed (e?.g., Settings)
       return hasFeatureAccess(item?.feature, userRole)
     })
 
@@ -675,11 +687,13 @@ export default function Layout() {
                   }}
                   className="flex items-center justify-center touch-manipulation -mt-4"
                 >
-                  <div className={`w-14 h-14 rounded-full flex items-center justify-center shadow-lg transition-all active:scale-95 ${
-                    fabOpen
-                      ? 'bg-amber-500 shadow-amber-500/30'
-                      : 'bg-gradient-to-br from-indigo-500 to-violet-600 shadow-indigo-500/30'
-                  }`}>
+                  <div
+                    className={`w-14 h-14 rounded-full flex items-center justify-center shadow-lg transition-all active:scale-95 ${
+                      fabOpen
+                        ? 'bg-amber-500 shadow-amber-500/30'
+                        : 'bg-gradient-to-br from-indigo-500 to-violet-600 shadow-indigo-500/30'
+                    }`}
+                  >
                     <Plus className="w-7 h-7 text-white" />
                   </div>
                 </button>
@@ -782,7 +796,9 @@ export default function Layout() {
                       <Icon className="w-6 h-6" />
                     </div>
                     <div className="text-center">
-                      <span className="text-sm font-medium text-gray-700 block">{shortcut.label}</span>
+                      <span className="text-sm font-medium text-gray-700 block">
+                        {shortcut.label}
+                      </span>
                       <span className="text-xs text-gray-400">{shortcut.description}</span>
                     </div>
                   </button>
@@ -834,7 +850,9 @@ export default function Layout() {
                       <div className={`p-2.5 rounded-xl ${action.color} text-white shadow-md`}>
                         <Icon className="w-5 h-5" />
                       </div>
-                      <span className="text-xs font-medium text-gray-700 text-center">{action.label}</span>
+                      <span className="text-xs font-medium text-gray-700 text-center">
+                        {action.label}
+                      </span>
                     </button>
                   )
                 })}
@@ -921,7 +939,9 @@ export default function Layout() {
                             className="w-full text-left p-3 bg-gray-50 hover:bg-indigo-50 rounded-xl transition-colors"
                           >
                             <p className="font-medium text-gray-900">{student.name}</p>
-                            <p className="text-sm text-gray-500">{student.group || 'Без група'} • {student.studyType}</p>
+                            <p className="text-sm text-gray-500">
+                              {student.group || 'Без група'} • {student.studyType}
+                            </p>
                           </button>
                         ))}
                       </div>
@@ -945,8 +965,12 @@ export default function Layout() {
                             }}
                             className="w-full text-left p-3 bg-gray-50 hover:bg-emerald-50 rounded-xl transition-colors"
                           >
-                            <p className="font-medium text-gray-900">{parent.name || parent.email}</p>
-                            <p className="text-sm text-gray-500">{parent.email} {parent.phone && `• ${parent.phone}`}</p>
+                            <p className="font-medium text-gray-900">
+                              {parent.name || parent.email}
+                            </p>
+                            <p className="text-sm text-gray-500">
+                              {parent.email} {parent.phone && `• ${parent.phone}`}
+                            </p>
                           </button>
                         ))}
                       </div>
@@ -971,7 +995,9 @@ export default function Layout() {
                             className="w-full text-left p-3 bg-gray-50 hover:bg-cyan-50 rounded-xl transition-colors"
                           >
                             <p className="font-medium text-gray-900">{group.name}</p>
-                            <p className="text-sm text-gray-500">{group.teacherName || 'Без учител'}</p>
+                            <p className="text-sm text-gray-500">
+                              {group.teacherName || 'Без учител'}
+                            </p>
                           </button>
                         ))}
                       </div>
@@ -979,12 +1005,14 @@ export default function Layout() {
                   )}
 
                   {/* No results */}
-                  {searchResults.students.length === 0 && searchResults.parents.length === 0 && searchResults.groups.length === 0 && (
-                    <div className="text-center py-8 text-gray-500">
-                      <Search className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                      <p>Няма резултати за "{searchQuery}"</p>
-                    </div>
-                  )}
+                  {searchResults.students.length === 0 &&
+                    searchResults.parents.length === 0 &&
+                    searchResults.groups.length === 0 && (
+                      <div className="text-center py-8 text-gray-500">
+                        <Search className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                        <p>Няма резултати за "{searchQuery}"</p>
+                      </div>
+                    )}
                 </div>
               ) : (
                 <div className="mt-4">
@@ -995,7 +1023,9 @@ export default function Layout() {
                         key={term}
                         onClick={() => {
                           setSearchOpen(false)
-                          navigate(`/${term === 'Ученици' ? 'students' : term === 'Плащания' ? 'payments' : term === 'Групи' ? 'groups' : 'homework'}`)
+                          navigate(
+                            `/${term === 'Ученици' ? 'students' : term === 'Плащания' ? 'payments' : term === 'Групи' ? 'groups' : 'homework'}`
+                          )
                         }}
                         className="px-3 py-1.5 bg-gray-100 rounded-full text-sm text-gray-600 hover:bg-gray-200"
                       >
@@ -1011,61 +1041,44 @@ export default function Layout() {
       )}
 
       {/* ============================================= */}
-      {/* MODAL COMPONENTS - Opened directly from Add menu */}
+      {/* MODAL COMPONENTS - Lazy loaded from Add menu */}
       {/* ============================================= */}
+      <Suspense fallback={null}>
+        {studentModalOpen && <StudentModal onClose={() => setStudentModalOpen(false)} />}
 
-      {studentModalOpen && (
-        <StudentModal onClose={() => setStudentModalOpen(false)} />
-      )}
+        {paymentModalOpen && <PaymentModal onClose={() => setPaymentModalOpen(false)} />}
 
-      {paymentModalOpen && (
-        <PaymentModal onClose={() => setPaymentModalOpen(false)} />
-      )}
+        {homeworkModalOpen && <HomeworkModal onClose={() => setHomeworkModalOpen(false)} />}
 
-      {homeworkModalOpen && (
-        <HomeworkModal onClose={() => setHomeworkModalOpen(false)} />
-      )}
+        {eventModalOpen && <EventModal onClose={() => setEventModalOpen(false)} />}
 
-      {eventModalOpen && (
-        <EventModal onClose={() => setEventModalOpen(false)} />
-      )}
+        {expenseModalOpen && <ExpenseModal onClose={() => setExpenseModalOpen(false)} />}
 
-      {expenseModalOpen && (
-        <ExpenseModal onClose={() => setExpenseModalOpen(false)} />
-      )}
+        {inventoryModalOpen && <InventoryModal onClose={() => setInventoryModalOpen(false)} />}
 
-      {inventoryModalOpen && (
-        <InventoryModal onClose={() => setInventoryModalOpen(false)} />
-      )}
+        {groupModalOpen && <GroupModal onClose={() => setGroupModalOpen(false)} />}
 
-      {groupModalOpen && (
-        <GroupModal onClose={() => setGroupModalOpen(false)} />
-      )}
+        {parentModalOpen && <ParentModal onClose={() => setParentModalOpen(false)} />}
 
-      {parentModalOpen && (
-        <ParentModal onClose={() => setParentModalOpen(false)} />
-      )}
+        {discountModalOpen && <DiscountModal onClose={() => setDiscountModalOpen(false)} />}
 
-      {discountModalOpen && (
-        <DiscountModal onClose={() => setDiscountModalOpen(false)} />
-      )}
-
-      {/* Search Result Modals */}
-      {selectedStudent && (
-        <StudentProfileModal
-          student={selectedStudent}
-          onClose={() => setSelectedStudent(null)}
-          onEdit={() => {
-            setSelectedStudent(null)
-            // Navigate to students page with edit mode
-            navigate('/students', { state: { editStudentId: selectedStudent.id } })
-          }}
-          onPay={() => {
-            setSelectedStudent(null)
-            setPaymentModalOpen(true)
-          }}
-        />
-      )}
+        {/* Search Result Modals */}
+        {selectedStudent && (
+          <StudentProfileModal
+            student={selectedStudent}
+            onClose={() => setSelectedStudent(null)}
+            onEdit={() => {
+              setSelectedStudent(null)
+              // Navigate to students page with edit mode
+              navigate('/students', { state: { editStudentId: selectedStudent.id } })
+            }}
+            onPay={() => {
+              setSelectedStudent(null)
+              setPaymentModalOpen(true)
+            }}
+          />
+        )}
+      </Suspense>
     </div>
   )
 }
