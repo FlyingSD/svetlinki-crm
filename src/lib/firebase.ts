@@ -30,11 +30,17 @@ googleProvider.setCustomParameters({
   prompt: 'select_account',
 })
 
-// Enable offline persistence for Firestore
+// Enable offline persistence for Firestore (with HMR guard)
+// During HMR, the module re-executes but Firestore is already initialized
 enableIndexedDbPersistence(db).catch((err) => {
   if (err.code === 'failed-precondition') {
-    // Multiple tabs open, persistence can only be enabled in one tab at a time.
-    console.warn('⚠️ Offline persistence failed: Multiple tabs open')
+    // Multiple tabs open OR Firestore already started (HMR)
+    if (err.message?.includes('already been started')) {
+      // This is expected during HMR - silently ignore
+      console.debug('🔄 Firestore persistence already enabled (HMR reload)')
+    } else {
+      console.warn('⚠️ Offline persistence failed: Multiple tabs open')
+    }
   } else if (err.code === 'unimplemented') {
     // The current browser doesn't support persistence
     console.warn('⚠️ Offline persistence not supported by this browser')
