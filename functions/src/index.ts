@@ -23,6 +23,9 @@ import {
   onParentNoteAdded,
 } from './parentNotifications'
 
+// 🔒 SECURITY: Rate limiting for DoS protection
+import { checkRateLimit, cleanupRateLimits } from './rateLimiter'
+
 admin.initializeApp()
 
 // Re-export parent notification functions
@@ -176,6 +179,9 @@ export const setUserRole = functions.https.onCall(async (data: SetUserRoleReques
     )
   }
 
+  // 🔒 SECURITY: Rate limit sensitive admin operations
+  await checkRateLimit(context, 'setUserRole', 'sensitive')
+
   // Check if caller is admin
   const callerToken = context.auth.token
   if (callerToken?.role !== 'admin') {
@@ -255,6 +261,9 @@ export const refreshCustomClaims = functions.https.onCall(async (data, context) 
       'User must be authenticated'
     )
   }
+
+  // 🔒 SECURITY: Rate limit auth operations
+  await checkRateLimit(context, 'refreshCustomClaims', 'auth')
 
   const userId = context.auth.uid
 
@@ -590,6 +599,9 @@ export const sendTestPushNotification = functions.https.onCall(async (data, cont
       'User must be authenticated'
     )
   }
+
+  // 🔒 SECURITY: Rate limit to prevent notification spam
+  await checkRateLimit(context, 'sendTestPushNotification', 'default')
 
   const userId = context.auth.uid
   const title = data?.title || 'Тестово известие'
@@ -1223,6 +1235,9 @@ export const triggerRemindersManually = functions.https.onCall(async (data, cont
       'User must be authenticated'
     )
   }
+
+  // 🔒 SECURITY: Rate limit admin operations
+  await checkRateLimit(context, 'triggerRemindersManually', 'admin')
 
   // Check if caller is admin - first check claims, then fallback to Firestore
   const callerToken = context.auth.token
@@ -2267,6 +2282,29 @@ export const processDailyHomeworkSummary = functions.pubsub
       return { sent: sentCount, students: studentIds.length }
     } catch (error) {
       functions.logger.error('Error processing daily homework summary:', error)
+      return null
+    }
+  })
+
+// ============================================================================
+// 🔒 SECURITY: SCHEDULED CLEANUP - Rate Limit Entries
+// ============================================================================
+
+/**
+ * Scheduled function to clean up old rate limit entries
+ * Prevents unbounded growth of _rateLimits collection
+ * Runs daily at 3 AM Sofia time (low traffic period)
+ */
+export const cleanupOldRateLimits = functions.pubsub
+  .schedule('0 3 * * *')
+  .timeZone('Europe/Sofia')
+  .onRun(async () => {
+    try {
+      const deletedCount = await cleanupRateLimits()
+      functions.logger.info(`Rate limit cleanup completed: ${deletedCount} entries deleted`)
+      return { deleted: deletedCount }
+    } catch (error) {
+      functions.logger.error('Error during rate limit cleanup:', error)
       return null
     }
   })
