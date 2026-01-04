@@ -79,7 +79,24 @@ function parseTime(timeStr: string): { hours: number; minutes: number } {
 }
 
 /**
+ * Helper to convert Date or Timestamp to Date
+ */
+function toDate(value: Date | { toDate: () => Date } | undefined): Date | null {
+  if (!value) {
+    return null
+  }
+  if (value instanceof Date) {
+    return value
+  }
+  if (typeof value.toDate === 'function') {
+    return value.toDate()
+  }
+  return null
+}
+
+/**
  * Generate recurring lesson events from group schedules
+ * Respects group.startDate and group.endDate for date range filtering
  */
 function generateLessonEvents(
   groups: Group[],
@@ -89,17 +106,25 @@ function generateLessonEvents(
   const events: CalendarEvent[] = []
 
   // Generate for current month and adjacent months for smooth navigation
-  const startDate = startOfMonth(subMonths(currentDate, 1))
-  const endDate = endOfMonth(addMonths(currentDate, monthsToGenerate))
+  const rangeStart = startOfMonth(subMonths(currentDate, 1))
+  const rangeEnd = endOfMonth(addMonths(currentDate, monthsToGenerate))
 
-  const allDays = eachDayOfInterval({ start: startDate, end: endDate })
+  const allDays = eachDayOfInterval({ start: rangeStart, end: rangeEnd })
 
   groups.forEach((group) => {
-    if (!group.schedule || group.status !== 'active') {return}
+    if (!group.schedule || group.status !== 'active') {
+      return
+    }
+
+    // Parse group's active date range
+    const groupStartDate = toDate(group.startDate)
+    const groupEndDate = toDate(group.endDate)
 
     group.schedule.forEach((scheduleItem) => {
       const targetDayIndex = dayNameToIndex[scheduleItem.dayOfWeek]
-      if (targetDayIndex === undefined) {return}
+      if (targetDayIndex === undefined) {
+        return
+      }
 
       const { hours: startHours, minutes: startMinutes } = parseTime(scheduleItem.startTime)
       const { hours: endHours, minutes: endMinutes } = parseTime(scheduleItem.endTime)
@@ -107,6 +132,15 @@ function generateLessonEvents(
       // Find all days matching this weekday
       allDays.forEach((day) => {
         if (getDay(day) === targetDayIndex) {
+          // Skip if day is before group's start date
+          if (groupStartDate && day < groupStartDate) {
+            return
+          }
+          // Skip if day is after group's end date
+          if (groupEndDate && day > groupEndDate) {
+            return
+          }
+
           const startTime = setMinutes(setHours(day, startHours), startMinutes)
           const endTime = setMinutes(setHours(day, endHours), endMinutes)
 
@@ -136,7 +170,8 @@ function generateLessonEvents(
  */
 function convertEvents(crmEvents: any[]): CalendarEvent[] {
   return crmEvents.map((event) => {
-    const startTime = event.startTime instanceof Date ? event.startTime : event.startTime?.toDate?.()
+    const startTime =
+      event.startTime instanceof Date ? event.startTime : event.startTime?.toDate?.()
     const endTime = event.endTime instanceof Date ? event.endTime : event.endTime?.toDate?.()
 
     return {
@@ -161,8 +196,11 @@ function generatePaymentEvents(students: Student[]): CalendarEvent[] {
   return students
     .filter((s) => s.status === 'active' && !s.isDeleted && s.dueDate)
     .map((student) => {
-      const dueDate = student.dueDate instanceof Date ? student.dueDate : student.dueDate?.toDate?.()
-      if (!dueDate) {return null}
+      const dueDate =
+        student.dueDate instanceof Date ? student.dueDate : student.dueDate?.toDate?.()
+      if (!dueDate) {
+        return null
+      }
 
       // Payment events are all-day
       const startOfDay = new Date(dueDate)
@@ -195,7 +233,9 @@ function generateHomeworkEvents(homeworkList: Homework[]): CalendarEvent[] {
     .filter((hw) => hw.status !== 'completed' && hw.dueDate)
     .map((hw) => {
       const dueDate = hw.dueDate instanceof Date ? hw.dueDate : hw.dueDate?.toDate?.()
-      if (!dueDate) {return null}
+      if (!dueDate) {
+        return null
+      }
 
       // Homework events are all-day
       const startOfDay = new Date(dueDate)
