@@ -7,7 +7,7 @@ import {
   CreditCard,
   Plus,
   UserPlus,
-  BookOpen,
+  Gamepad2,
   CheckCircle,
   Clock,
   XCircle,
@@ -31,7 +31,6 @@ import type { CalendarEvent } from '@/components/calendar'
 import StudentProfileModal from '@/components/StudentProfileModal'
 import PaymentModal from '@/components/PaymentModal'
 import EventModal from '@/components/EventModal'
-import HomeworkModal from '@/components/HomeworkModal'
 import type { Student, Event, Group } from '@/types'
 import { useMemo, useState } from 'react'
 import { format, getDay } from 'date-fns'
@@ -49,7 +48,10 @@ import toast from 'react-hot-toast'
  * - Recent activity feed
  */
 // Day index to Bulgarian name mapping
-const dayIndexToBulgarian: Record<number, 'Понеделник' | 'Вторник' | 'Сряда' | 'Четвъртък' | 'Петък' | 'Събота' | 'Неделя'> = {
+const dayIndexToBulgarian: Record<
+  number,
+  'Понеделник' | 'Вторник' | 'Сряда' | 'Четвъртък' | 'Петък' | 'Събота' | 'Неделя'
+> = {
   0: 'Неделя',
   1: 'Понеделник',
   2: 'Вторник',
@@ -87,7 +89,6 @@ export default function DashboardPage() {
   // Calendar modal states
   const [isEventModalOpen, setIsEventModalOpen] = useState(false)
   const [isEventProfileOpen, setIsEventProfileOpen] = useState(false)
-  const [isHomeworkModalOpen, setIsHomeworkModalOpen] = useState(false)
   const [isLessonModalOpen, setIsLessonModalOpen] = useState(false)
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
   const [selectedCalendarEvent, setSelectedCalendarEvent] = useState<CalendarEvent | null>(null)
@@ -121,13 +122,16 @@ export default function DashboardPage() {
   }
 
   // Calendar event handlers
-  const handleCalendarAddEvent = (date: Date, type: 'lesson' | 'event' | 'homework' | 'payment') => {
+  const handleCalendarAddEvent = (
+    date: Date,
+    type: 'lesson' | 'event' | 'homework' | 'payment'
+  ) => {
     setSelectedDate(date)
     if (type === 'event' || type === 'lesson') {
       setEditingEvent(null)
       setIsEventModalOpen(true)
     } else if (type === 'homework') {
-      setIsHomeworkModalOpen(true)
+      navigate('/game-center')
     } else if (type === 'payment') {
       setIsPaymentModalOpen(true)
     }
@@ -137,7 +141,7 @@ export default function DashboardPage() {
     setSelectedCalendarEvent(event)
     if (event.type === 'lesson') {
       // Open LessonProfileModal for lessons
-      const group = groups?.find(g => g.id === event.resource?.groupId)
+      const group = groups?.find((g) => g.id === event.resource?.groupId)
       if (group) {
         setSelectedLessonGroup(group)
         setIsLessonModalOpen(true)
@@ -149,10 +153,10 @@ export default function DashboardPage() {
         setIsEventProfileOpen(true)
       }
     } else if (event.type === 'homework') {
-      setIsHomeworkModalOpen(true)
+      navigate('/game-center')
     } else if (event.type === 'payment') {
       // Find student and open profile
-      const student = students?.find(s => s.id === event.resource?.studentId)
+      const student = students?.find((s) => s.id === event.resource?.studentId)
       if (student) {
         handleStudentClick(student)
       }
@@ -165,10 +169,10 @@ export default function DashboardPage() {
     setSelectedCalendarEvent(null)
   }
 
-  // Open homework modal from lesson profile
+  // Navigate to GameCenter from lesson profile
   const handleAddHomeworkFromLesson = () => {
     setIsLessonModalOpen(false)
-    setIsHomeworkModalOpen(true)
+    navigate('/game-center')
   }
 
   // Close event profile and optionally open edit modal
@@ -187,12 +191,6 @@ export default function DashboardPage() {
   const handleCloseEventModal = () => {
     setIsEventModalOpen(false)
     setEditingEvent(null)
-    setSelectedCalendarEvent(null)
-    setSelectedDate(null)
-  }
-
-  const handleCloseHomeworkModal = () => {
-    setIsHomeworkModalOpen(false)
     setSelectedCalendarEvent(null)
     setSelectedDate(null)
   }
@@ -297,7 +295,9 @@ export default function DashboardPage() {
             },
           })
 
-          toast.success(`Графикът на "${originalGroup.name}" е обновен: ${newDayName} ${newStartTime}-${newEndTime}`)
+          toast.success(
+            `Графикът на "${originalGroup.name}" е обновен: ${newDayName} ${newStartTime}-${newEndTime}`
+          )
           break
         }
 
@@ -320,20 +320,32 @@ export default function DashboardPage() {
 
   // Filter data based on role
   const visiblePayments = useMemo(() => {
-    if (isAdmin || isTeacher) {return payments}
-    if (isParent) {return payments?.filter((p) => myStudentIds?.includes(p?.studentId))}
+    if (isAdmin || isTeacher) {
+      return payments
+    }
+    if (isParent) {
+      return payments?.filter((p) => myStudentIds?.includes(p?.studentId))
+    }
     return []
   }, [isAdmin, isTeacher, isParent, payments, myStudentIds])
 
   const visibleHomework = useMemo(() => {
-    if (isAdmin || isTeacher) {return homework}
-    if (isParent) {return homework?.filter((h) => myStudentIds?.includes(h?.studentId))}
+    if (isAdmin || isTeacher) {
+      return homework
+    }
+    if (isParent) {
+      return homework?.filter((h) => myStudentIds?.includes(h?.studentId))
+    }
     return []
   }, [isAdmin, isTeacher, isParent, homework, myStudentIds])
 
   const visibleAttendance = useMemo(() => {
-    if (isAdmin || isTeacher) {return attendance}
-    if (isParent) {return attendance?.filter((a) => myStudentIds?.includes(a?.studentId))}
+    if (isAdmin || isTeacher) {
+      return attendance
+    }
+    if (isParent) {
+      return attendance?.filter((a) => myStudentIds?.includes(a?.studentId))
+    }
     return []
   }, [isAdmin, isTeacher, isParent, attendance, myStudentIds])
 
@@ -352,7 +364,9 @@ export default function DashboardPage() {
   // Upcoming payments - next 7 days
   const upcomingPayments = activeStudents?.filter((s) => {
     const dueDate = s?.dueDate instanceof Date ? s?.dueDate : s?.dueDate?.toDate?.()
-    if (!dueDate) {return false}
+    if (!dueDate) {
+      return false
+    }
     const now = new Date()
     const weekLater = new Date(now?.getTime() + 7 * 24 * 60 * 60 * 1000)
     return dueDate > now && dueDate <= weekLater
@@ -377,12 +391,12 @@ export default function DashboardPage() {
       onClick: () => navigate('/payments', { state: { openModal: true } }),
     },
     {
-      label: 'Добави домашно',
-      icon: BookOpen,
+      label: 'Game Center',
+      icon: Gamepad2,
       color: 'text-purple-600',
       bgColor: 'bg-purple-50',
       hoverColor: 'hover:bg-purple-100',
-      onClick: () => navigate('/homework', { state: { openModal: true } }),
+      onClick: () => navigate('/game-center'),
     },
     {
       label: 'Добави събитие',
@@ -399,8 +413,12 @@ export default function DashboardPage() {
       {/* Header */}
       <div className="relative mb-4 lg:mb-8">
         <div className="relative z-10">
-          <h1 className="text-2xl lg:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-gray-900 to-gray-600 mb-1 lg:mb-2">Dashboard</h1>
-          <p className="text-gray-500 text-sm lg:text-lg">Добре дошли в <span className="font-semibold text-indigo-600">Светлинки CRM</span></p>
+          <h1 className="text-2xl lg:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-gray-900 to-gray-600 mb-1 lg:mb-2">
+            Dashboard
+          </h1>
+          <p className="text-gray-500 text-sm lg:text-lg">
+            Добре дошли в <span className="font-semibold text-indigo-600">Светлинки CRM</span>
+          </p>
         </div>
         {/* Abstract shapes/blobs for background vibe */}
         <div className="absolute top-0 right-0 -z-10 opacity-30 blur-3xl transform translate-x-1/2 -translate-y-1/2 hidden lg:block">
@@ -427,10 +445,14 @@ export default function DashboardPage() {
                   onClick={action?.onClick}
                   className="relative group p-3 lg:p-4 bg-gray-50 hover:bg-white border border-gray-100 hover:border-indigo-100 rounded-xl transition-all duration-300 hover:shadow-lg hover:shadow-indigo-500/5 hover:-translate-y-1 text-left overflow-hidden"
                 >
-                  <div className={`p-2 lg:p-3 rounded-xl w-fit mb-2 lg:mb-3 transition-colors ${action?.bgColor} group-hover:scale-110 duration-300`}>
+                  <div
+                    className={`p-2 lg:p-3 rounded-xl w-fit mb-2 lg:mb-3 transition-colors ${action?.bgColor} group-hover:scale-110 duration-300`}
+                  >
                     <Icon className={`w-5 h-5 lg:w-6 lg:h-6 ${action?.color}`} />
                   </div>
-                  <span className="font-bold text-gray-700 group-hover:text-gray-900 block text-sm lg:text-base">{action?.label}</span>
+                  <span className="font-bold text-gray-700 group-hover:text-gray-900 block text-sm lg:text-base">
+                    {action?.label}
+                  </span>
                   <div className="absolute inset-0 bg-gradient-to-br from-transparent to-white/0 group-hover:to-indigo-50/30 transition-all pointer-events-none" />
                 </button>
               )
@@ -465,7 +487,9 @@ export default function DashboardPage() {
                     </div>
                   </div>
                   <p className="text-emerald-50 text-xs font-medium mb-0.5">Приходи</p>
-                  <h3 className="text-xl font-bold tracking-tight">{formatCurrency(totalRevenue)}</h3>
+                  <h3 className="text-xl font-bold tracking-tight">
+                    {formatCurrency(totalRevenue)}
+                  </h3>
                 </div>
               </div>
 
@@ -478,15 +502,20 @@ export default function DashboardPage() {
                     </div>
                   </div>
                   <p className="text-rose-50 text-xs font-medium mb-0.5">Разходи</p>
-                  <h3 className="text-xl font-bold tracking-tight">{formatCurrency(totalExpenses)}</h3>
+                  <h3 className="text-xl font-bold tracking-tight">
+                    {formatCurrency(totalExpenses)}
+                  </h3>
                 </div>
               </div>
 
               {/* Profit Card - Indigo Gradient */}
-              <div className={`relative overflow-hidden rounded-xl p-4 text-white shadow-lg transition-transform duration-300 hover:scale-[1.02] ${profit >= 0
-                ? 'bg-gradient-to-br from-indigo-500 to-violet-600 shadow-indigo-500/20'
-                : 'bg-gradient-to-br from-slate-700 to-slate-800 shadow-slate-500/20'
-                }`}>
+              <div
+                className={`relative overflow-hidden rounded-xl p-4 text-white shadow-lg transition-transform duration-300 hover:scale-[1.02] ${
+                  profit >= 0
+                    ? 'bg-gradient-to-br from-indigo-500 to-violet-600 shadow-indigo-500/20'
+                    : 'bg-gradient-to-br from-slate-700 to-slate-800 shadow-slate-500/20'
+                }`}
+              >
                 <div className="relative z-10">
                   <div className="flex justify-between items-start mb-2">
                     <div className="p-1.5 bg-white/20 backdrop-blur-md rounded-lg">
@@ -557,7 +586,9 @@ export default function DashboardPage() {
                         <div className="w-7 h-7 rounded-full bg-red-100 text-red-600 flex items-center justify-center font-bold text-xs shrink-0">
                           {student.name.charAt(0)}
                         </div>
-                        <span className="font-medium text-gray-800 text-sm truncate">{student?.name}</span>
+                        <span className="font-medium text-gray-800 text-sm truncate">
+                          {student?.name}
+                        </span>
                       </div>
                       <span className="font-bold text-red-600 text-sm shrink-0">
                         {formatCurrency(student?.fee)}
@@ -610,8 +641,12 @@ export default function DashboardPage() {
                           {student.name.charAt(0)}
                         </div>
                         <div className="min-w-0">
-                          <span className="font-medium text-gray-800 text-sm block truncate">{student?.name}</span>
-                          <span className="text-xs text-amber-600">{formatDate(student?.dueDate)}</span>
+                          <span className="font-medium text-gray-800 text-sm block truncate">
+                            {student?.name}
+                          </span>
+                          <span className="text-xs text-amber-600">
+                            {formatDate(student?.dueDate)}
+                          </span>
                         </div>
                       </div>
                       <span className="font-bold text-amber-600 text-sm shrink-0">
@@ -706,15 +741,6 @@ export default function DashboardPage() {
           onClose={handleCloseEventModal}
           event={editingEvent}
           defaultDate={selectedDate || undefined}
-        />
-      )}
-
-      {/* Homework Modal - for adding homework from calendar */}
-      {isHomeworkModalOpen && (
-        <HomeworkModal
-          key={selectedDate?.toISOString() || 'homework-modal'}
-          onClose={handleCloseHomeworkModal}
-          defaultDueDate={selectedDate || undefined}
         />
       )}
 

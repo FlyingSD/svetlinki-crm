@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useStudents, useDeleteStudent } from '@/hooks/useStudents'
+import { usePayments } from '@/hooks/usePayments'
 import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import PullToRefreshIndicator from '@/components/PullToRefresh'
 import { useParents } from '@/hooks/useParents'
@@ -41,6 +42,7 @@ export default function StudentsPage() {
   const { students, loading } = useStudents({ limit: 50 })
   const { parents, loading: loadingParents } = useParents()
   const { discounts, loading: loadingDiscounts } = useDiscounts()
+  const { payments } = usePayments()
   const deleteStudent = useDeleteStudent()
   const location = useLocation()
   const navigate = useNavigate()
@@ -146,11 +148,13 @@ export default function StudentsPage() {
   // 🚀 PERF: Memoize stats to prevent recalculation on every render
   const { activeCount, totalRevenue } = useMemo(() => {
     const active = students?.filter((s) => s.status === 'active')
+    // Calculate total from actual tuition payments (empty article = tuition, non-empty = materials)
+    const tuitionPayments = payments?.filter((p) => !p.article || p.article === '') || []
     return {
       activeCount: active?.length || 0,
-      totalRevenue: active?.reduce((sum, s) => sum + (s?.fee || 0), 0) || 0,
+      totalRevenue: tuitionPayments.reduce((sum, p) => sum + (p?.amount || 0), 0),
     }
-  }, [students])
+  }, [students, payments])
 
   const handleEdit = (student: Student) => {
     setEditingStudent(student)
