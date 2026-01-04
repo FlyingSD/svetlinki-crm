@@ -30,7 +30,6 @@ import { usePagination } from '@/hooks/usePagination'
 import StudentModal from '@/components/StudentModal'
 import StudentProfileModal from '@/components/StudentProfileModal'
 import CSVImportModal from '@/components/CSVImportModal'
-import HomeworkModal from '@/components/HomeworkModal'
 import PaymentModal from '@/components/PaymentModal'
 import Pagination from '@/components/Pagination'
 import { Student } from '@/types'
@@ -52,13 +51,11 @@ export default function StudentsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false) // 🆕 Profile modal (read-only view)
   const [isCSVModalOpen, setIsCSVModalOpen] = useState(false)
-  const [isHomeworkModalOpen, setIsHomeworkModalOpen] = useState(false)
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false) // 🆕 Direct payment modal
   const [studentIdForPayment, setStudentIdForPayment] = useState<string | null>(null) // 🆕 Student for direct payment
   const [openDropdownId, setOpenDropdownId] = useState<string | null>(null) // 🆕 For action dropdown
   const [editingStudent, setEditingStudent] = useState<Student | null>(null)
   const [viewingStudent, setViewingStudent] = useState<Student | null>(null)
-  const [selectedStudentForHomework, setSelectedStudentForHomework] = useState<string | null>(null)
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all')
   const [filterGroup, setFilterGroup] = useState<string>('all')
   const [shouldOpenModal, setShouldOpenModal] = useState(false)
@@ -198,16 +195,6 @@ export default function StudentsPage() {
   const handleCloseProfileModal = () => {
     setIsProfileModalOpen(false)
     setViewingStudent(null)
-  }
-
-  const handleViewHomework = (studentId: string) => {
-    setSelectedStudentForHomework(studentId)
-    setIsHomeworkModalOpen(true)
-  }
-
-  const handleCloseHomeworkModal = () => {
-    setIsHomeworkModalOpen(false)
-    setSelectedStudentForHomework(null)
   }
 
   // QR Code handlers
@@ -619,17 +606,6 @@ export default function StudentsPage() {
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation()
-                                  handleViewHomework(student.id)
-                                  setOpenDropdownId(null)
-                                }}
-                                className="w-full px-4 py-3 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-                              >
-                                <BookOpen className="w-4 h-4 text-blue-600" />
-                                Домашни
-                              </button>
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation()
                                   void handleShowQR(student)
                                   setOpenDropdownId(null)
                                 }}
@@ -793,11 +769,6 @@ export default function StudentsPage() {
 
       {/* CSV Import Modal */}
       {isCSVModalOpen && <CSVImportModal onClose={() => setIsCSVModalOpen(false)} />}
-
-      {/* Homework Modal */}
-      {isHomeworkModalOpen && selectedStudentForHomework && (
-        <HomeworkModal studentId={selectedStudentForHomework} onClose={handleCloseHomeworkModal} />
-      )}
 
       {/* QR Code Modal */}
       {qrModalStudent && (

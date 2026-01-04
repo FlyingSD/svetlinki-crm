@@ -1,6 +1,19 @@
 import { useState, useEffect, memo, useMemo } from 'react'
 import { useModalAccessibility } from '@/hooks/useModalAccessibility'
-import { X, Save, Clock, MapPin, Briefcase, Users, CheckCircle, Search, Calendar, Tag, Palette, FileText } from 'lucide-react'
+import {
+  X,
+  Save,
+  Clock,
+  MapPin,
+  Briefcase,
+  Users,
+  CheckCircle,
+  Search,
+  Calendar,
+  Tag,
+  Palette,
+  FileText,
+} from 'lucide-react'
 import { format } from 'date-fns'
 import { useAddEvent, useUpdateEvent } from '@/hooks/useEvents'
 import { useGroups } from '@/hooks/useGroups'
@@ -28,11 +41,13 @@ function EventModal({ event, onClose, defaultDate }: EventModalProps) {
 
   const [formData, setFormData] = useState<EventFormValues>({
     title: '',
-    type: (config.eventTypes[0] || 'Урок'),
+    type: config.eventTypes[0] || 'Урок',
     group: '',
     businessDescription: '',
     startTime: defaultDate || new Date(),
-    endTime: defaultDate ? new Date(defaultDate.getTime() + 60 * 60 * 1000) : new Date(Date?.now() + 60 * 60 * 1000), // +1 hour
+    endTime: defaultDate
+      ? new Date(defaultDate.getTime() + 60 * 60 * 1000)
+      : new Date(Date?.now() + 60 * 60 * 1000), // +1 hour
     location: '',
     teacherId: '',
     studentIds: [],
@@ -40,7 +55,6 @@ function EventModal({ event, onClose, defaultDate }: EventModalProps) {
     color: defaultEventColor,
   })
 
-  const [customGroup, setCustomGroup] = useState(false)
   const [studentSearchTerm, setStudentSearchTerm] = useState('')
   const [timeError, setTimeError] = useState<string | null>(null)
 
@@ -71,7 +85,9 @@ function EventModal({ event, onClose, defaultDate }: EventModalProps) {
 
   // Format date for datetime-local input (preserves LOCAL timezone, not UTC!)
   const formatForInput = (date: Date | Timestamp | null): string => {
-    if (!date) {return ''}
+    if (!date) {
+      return ''
+    }
     const d = toDate(date)
     // Use date-fns format which respects local timezone
     return format(d, "yyyy-MM-dd'T'HH:mm")
@@ -83,9 +99,8 @@ function EventModal({ event, onClose, defaultDate }: EventModalProps) {
     const currentEnd = formData.endTime ? toDate(formData.endTime) : null
     const currentStart = formData.startTime ? toDate(formData.startTime) : null
 
-    const currentDuration = currentEnd && currentStart
-      ? currentEnd.getTime() - currentStart.getTime()
-      : 60 * 60 * 1000 // 1 hour default
+    const currentDuration =
+      currentEnd && currentStart ? currentEnd.getTime() - currentStart.getTime() : 60 * 60 * 1000 // 1 hour default
 
     // Set new end time maintaining the same duration
     const newEndTime = new Date(newStartTime.getTime() + currentDuration)
@@ -236,10 +251,7 @@ function EventModal({ event, onClose, defaultDate }: EventModalProps) {
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-white/20 rounded-xl transition-colors"
-          >
+          <button onClick={onClose} className="p-2 hover:bg-white/20 rounded-xl transition-colors">
             <X className="w-6 h-6 text-white" />
           </button>
         </div>
@@ -249,7 +261,6 @@ function EventModal({ event, onClose, defaultDate }: EventModalProps) {
           <div className="p-6 space-y-4">
             {/* Bento Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-
               {/* Title - Full Width */}
               <div className="lg:col-span-2 bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
                 <div className="flex items-center gap-2 mb-4">
@@ -288,7 +299,9 @@ function EventModal({ event, onClose, defaultDate }: EventModalProps) {
                   }
                 >
                   {config.eventTypes.map((type) => (
-                    <option key={type} value={type}>{type}</option>
+                    <option key={type} value={type}>
+                      {type}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -307,40 +320,20 @@ function EventModal({ event, onClose, defaultDate }: EventModalProps) {
                     Зареждане...
                   </div>
                 ) : (
-                  <>
-                    <select
-                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-pink-500 focus:border-transparent transition-all bg-gray-50"
-                      value={customGroup ? '__custom__' : formData?.group || ''}
-                      onChange={(e) => {
-                        if (e.target.value === '__custom__') {
-                          setCustomGroup(true)
-                          setFormData({ ...formData, group: '' })
-                        } else {
-                          setCustomGroup(false)
-                          setFormData({ ...formData, group: e?.target.value })
-                        }
-                      }}
-                    >
-                      <option value="">Без група</option>
-                      {groups
-                        .filter((g) => g.status === 'active')
-                        .map((group) => (
-                          <option key={group?.id} value={group?.name}>
-                            {group?.name} {group?.subject ? `(${group?.subject})` : ''}
-                          </option>
-                        ))}
-                      <option value="__custom__">+ Нова група</option>
-                    </select>
-                    {customGroup && (
-                      <input
-                        type="text"
-                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-pink-500 focus:border-transparent transition-all bg-gray-50 mt-2"
-                        placeholder="Име на нова група..."
-                        value={formData?.group}
-                        onChange={(e) => setFormData({ ...formData, group: e?.target.value })}
-                      />
-                    )}
-                  </>
+                  <select
+                    className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-pink-500 focus:border-transparent transition-all bg-gray-50"
+                    value={formData?.group || ''}
+                    onChange={(e) => setFormData({ ...formData, group: e?.target.value })}
+                  >
+                    <option value="">Без група</option>
+                    {groups
+                      .filter((g) => g.status === 'active')
+                      .map((group) => (
+                        <option key={group?.id} value={group?.name}>
+                          {group?.name} {group?.subject ? `(${group?.subject})` : ''}
+                        </option>
+                      ))}
+                  </select>
                 )}
               </div>
 
@@ -357,7 +350,9 @@ function EventModal({ event, onClose, defaultDate }: EventModalProps) {
                   className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-pink-500 focus:border-transparent transition-all bg-gray-50"
                   placeholder="Expo 2026, Семинар, Презентация..."
                   value={formData?.businessDescription}
-                  onChange={(e) => setFormData({ ...formData, businessDescription: e?.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, businessDescription: e?.target.value })
+                  }
                 />
                 <p className="text-xs text-gray-500 mt-2">
                   Описание на бизнес събитието (напр. "Expo 2026", "Семинар за родители")
@@ -387,8 +382,12 @@ function EventModal({ event, onClose, defaultDate }: EventModalProps) {
               {/* End Time */}
               <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
                 <div className="flex items-center gap-2 mb-4">
-                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${timeError ? 'bg-red-100' : 'bg-orange-100'}`}>
-                    <Clock className={`w-4 h-4 ${timeError ? 'text-red-600' : 'text-orange-600'}`} />
+                  <div
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center ${timeError ? 'bg-red-100' : 'bg-orange-100'}`}
+                  >
+                    <Clock
+                      className={`w-4 h-4 ${timeError ? 'text-red-600' : 'text-orange-600'}`}
+                    />
                   </div>
                   <h3 className="font-semibold text-gray-900">Краен час</h3>
                 </div>
@@ -396,14 +395,14 @@ function EventModal({ event, onClose, defaultDate }: EventModalProps) {
                   type="datetime-local"
                   required
                   className={`w-full px-4 py-3 border rounded-xl focus:ring-2 focus:border-transparent transition-all bg-gray-50 ${
-                    timeError ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:ring-pink-500'
+                    timeError
+                      ? 'border-red-500 focus:ring-red-500'
+                      : 'border-gray-200 focus:ring-pink-500'
                   }`}
                   value={formatForInput(formData?.endTime)}
                   onChange={(e) => handleEndTimeChange(new Date(e?.target.value))}
                 />
-                {timeError && (
-                  <p className="text-xs text-red-600 mt-2">{timeError}</p>
-                )}
+                {timeError && <p className="text-xs text-red-600 mt-2">{timeError}</p>}
               </div>
 
               {/* Location */}
@@ -480,7 +479,8 @@ function EventModal({ event, onClose, defaultDate }: EventModalProps) {
                       onClick={handleSelectAllStudents}
                       className="text-sm text-pink-600 hover:text-pink-700 font-medium"
                     >
-                      {selectedStudentIds.length === filteredStudents.length && filteredStudents.length > 0
+                      {selectedStudentIds.length === filteredStudents.length &&
+                      filteredStudents.length > 0
                         ? 'Размаркирай всички'
                         : 'Избери всички'}
                     </button>
@@ -556,7 +556,9 @@ function EventModal({ event, onClose, defaultDate }: EventModalProps) {
                                   className="w-5 h-5 text-pink-500 rounded focus:ring-pink-500"
                                 />
                                 <div className="flex-1 min-w-0">
-                                  <p className="font-medium text-gray-900 truncate">{student?.name}</p>
+                                  <p className="font-medium text-gray-900 truncate">
+                                    {student?.name}
+                                  </p>
                                   <p className="text-sm text-gray-600 truncate">
                                     Код: {student?.studentCode}
                                     {student?.status === 'inactive' && (
@@ -564,7 +566,9 @@ function EventModal({ event, onClose, defaultDate }: EventModalProps) {
                                     )}
                                   </p>
                                 </div>
-                                {isSelected && <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0" />}
+                                {isSelected && (
+                                  <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0" />
+                                )}
                               </label>
                             )
                           })}
