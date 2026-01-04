@@ -27,7 +27,8 @@ import PullToRefreshIndicator from '@/components/PullToRefresh'
 import { useAuth } from '@/hooks/useAuth'
 import { useStudentsByParent, useStudents } from '@/hooks/useStudents'
 import { useSystemConfig } from '@/hooks/useSystemConfig'
-import { formatDate, formatCurrency } from '@/utils/formatters'
+import { formatDate, bgnToEur } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { exportPaymentsToExcel } from '@/utils/excelExport'
 import PaymentModal from '@/components/PaymentModal'
 import BulkPaymentModal from '@/components/BulkPaymentModal'
@@ -45,6 +46,7 @@ function PaymentsPage() {
   const { students: myChildren } = useStudentsByParent(user?.uid || '')
   const { students: allStudents } = useStudents()
   const { config } = useSystemConfig()
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
   const location = useLocation()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -198,8 +200,9 @@ function PaymentsPage() {
 
       const group = groups[studentId]
       group.payments.push(payment)
+      // Use EUR as primary (amountEUR if exists, otherwise convert from BGN)
+      group.totalAmountEUR += (payment.amountEUR ?? bgnToEur(payment.amount ?? 0))
       group.totalAmount += payment.amount
-      group.totalAmountEUR += (payment.amountEUR || 0)
 
       // Keep track of the latest date and method
       if (paymentDate > group.latestDate) {
@@ -222,8 +225,8 @@ function PaymentsPage() {
     totalItems,
   } = usePagination(groupedPayments, 20)
 
-  // Stats
-  const totalRevenue = isAdmin ? payments?.reduce((sum, p) => sum + p?.amount, 0) : 0
+  // Stats - Use EUR amounts (amountEUR if exists, otherwise convert from BGN)
+  const totalRevenue = isAdmin ? payments?.reduce((sum, p) => sum + (p?.amountEUR ?? bgnToEur(p?.amount ?? 0)), 0) : 0
 
   const thisMonth = isAdmin
     ? payments?.filter((p) => {
@@ -235,7 +238,7 @@ function PaymentsPage() {
       )
     })
     : []
-  const monthRevenue = isAdmin ? thisMonth?.reduce((sum, p) => sum + p?.amount, 0) : 0
+  const monthRevenue = isAdmin ? thisMonth?.reduce((sum, p) => sum + (p?.amountEUR ?? bgnToEur(p?.amount ?? 0)), 0) : 0
 
   // 🆕 Day Revenue Calculation for "Daily Recon"
   const todayPayments = isAdmin
@@ -249,7 +252,7 @@ function PaymentsPage() {
       )
     })
     : []
-  const todayRevenue = isAdmin ? todayPayments?.reduce((sum, p) => sum + p?.amount, 0) : 0
+  const todayRevenue = isAdmin ? todayPayments?.reduce((sum, p) => sum + (p?.amountEUR ?? bgnToEur(p?.amount ?? 0)), 0) : 0
 
   const handleEdit = (payment: Payment) => {
     setEditingPayment(payment)
@@ -614,7 +617,7 @@ function PaymentsPage() {
                           </div>
                           <div className="text-right">
                             <div className="text-xl font-bold text-emerald-600">
-                              {formatCurrency(group.totalAmount)}
+                              {formatCurrency(group.totalAmountEUR)}
                             </div>
                             <div className="text-xs text-gray-400">
                               {formatDate(group.latestDate)}
@@ -731,7 +734,7 @@ function PaymentsPage() {
                             <span className="text-sm font-medium text-gray-900">{payment.article || 'Такса обучение'}</span>
                           </div>
                           <div className="flex items-center gap-3">
-                            <span className="text-sm font-bold text-gray-900">{formatCurrency(payment.amount)}</span>
+                            <span className="text-sm font-bold text-gray-900">{formatCurrency(payment.amountEUR ?? bgnToEur(payment.amount))}</span>
                             {!isParent && (
                               <div className="flex gap-1">
                                 <button

@@ -5,11 +5,13 @@ import { useAuth } from '@/hooks/useAuth'
 import { useStudentsByParent } from '@/hooks/useStudents'
 import { usePaymentsByParent } from '@/hooks/usePayments'
 import { useHomeworkByStudent } from '@/hooks/useHomework'
-import { formatDate, formatCurrency } from '@/utils/formatters'
+import { formatDate, bgnToEur } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { Link } from 'react-router-dom'
 
 export default function ParentDashboardPage() {
   const { user, userData, isParent } = useAuth()
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
   const { students, loading: studentsLoading } = useStudentsByParent(user?.uid || '')
 
   // 🔒 SECURITY FIX: Use specialized hook that only loads THIS parent's payments (server-side filtered)

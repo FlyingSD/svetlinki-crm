@@ -2,7 +2,7 @@
 
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
-**Goal:** Оптимизиране на Светлинки CRM за по-бързо development experience и runtime performance.
+**Goal:** Оптимизиране на Светлинки за по-бързо development experience и runtime performance.
 
 **Architecture:** Три фази - SWC за dev speed, анализ на Firebase listeners за runtime, и virtualization за големи списъци ако е необходимо.
 

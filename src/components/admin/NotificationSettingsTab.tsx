@@ -1,203 +1,799 @@
 /**
- * NotificationSettingsTab - User notification preferences management
+ * NotificationSettingsTab - Unified Bento Grid UI for Notifications
  *
- * @description Admin tab for managing user notification settings
- * Allows admins to view and configure notification preferences for users
+ * Combines:
+ * - Notification templates (text editing)
+ * - Reminder timing settings
+ * - Channel preferences
+ * - Quiet hours & digest
  *
- * @features
- * - Channel toggles (Push, Email, InApp)
- * - Per-type notification preferences
- * - Quiet hours configuration
- * - Reset to defaults
+ * Design: "Don't Make Me Think" approach with tooltips
  */
 
-import { useState, useMemo, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import {
   Bell,
   Mail,
   Smartphone,
   BellRing,
   Moon,
-  RotateCcw,
-  ChevronDown,
-  ChevronUp,
-  BookOpen,
   Calendar,
   CreditCard,
-  FileText,
+  BookOpen,
+  MessageSquare,
+  Coins,
   Package,
-  User,
-  Search,
-  AlertCircle,
-  Settings,
-  Plus,
+  HelpCircle,
   X,
+  Save,
+  Eye,
+  Loader2,
   Clock,
   Send,
+  AlertCircle,
+  Settings,
+  Info,
+  Plus,
 } from 'lucide-react'
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
+import { useTemplates, type NotificationTemplate } from '@/hooks/useTemplates'
 import { useNotificationPreferences } from '@/hooks/useNotificationPreferences'
 import { useAuth } from '@/hooks/useAuth'
-import { useUsers } from '@/hooks/useUsers'
-import type {
-  NotificationSystemConfig,
-  NotificationPreferences,
-  DigestConfig,
-  NotificationType,
-} from '@/types/notifications'
+import type { NotificationSystemConfig } from '@/types/notifications'
 import { DEFAULT_NOTIFICATION_SYSTEM_CONFIG } from '@/types/notifications'
+import ManualEmailModal from './ManualEmailModal'
 import toast from 'react-hot-toast'
 
-// Days of week in Bulgarian
-const DAYS_OF_WEEK = [
-  { value: 0, label: 'Неделя' },
-  { value: 1, label: 'Понеделник' },
-  { value: 2, label: 'Вторник' },
-  { value: 3, label: 'Сряда' },
-  { value: 4, label: 'Четвъртък' },
-  { value: 5, label: 'Петък' },
-  { value: 6, label: 'Събота' },
-]
+// ============================================================================
+// TOOLTIP COMPONENT
+// ============================================================================
+function Tooltip({ text, children }: { text: string; children: React.ReactNode }) {
+  const [show, setShow] = useState(false)
 
-// Notification types for digest
-const DIGEST_NOTIFICATION_TYPES: { value: NotificationType; label: string }[] = [
-  { value: 'lesson', label: 'Уроци' },
-  { value: 'event', label: 'Събития' },
-  { value: 'payment_reminder', label: 'Плащания' },
-  { value: 'homework', label: 'Домашни' },
-  { value: 'inventory_low', label: 'Инвентар' },
-]
-
-// Helper to format reminder time
-function formatReminderTime(minutes: number): string {
-  if (minutes >= 1440) {
-    const days = Math.floor(minutes / 1440)
-    return `${days} ${days === 1 ? 'ден' : 'дни'}`
-  }
-  if (minutes >= 60) {
-    const hours = Math.floor(minutes / 60)
-    return `${hours} ${hours === 1 ? 'час' : 'часа'}`
-  }
-  return `${minutes} мин`
+  return (
+    <div className="relative inline-block">
+      <div
+        onMouseEnter={() => setShow(true)}
+        onMouseLeave={() => setShow(false)}
+        onClick={() => setShow(!show)}
+      >
+        {children}
+      </div>
+      {show && (
+        <div className="absolute z-50 bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 bg-gray-900 text-white text-sm rounded-lg shadow-lg max-w-xs whitespace-normal">
+          {text}
+          <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-900" />
+        </div>
+      )}
+    </div>
+  )
 }
 
-// Toggle switch component
-function ToggleSwitch({
+// ============================================================================
+// TOGGLE SWITCH
+// ============================================================================
+function Toggle({
   checked,
   onChange,
   disabled,
 }: {
   checked: boolean
-  onChange: (checked: boolean) => void
+  onChange: (val: boolean) => void
   disabled?: boolean
 }) {
   return (
-    <label className="relative inline-flex items-center cursor-pointer">
-      <input
-        type="checkbox"
-        className="sr-only peer"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        disabled={disabled}
-      />
-      <div
-        className={`w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-light rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-      />
-    </label>
-  )
-}
-
-// Section header component
-function SectionHeader({
-  icon: Icon,
-  title,
-  description,
-  iconBg,
-  iconColor,
-  expanded,
-  onToggle,
-}: {
-  icon: React.ElementType
-  title: string
-  description: string
-  iconBg: string
-  iconColor: string
-  expanded: boolean
-  onToggle: () => void
-}) {
-  return (
     <button
-      onClick={onToggle}
-      className="w-full flex items-center justify-between p-4 hover:bg-gray-50 transition-colors rounded-lg"
+      type="button"
+      onClick={() => !disabled && onChange(!checked)}
+      disabled={disabled}
+      className={`relative w-11 h-6 rounded-full transition-colors ${
+        checked ? 'bg-primary' : 'bg-gray-300'
+      } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
     >
-      <div className="flex items-center gap-3">
-        <div className={`p-2 ${iconBg} rounded-lg`}>
-          <Icon className={`w-5 h-5 ${iconColor}`} />
-        </div>
-        <div className="text-left">
-          <h4 className="font-medium text-gray-900">{title}</h4>
-          <p className="text-sm text-gray-500">{description}</p>
-        </div>
-      </div>
-      {expanded ? (
-        <ChevronUp className="w-5 h-5 text-gray-400" />
-      ) : (
-        <ChevronDown className="w-5 h-5 text-gray-400" />
-      )}
+      <span
+        className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${
+          checked ? 'translate-x-5' : 'translate-x-0'
+        }`}
+      />
     </button>
   )
 }
 
+// ============================================================================
+// SAMPLE VALUES FOR PREVIEW
+// ============================================================================
+const SAMPLE_VALUES: Record<string, string> = {
+  studentName: 'Иван Иванов',
+  groupName: 'Група A',
+  time: '14:00',
+  timeUntil: '1 час',
+  amount: '80 лв',
+  tokenAmount: '80',  // Tokens without currency
+  dueDate: '15.01.2026',
+  daysUntil: '3',
+  daysOverdue: '2',
+  rowsVerified: '5',
+  teacherName: 'г-жа Петрова',
+  notePreview: 'Моля, носете тетрадка...',
+  itemName: 'Маркери',
+  currentStock: '5',
+  minStock: '10',
+}
+
+function renderPreview(text: string): string {
+  let result = text
+  Object.entries(SAMPLE_VALUES).forEach(([key, value]) => {
+    result = result.replace(new RegExp(`\\{${key}\\}`, 'g'), value)
+  })
+  return result
+}
+
+// ============================================================================
+// NOTIFICATION CATEGORY DEFINITIONS
+// ============================================================================
+interface CategoryConfig {
+  id: string
+  name: string
+  icon: React.ElementType
+  color: string
+  bgColor: string
+  description: string
+  tooltip: string
+  templates: {
+    key: string
+    label: string
+    tooltip: string
+  }[]
+}
+
+const CATEGORIES: CategoryConfig[] = [
+  {
+    id: 'lessons',
+    name: 'Напомняне за урок',
+    icon: BookOpen,
+    color: 'text-blue-600',
+    bgColor: 'bg-blue-50',
+    description: 'Родителите получават напомняне преди урок',
+    tooltip: 'Системата автоматично изпраща напомняния на родителите преди уроци на техните деца',
+    templates: [
+      { key: 'lesson_1h', label: '1 час преди', tooltip: 'Напомняне 1 час преди началото на урока' },
+      { key: 'lesson_3h', label: '3 часа преди', tooltip: 'Напомняне 3 часа преди началото на урока' },
+      { key: 'lesson_1day', label: '1 ден преди', tooltip: 'Напомняне 1 ден преди урока' },
+    ],
+  },
+  {
+    id: 'payments',
+    name: 'Напомняне за плащане',
+    icon: CreditCard,
+    color: 'text-green-600',
+    bgColor: 'bg-green-50',
+    description: 'Родителите получават напомняне за предстоящи плащания',
+    tooltip: 'Автоматични напомняния за месечни такси преди и след падежа',
+    templates: [
+      { key: 'payment_reminder_7days', label: '7 дни преди', tooltip: 'Първо напомняне - 7 дни преди падежа' },
+      { key: 'payment_reminder_3days', label: '3 дни преди', tooltip: 'Второ напомняне - 3 дни преди падежа' },
+      { key: 'payment_reminder_1day', label: '1 ден преди', tooltip: 'Спешно напомняне - 1 ден преди падежа' },
+      { key: 'payment_overdue_default', label: 'При просрочие', tooltip: 'Известие когато плащането е просрочено' },
+    ],
+  },
+  {
+    id: 'homework',
+    name: 'Домашни работи',
+    icon: BookOpen,
+    color: 'text-purple-600',
+    bgColor: 'bg-purple-50',
+    description: 'Известие когато учител провери домашно',
+    tooltip: 'Родителят получава известие когато учителят отбележи редове като проверени',
+    templates: [
+      { key: 'homework_verified_default', label: 'При проверка', tooltip: 'Когато учител провери домашна работа' },
+    ],
+  },
+  {
+    id: 'tokens',
+    name: 'Токени',
+    icon: Coins,
+    color: 'text-yellow-600',
+    bgColor: 'bg-yellow-50',
+    description: 'Известие когато ученик получи токени',
+    tooltip: 'Родителят се известява когато детето му получи токени за добро представяне в GameCenter',
+    templates: [
+      { key: 'tokens_awarded_default', label: 'При получаване', tooltip: 'Когато ученик получи токени' },
+    ],
+  },
+  {
+    id: 'notes',
+    name: 'Бележки от учител',
+    icon: MessageSquare,
+    color: 'text-orange-600',
+    bgColor: 'bg-orange-50',
+    description: 'Известие когато учител добави бележка',
+    tooltip: 'Родителят получава известие когато учител напише бележка в профила на ученика',
+    templates: [
+      { key: 'teacher_note_default', label: 'При нова бележка', tooltip: 'Когато учител добави бележка за ученика' },
+    ],
+  },
+  {
+    id: 'inventory',
+    name: 'Инвентар (само админи)',
+    icon: Package,
+    color: 'text-gray-600',
+    bgColor: 'bg-gray-50',
+    description: 'Известие при ниска наличност на материали',
+    tooltip: 'Администраторите получават известие когато наличността на артикул падне под минимума',
+    templates: [
+      { key: 'inventory_low_default', label: 'Ниска наличност', tooltip: 'Когато наличността падне под минимума' },
+    ],
+  },
+]
+
+// ============================================================================
+// PLACEHOLDER DESCRIPTIONS
+// ============================================================================
+const PLACEHOLDER_INFO: Record<string, { label: string; desc: string }> = {
+  studentName: { label: 'Ученик', desc: 'Име на ученика' },
+  groupName: { label: 'Група', desc: 'Име на групата' },
+  time: { label: 'Час', desc: 'Час на урока' },
+  timeUntil: { label: 'Време до', desc: '"1 час", "3 часа"' },
+  amount: { label: 'Сума', desc: 'Сума в лева' },
+  tokenAmount: { label: 'Токени', desc: 'Брой токени' },
+  dueDate: { label: 'Падеж', desc: 'Дата на плащане' },
+  daysUntil: { label: 'Дни до', desc: 'Дни до падежа' },
+  daysOverdue: { label: 'Просрочие', desc: 'Дни просрочие' },
+  rowsVerified: { label: 'Редове', desc: 'Проверени редове' },
+  teacherName: { label: 'Учител', desc: 'Име на учител' },
+  notePreview: { label: 'Бележка', desc: 'Текст на бележката' },
+  itemName: { label: 'Артикул', desc: 'Име на артикул' },
+  currentStock: { label: 'Налично', desc: 'Текуща наличност' },
+  minStock: { label: 'Минимум', desc: 'Минимална наличност' },
+}
+
+// ============================================================================
+// TEMPLATE EDITOR MODAL
+// ============================================================================
+function TemplateEditorModal({
+  templateKey,
+  template,
+  category,
+  onSave,
+  onClose,
+}: {
+  templateKey: string
+  template: NotificationTemplate
+  category: CategoryConfig
+  onSave: (key: string, updates: Partial<NotificationTemplate>) => Promise<void>
+  onClose: () => void
+}) {
+  const [title, setTitle] = useState(template.title)
+  const [body, setBody] = useState(template.body)
+  const [channels, setChannels] = useState({ ...template.channels })
+  const [saving, setSaving] = useState(false)
+  const [showPlaceholders, setShowPlaceholders] = useState(false)
+
+  const templateConfig = category.templates.find((t) => t.key === templateKey)
+  const Icon = category.icon
+
+  // Insert placeholder at cursor or end of body
+  const insertPlaceholder = (placeholder: string) => {
+    setBody((prev) => prev + `{${placeholder}}`)
+    setShowPlaceholders(false)
+  }
+
+  const handleSave = async () => {
+    setSaving(true)
+    try {
+      await onSave(templateKey, { title, body, channels })
+      onClose()
+    } catch (error) {
+      console.error('Error saving:', error)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden flex flex-col">
+        {/* Header */}
+        <div className={`${category.bgColor} px-6 py-5 flex items-center justify-between`}>
+          <div className="flex items-center gap-3">
+            <div className={`w-10 h-10 bg-white/80 rounded-xl flex items-center justify-center`}>
+              <Icon className={`w-5 h-5 ${category.color}`} />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-gray-900">{templateConfig?.label || template.name}</h2>
+              <p className="text-sm text-gray-600">{category.name}</p>
+            </div>
+          </div>
+          <button onClick={onClose} className="p-2 hover:bg-white/50 rounded-lg transition-colors">
+            <X className="w-5 h-5 text-gray-600" />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 overflow-y-auto p-6 space-y-5">
+          {/* Title */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1.5">
+              Заглавие
+              <Tooltip text="Заглавието се показва като първи ред в известието">
+                <HelpCircle className="w-4 h-4 text-gray-400 inline ml-1" />
+              </Tooltip>
+            </label>
+            <input
+              type="text"
+              className="input"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </div>
+
+          {/* Body */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1.5">
+              Текст на съобщението
+              <Tooltip text="Текстът в {скоби} се заменя автоматично с реални данни">
+                <HelpCircle className="w-4 h-4 text-gray-400 inline ml-1" />
+              </Tooltip>
+            </label>
+            <textarea
+              className="input min-h-[80px]"
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+            />
+            {/* Placeholder dropdown */}
+            <div className="mt-2 relative">
+              <button
+                type="button"
+                onClick={() => setShowPlaceholders(!showPlaceholders)}
+                className="text-sm text-primary hover:text-primary-dark flex items-center gap-1"
+              >
+                <Plus className="w-4 h-4" />
+                Добави поле
+              </button>
+              {showPlaceholders && (
+                <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-[200px]">
+                  {template.placeholders?.map((ph) => {
+                    const info = PLACEHOLDER_INFO[ph]
+                    return (
+                      <button
+                        key={ph}
+                        type="button"
+                        onClick={() => insertPlaceholder(ph)}
+                        className="w-full text-left px-3 py-2 hover:bg-gray-50 flex items-center justify-between gap-2 text-sm"
+                      >
+                        <span className="font-medium text-gray-900">{info?.label || ph}</span>
+                        <span className="text-gray-500 text-xs">{info?.desc || ''}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Preview */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1.5">
+              <Eye className="w-4 h-4 inline mr-1" />
+              Преглед
+            </label>
+            <div className="p-3 bg-gray-100 rounded-xl">
+              <div className="bg-white rounded-lg shadow-sm p-3 max-w-xs">
+                <div className="flex items-start gap-2">
+                  <div className={`w-8 h-8 ${category.bgColor} rounded-lg flex items-center justify-center flex-shrink-0`}>
+                    <Bell className={`w-4 h-4 ${category.color}`} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-medium text-gray-900 text-sm truncate">{renderPreview(title)}</p>
+                    <p className="text-gray-600 text-xs mt-0.5">{renderPreview(body)}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Channels */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Как да се изпраща
+              <Tooltip text="Изберете по кои канали да се изпраща това известие">
+                <HelpCircle className="w-4 h-4 text-gray-400 inline ml-1" />
+              </Tooltip>
+            </label>
+            <div className="space-y-2">
+              <label className="flex items-center justify-between p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors">
+                <div className="flex items-center gap-2">
+                  <Smartphone className="w-4 h-4 text-blue-600" />
+                  <span className="text-sm font-medium">Push известие</span>
+                </div>
+                <Toggle checked={channels.push} onChange={(v) => setChannels({ ...channels, push: v })} />
+              </label>
+              <label className="flex items-center justify-between p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors">
+                <div className="flex items-center gap-2">
+                  <Mail className="w-4 h-4 text-green-600" />
+                  <span className="text-sm font-medium">Имейл</span>
+                </div>
+                <Toggle checked={channels.email} onChange={(v) => setChannels({ ...channels, email: v })} />
+              </label>
+              <label className="flex items-center justify-between p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors">
+                <div className="flex items-center gap-2">
+                  <BellRing className="w-4 h-4 text-purple-600" />
+                  <span className="text-sm font-medium">В приложението</span>
+                </div>
+                <Toggle checked={channels.inApp} onChange={(v) => setChannels({ ...channels, inApp: v })} />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="border-t px-6 py-4 flex justify-end gap-3">
+          <button type="button" onClick={onClose} className="btn btn-secondary">
+            Отказ
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving || !title || !body}
+            className="btn btn-primary"
+          >
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            {saving ? 'Запазване...' : 'Запази'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ============================================================================
+// NOTIFICATION CATEGORY CARD
+// ============================================================================
+function CategoryCard({
+  category,
+  templates,
+  enabledTemplates,
+  onToggleTemplate,
+  onEditTemplate,
+  saving,
+}: {
+  category: CategoryConfig
+  templates: Record<string, NotificationTemplate>
+  enabledTemplates: Set<string>
+  onToggleTemplate: (key: string, enabled: boolean) => void
+  onEditTemplate: (key: string) => void
+  saving: boolean
+}) {
+  const Icon = category.icon
+
+  return (
+    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+      {/* Card Header */}
+      <div className={`${category.bgColor} p-4 border-b border-gray-100`}>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-sm">
+              <Icon className={`w-5 h-5 ${category.color}`} />
+            </div>
+            <div>
+              <h3 className="font-semibold text-gray-900">{category.name}</h3>
+              <p className="text-sm text-gray-600">{category.description}</p>
+            </div>
+          </div>
+          <Tooltip text={category.tooltip}>
+            <HelpCircle className="w-5 h-5 text-gray-400 cursor-help" />
+          </Tooltip>
+        </div>
+      </div>
+
+      {/* Templates List */}
+      <div className="p-4 space-y-3">
+        {category.templates.map((templateConfig) => {
+          const template = templates[templateConfig.key]
+          if (!template) return null
+
+          const isEnabled = enabledTemplates.has(templateConfig.key)
+
+          return (
+            <div
+              key={templateConfig.key}
+              className={`p-3 rounded-xl border transition-colors ${
+                isEnabled ? 'bg-white border-gray-200' : 'bg-gray-50 border-gray-100'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 flex-1 min-w-0">
+                  <Toggle
+                    checked={isEnabled}
+                    onChange={(v) => onToggleTemplate(templateConfig.key, v)}
+                    disabled={saving}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className={`font-medium ${isEnabled ? 'text-gray-900' : 'text-gray-500'}`}>
+                        {templateConfig.label}
+                      </span>
+                      <Tooltip text={templateConfig.tooltip}>
+                        <HelpCircle className="w-3.5 h-3.5 text-gray-400" />
+                      </Tooltip>
+                    </div>
+                    {isEnabled && (
+                      <p className="text-xs text-gray-500 mt-0.5 truncate">
+                        {renderPreview(template.body)}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                {isEnabled && (
+                  <button
+                    onClick={() => onEditTemplate(templateConfig.key)}
+                    className="text-sm text-primary hover:underline whitespace-nowrap"
+                  >
+                    Редактирай
+                  </button>
+                )}
+              </div>
+
+              {/* Channel badges */}
+              {isEnabled && (
+                <div className="flex gap-1.5 mt-2 ml-14">
+                  {template.channels.push && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-700 rounded text-xs">
+                      <Smartphone className="w-3 h-3" /> Push
+                    </span>
+                  )}
+                  {template.channels.email && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-50 text-green-700 rounded text-xs">
+                      <Mail className="w-3 h-3" /> Email
+                    </span>
+                  )}
+                  {template.channels.inApp && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-purple-50 text-purple-700 rounded text-xs">
+                      <BellRing className="w-3 h-3" /> Сайт
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+// ============================================================================
+// SETTINGS CARD
+// ============================================================================
+function SettingsCard({
+  systemConfig,
+  onUpdateConfig,
+  saving,
+}: {
+  systemConfig: NotificationSystemConfig
+  onUpdateConfig: (updates: Partial<NotificationSystemConfig>) => Promise<void>
+  saving: boolean
+}) {
+  return (
+    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+      {/* Card Header */}
+      <div className="bg-gray-50 p-4 border-b border-gray-100">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-sm">
+              <Settings className="w-5 h-5 text-gray-600" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-gray-900">Общи настройки</h3>
+              <p className="text-sm text-gray-600">Тихи часове и седмични обобщения</p>
+            </div>
+          </div>
+          <Tooltip text="Глобални настройки, които се прилагат за всички известия">
+            <HelpCircle className="w-5 h-5 text-gray-400 cursor-help" />
+          </Tooltip>
+        </div>
+      </div>
+
+      <div className="p-4 space-y-4">
+        {/* Quiet Hours */}
+        <div className="p-4 bg-indigo-50 rounded-xl">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <Moon className="w-5 h-5 text-indigo-600" />
+              <span className="font-medium text-gray-900">Тихи часове</span>
+              <Tooltip text="През това време не се изпращат push известия">
+                <HelpCircle className="w-4 h-4 text-gray-400" />
+              </Tooltip>
+            </div>
+            <Toggle
+              checked={systemConfig.quietHoursEnabled ?? true}
+              onChange={(v) => onUpdateConfig({ quietHoursEnabled: v })}
+              disabled={saving}
+            />
+          </div>
+          {systemConfig.quietHoursEnabled !== false && (
+            <div className="flex items-center gap-3 text-sm">
+              <span className="text-gray-600">От</span>
+              <select
+                className="input w-24 py-1.5"
+                value={systemConfig.quietHoursStart ?? 22}
+                onChange={(e) => onUpdateConfig({ quietHoursStart: parseInt(e.target.value) })}
+                disabled={saving}
+              >
+                {Array.from({ length: 24 }, (_, i) => (
+                  <option key={i} value={i}>{i.toString().padStart(2, '0')}:00</option>
+                ))}
+              </select>
+              <span className="text-gray-600">до</span>
+              <select
+                className="input w-24 py-1.5"
+                value={systemConfig.quietHoursEnd ?? 7}
+                onChange={(e) => onUpdateConfig({ quietHoursEnd: parseInt(e.target.value) })}
+                disabled={saving}
+              >
+                {Array.from({ length: 24 }, (_, i) => (
+                  <option key={i} value={i}>{i.toString().padStart(2, '0')}:00</option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+
+        {/* Weekly Digest */}
+        <div className="p-4 bg-green-50 rounded-xl">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <Calendar className="w-5 h-5 text-green-600" />
+              <span className="font-medium text-gray-900">Седмичен имейл</span>
+              <Tooltip text="Обобщен имейл с предстоящи уроци и плащания">
+                <HelpCircle className="w-4 h-4 text-gray-400" />
+              </Tooltip>
+            </div>
+            <Toggle
+              checked={systemConfig.weeklyDigest?.enabled ?? false}
+              onChange={(v) => onUpdateConfig({
+                weeklyDigest: { ...systemConfig.weeklyDigest, enabled: v, hour: 9, dayOfWeek: 1, types: ['lesson', 'payment_reminder'] }
+              })}
+              disabled={saving}
+            />
+          </div>
+          {systemConfig.weeklyDigest?.enabled && (
+            <div className="flex items-center gap-3 text-sm">
+              <span className="text-gray-600">Всеки</span>
+              <select
+                className="input w-32 py-1.5"
+                value={systemConfig.weeklyDigest?.dayOfWeek ?? 1}
+                onChange={(e) => onUpdateConfig({
+                  weeklyDigest: { ...systemConfig.weeklyDigest, enabled: true, dayOfWeek: parseInt(e.target.value), hour: systemConfig.weeklyDigest?.hour ?? 9, types: systemConfig.weeklyDigest?.types ?? [] }
+                })}
+                disabled={saving}
+              >
+                <option value={1}>Понеделник</option>
+                <option value={2}>Вторник</option>
+                <option value={3}>Сряда</option>
+                <option value={4}>Четвъртък</option>
+                <option value={5}>Петък</option>
+                <option value={6}>Събота</option>
+                <option value={0}>Неделя</option>
+              </select>
+              <span className="text-gray-600">в</span>
+              <select
+                className="input w-24 py-1.5"
+                value={systemConfig.weeklyDigest?.hour ?? 9}
+                onChange={(e) => onUpdateConfig({
+                  weeklyDigest: { ...systemConfig.weeklyDigest, enabled: true, hour: parseInt(e.target.value), dayOfWeek: systemConfig.weeklyDigest?.dayOfWeek ?? 1, types: systemConfig.weeklyDigest?.types ?? [] }
+                })}
+                disabled={saving}
+              >
+                {Array.from({ length: 24 }, (_, i) => (
+                  <option key={i} value={i}>{i.toString().padStart(2, '0')}:00</option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+
+        {/* Daily Digest */}
+        <div className="p-4 bg-blue-50 rounded-xl">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <Clock className="w-5 h-5 text-blue-600" />
+              <span className="font-medium text-gray-900">Дневен имейл</span>
+              <Tooltip text="Ежедневен имейл с днешните уроци и напомняния">
+                <HelpCircle className="w-4 h-4 text-gray-400" />
+              </Tooltip>
+            </div>
+            <Toggle
+              checked={systemConfig.dailyDigest?.enabled ?? false}
+              onChange={(v) => onUpdateConfig({
+                dailyDigest: { ...systemConfig.dailyDigest, enabled: v, hour: 8, types: ['lesson', 'payment_reminder'] }
+              })}
+              disabled={saving}
+            />
+          </div>
+          {systemConfig.dailyDigest?.enabled && (
+            <div className="flex items-center gap-3 text-sm">
+              <span className="text-gray-600">Всеки ден в</span>
+              <select
+                className="input w-24 py-1.5"
+                value={systemConfig.dailyDigest?.hour ?? 8}
+                onChange={(e) => onUpdateConfig({
+                  dailyDigest: { ...systemConfig.dailyDigest, enabled: true, hour: parseInt(e.target.value), types: systemConfig.dailyDigest?.types ?? [] }
+                })}
+                disabled={saving}
+              >
+                {Array.from({ length: 24 }, (_, i) => (
+                  <option key={i} value={i}>{i.toString().padStart(2, '0')}:00</option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ============================================================================
+// MAIN COMPONENT
+// ============================================================================
 export default function NotificationSettingsTab() {
   const { user, userData } = useAuth()
-  const { users } = useUsers()
-  const [selectedUserId, setSelectedUserId] = useState<string | undefined>(undefined)
-  const [searchQuery, setSearchQuery] = useState('')
-  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
-    channels: true,
-    lessons: false,
-    events: false,
-    payments: false,
-    homework: false,
-    inventory: false,
-    quietHours: false,
-    systemConfig: false,
-  })
+  const { templates, loading: templatesLoading, updateNotificationTemplate } = useTemplates()
+  const { settings: userSettings, updatePreferences } = useNotificationPreferences(user?.uid)
 
-  // System config state (loaded from Firestore)
   const [systemConfig, setSystemConfig] = useState<NotificationSystemConfig>(
     DEFAULT_NOTIFICATION_SYSTEM_CONFIG as NotificationSystemConfig
   )
   const [systemConfigLoading, setSystemConfigLoading] = useState(true)
-  const [systemConfigSaving, setSystemConfigSaving] = useState(false)
-  const [newOptionValue, setNewOptionValue] = useState<Record<string, string>>({})
+  const [saving, setSaving] = useState(false)
+  const [showEmailModal, setShowEmailModal] = useState(false)
+  const [editingTemplate, setEditingTemplate] = useState<{
+    key: string
+    category: CategoryConfig
+  } | null>(null)
 
-  // Load system config from Firestore
+  // Track which templates are enabled
+  const [enabledTemplates, setEnabledTemplates] = useState<Set<string>>(new Set())
+
+  // Load system config
   useEffect(() => {
-    const loadSystemConfig = async () => {
+    const load = async () => {
       try {
         const docRef = doc(db, 'system_config', 'notifications')
-        const docSnap = await getDoc(docRef)
-        if (docSnap.exists()) {
-          setSystemConfig(docSnap.data() as NotificationSystemConfig)
+        const snap = await getDoc(docRef)
+        if (snap.exists()) {
+          setSystemConfig(snap.data() as NotificationSystemConfig)
+          // Load enabled templates
+          const enabled = new Set<string>()
+          const data = snap.data()
+          Object.keys(templates.notificationTemplates || {}).forEach((key) => {
+            // Check if explicitly disabled
+            if (data.disabledTemplates?.includes(key)) return
+            enabled.add(key)
+          })
+          setEnabledTemplates(enabled)
+        } else {
+          // All templates enabled by default
+          setEnabledTemplates(new Set(Object.keys(templates.notificationTemplates || {})))
         }
       } catch (err) {
-        console.error('Error loading system config:', err)
+        console.error('Error loading config:', err)
       } finally {
         setSystemConfigLoading(false)
       }
     }
-    void loadSystemConfig()
-  }, [])
+    if (!templatesLoading) {
+      void load()
+    }
+  }, [templatesLoading, templates.notificationTemplates])
 
-  // Save system config to Firestore
+  // Save system config
   const saveSystemConfig = useCallback(
     async (updates: Partial<NotificationSystemConfig>) => {
-      if (!user) {
-        return
-      }
-      setSystemConfigSaving(true)
+      if (!user) return
+      setSaving(true)
       try {
         const docRef = doc(db, 'system_config', 'notifications')
         const newConfig = {
@@ -208,113 +804,60 @@ export default function NotificationSettingsTab() {
         }
         await setDoc(docRef, newConfig, { merge: true })
         setSystemConfig(newConfig as NotificationSystemConfig)
-        toast.success('Системните настройки бяха запазени')
+        toast.success('Настройките са запазени')
       } catch (err) {
-        console.error('Error saving system config:', err)
+        console.error('Error saving:', err)
         toast.error('Грешка при запазване')
       } finally {
-        setSystemConfigSaving(false)
+        setSaving(false)
       }
     },
     [systemConfig, user]
   )
 
-  // Add option to a reminder array
-  const addOption = (field: keyof NotificationSystemConfig, value: number) => {
-    const currentOptions = (systemConfig[field] as number[]) || []
-    if (!currentOptions.includes(value)) {
-      const newOptions = [...currentOptions, value].sort((a, b) => a - b)
-      void saveSystemConfig({ [field]: newOptions })
+  // Toggle template enabled/disabled
+  const handleToggleTemplate = async (key: string, enabled: boolean) => {
+    setSaving(true)
+    try {
+      const newEnabled = new Set(enabledTemplates)
+      if (enabled) {
+        newEnabled.add(key)
+      } else {
+        newEnabled.delete(key)
+      }
+      setEnabledTemplates(newEnabled)
+
+      // Save to Firestore
+      const disabledTemplates = Object.keys(templates.notificationTemplates || {}).filter(
+        (k) => !newEnabled.has(k)
+      )
+      await saveSystemConfig({ disabledTemplates })
+    } finally {
+      setSaving(false)
     }
-    setNewOptionValue((prev) => ({ ...prev, [field]: '' }))
   }
 
-  // Remove option from a reminder array
-  const removeOption = (field: keyof NotificationSystemConfig, value: number) => {
-    const currentOptions = (systemConfig[field] as number[]) || []
-    const newOptions = currentOptions.filter((v) => v !== value)
-    void saveSystemConfig({ [field]: newOptions })
+  // Handle template edit
+  const handleEditTemplate = (key: string) => {
+    const category = CATEGORIES.find((c) => c.templates.some((t) => t.key === key))
+    if (category) {
+      setEditingTemplate({ key, category })
+    }
   }
 
-  // Get target user ID - either selected user or current user
-  const targetUserId = selectedUserId || user?.uid
-
-  const {
-    settings,
-    isLoading,
-    isSaving,
-    error,
-    updateChannels,
-    updatePreferences,
-    updateQuietHours,
-    resetToDefaults,
-  } = useNotificationPreferences(targetUserId)
-
-  // Filter users for selection dropdown
-  const filteredUsers = useMemo(() => {
-    if (!users) {
-      return []
-    }
-    return users.filter(
-      (u) =>
-        u.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        u.email?.toLowerCase().includes(searchQuery.toLowerCase())
-    )
-  }, [users, searchQuery])
-
-  const toggleSection = (section: string) => {
-    setExpandedSections((prev) => ({
-      ...prev,
-      [section]: !prev[section],
-    }))
+  // Handle save template
+  const handleSaveTemplate = async (key: string, updates: Partial<NotificationTemplate>) => {
+    await updateNotificationTemplate(key, updates)
+    toast.success('Шаблонът е запазен')
   }
 
-  const handleReminderToggle = async (
-    type: keyof NotificationPreferences,
-    value: number,
-    isActive: boolean,
-    field: 'reminderMinutes' | 'reminderDays'
-  ) => {
-    if (!settings?.preferences) {
-      return
-    }
-
-    const currentPrefs = settings.preferences[type] as any
-    const currentValues = currentPrefs[field] || []
-
-    let newValues: number[]
-    if (isActive) {
-      newValues = [...currentValues, value].sort((a, b) => b - a)
-    } else {
-      newValues = currentValues.filter((v: number) => v !== value)
-    }
-
-    await updatePreferences({
-      [type]: {
-        ...currentPrefs,
-        [field]: newValues,
-      },
-    })
-  }
-
-  if (isLoading) {
+  // Loading state
+  if (templatesLoading || systemConfigLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
-          <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <Loader2 className="w-12 h-12 text-primary animate-spin mx-auto mb-4" />
           <p className="text-gray-600">Зареждане на настройки...</p>
-        </div>
-      </div>
-    )
-  }
-
-  if (error) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="text-center">
-          <AlertCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
-          <p className="text-gray-900 font-medium mb-2">Грешка при зареждане</p>
-          <p className="text-gray-600">{error}</p>
         </div>
       </div>
     )
@@ -325,996 +868,76 @@ export default function NotificationSettingsTab() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">Настройки за нотификации</h2>
-          <p className="text-gray-600 mt-1">Управление на нотификациите за потребителите</p>
+          <h2 className="text-2xl font-bold text-gray-900">Известия</h2>
+          <p className="text-gray-600 mt-1">Настройте какво и кога получават родителите</p>
         </div>
-        <button onClick={resetToDefaults} disabled={isSaving} className="btn btn-secondary">
-          <RotateCcw className="w-4 h-4" />
-          Възстанови по подразбиране
+        <button onClick={() => setShowEmailModal(true)} className="btn btn-primary">
+          <Send className="w-4 h-4" />
+          Изпрати имейл
         </button>
       </div>
 
-      {/* User Selection (for admins) */}
-      {userData?.role === 'admin' && (
-        <div className="card">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 bg-gray-100 rounded-lg">
-              <User className="w-5 h-5 text-gray-600" />
-            </div>
-            <div>
-              <h3 className="font-medium text-gray-900">Избор на потребител</h3>
-              <p className="text-sm text-gray-500">
-                Изберете потребител, чиито настройки искате да редактирате
-              </p>
-            </div>
+      {/* Info box */}
+      <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
+        <div className="flex gap-3">
+          <Info className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+          <div>
+            <p className="text-blue-900 font-medium">Как работят известията?</p>
+            <p className="text-blue-700 text-sm mt-1">
+              Включете или изключете различни видове известия с toggle бутоните.
+              Кликнете "Редактирай" за да промените текста и каналите за изпращане.
+              Задръжте курсора върху <HelpCircle className="w-4 h-4 inline text-blue-600" /> за повече информация.
+            </p>
           </div>
-
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-            <input
-              type="text"
-              className="input pl-10"
-              placeholder="Търсене на потребител по име или имейл..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-
-          {searchQuery && (
-            <div className="mt-2 max-h-48 overflow-y-auto border rounded-lg divide-y">
-              {filteredUsers.slice(0, 10).map((u) => (
-                <button
-                  key={u.id}
-                  className={`w-full px-4 py-2 text-left hover:bg-gray-50 transition-colors flex items-center gap-3 ${
-                    selectedUserId === u.id ? 'bg-primary-light' : ''
-                  }`}
-                  onClick={() => {
-                    setSelectedUserId(u.id)
-                    setSearchQuery('')
-                  }}
-                >
-                  <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white font-medium">
-                    {u.name?.charAt(0) || u.email?.charAt(0) || '?'}
-                  </div>
-                  <div>
-                    <p className="font-medium text-gray-900">{u.name || 'Без име'}</p>
-                    <p className="text-sm text-gray-500">{u.email}</p>
-                  </div>
-                  <span
-                    className={`ml-auto text-xs px-2 py-1 rounded-full ${
-                      u.role === 'admin'
-                        ? 'bg-purple-100 text-purple-700'
-                        : u.role === 'teacher'
-                          ? 'bg-blue-100 text-blue-700'
-                          : 'bg-green-100 text-green-700'
-                    }`}
-                  >
-                    {u.role === 'admin' ? 'Админ' : u.role === 'teacher' ? 'Учител' : 'Родител'}
-                  </span>
-                </button>
-              ))}
-              {filteredUsers.length === 0 && (
-                <p className="px-4 py-3 text-gray-500 text-center">Няма намерени потребители</p>
-              )}
-            </div>
-          )}
-
-          {selectedUserId && (
-            <div className="mt-3 p-3 bg-primary-light rounded-lg flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Bell className="w-4 h-4 text-primary" />
-                <span className="text-sm text-gray-700">
-                  Редактиране на настройки за:{' '}
-                  <strong>
-                    {users?.find((u) => u.id === selectedUserId)?.name || 'Потребител'}
-                  </strong>
-                </span>
-              </div>
-              <button
-                className="text-sm text-primary hover:underline"
-                onClick={() => setSelectedUserId(undefined)}
-              >
-                Изчисти
-              </button>
-            </div>
-          )}
         </div>
-      )}
+      </div>
 
+      {/* Bento Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Channels */}
-        <div className="card">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 bg-blue-50 rounded-lg">
-              <Bell className="w-6 h-6 text-blue-600" />
-            </div>
-            <h3 className="text-xl font-bold text-gray-900">Канали за нотификации</h3>
-          </div>
+        {/* Category Cards */}
+        {CATEGORIES.map((category) => (
+          <CategoryCard
+            key={category.id}
+            category={category}
+            templates={templates.notificationTemplates || {}}
+            enabledTemplates={enabledTemplates}
+            onToggleTemplate={handleToggleTemplate}
+            onEditTemplate={handleEditTemplate}
+            saving={saving}
+          />
+        ))}
 
-          <div className="space-y-4">
-            {/* Push notifications */}
-            <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-              <div className="flex items-center gap-3">
-                <Smartphone className="w-5 h-5 text-gray-600" />
-                <div>
-                  <p className="font-medium text-gray-900">Push нотификации</p>
-                  <p className="text-sm text-gray-500">Получавайте известия в браузъра</p>
-                </div>
-              </div>
-              <ToggleSwitch
-                checked={settings?.channels?.push ?? true}
-                onChange={(checked) => updateChannels({ push: checked })}
-                disabled={isSaving}
-              />
-            </div>
-
-            {/* Email */}
-            <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-              <div className="flex items-center gap-3">
-                <Mail className="w-5 h-5 text-gray-600" />
-                <div>
-                  <p className="font-medium text-gray-900">Имейл нотификации</p>
-                  <p className="text-sm text-gray-500">Получавайте имейли за важни събития</p>
-                </div>
-              </div>
-              <ToggleSwitch
-                checked={settings?.channels?.email ?? false}
-                onChange={(checked) => updateChannels({ email: checked })}
-                disabled={isSaving}
-              />
-            </div>
-
-            {/* In-App */}
-            <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-              <div className="flex items-center gap-3">
-                <BellRing className="w-5 h-5 text-gray-600" />
-                <div>
-                  <p className="font-medium text-gray-900">В приложението</p>
-                  <p className="text-sm text-gray-500">Показване на известия в системата</p>
-                </div>
-              </div>
-              <ToggleSwitch
-                checked={settings?.channels?.inApp ?? true}
-                onChange={(checked) => updateChannels({ inApp: checked })}
-                disabled={isSaving}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Quiet Hours */}
-        <div className="card">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 bg-indigo-50 rounded-lg">
-              <Moon className="w-6 h-6 text-indigo-600" />
-            </div>
-            <h3 className="text-xl font-bold text-gray-900">Тихи часове</h3>
-          </div>
-
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium text-gray-900">Активирай тихи часове</p>
-                <p className="text-sm text-gray-500">Без нотификации през нощта</p>
-              </div>
-              <ToggleSwitch
-                checked={settings?.quietHours?.enabled ?? true}
-                onChange={(checked) => updateQuietHours({ enabled: checked })}
-                disabled={isSaving}
-              />
-            </div>
-
-            {settings?.quietHours?.enabled && (
-              <div className="p-4 bg-indigo-50 rounded-lg space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="label">Начало</label>
-                    <select
-                      className="input"
-                      value={settings?.quietHours?.startHour ?? 22}
-                      onChange={(e) => updateQuietHours({ startHour: parseInt(e.target.value) })}
-                      disabled={isSaving}
-                    >
-                      {Array.from({ length: 24 }, (_, i) => (
-                        <option key={i} value={i}>
-                          {i.toString().padStart(2, '0')}:00
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="label">Край</label>
-                    <select
-                      className="input"
-                      value={settings?.quietHours?.endHour ?? 7}
-                      onChange={(e) => updateQuietHours({ endHour: parseInt(e.target.value) })}
-                      disabled={isSaving}
-                    >
-                      {Array.from({ length: 24 }, (_, i) => (
-                        <option key={i} value={i}>
-                          {i.toString().padStart(2, '0')}:00
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <p className="text-sm text-indigo-700">
-                  Нотификациите ще бъдат задържани от{' '}
-                  {settings?.quietHours?.startHour?.toString().padStart(2, '0')}:00 до{' '}
-                  {settings?.quietHours?.endHour?.toString().padStart(2, '0')}:00
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
+        {/* Settings Card */}
+        {userData?.role === 'admin' && (
+          <SettingsCard
+            systemConfig={systemConfig}
+            onUpdateConfig={saveSystemConfig}
+            saving={saving}
+          />
+        )}
       </div>
-
-      {/* Per-type Preferences */}
-      <div className="card">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="p-2 bg-purple-50 rounded-lg">
-            <Bell className="w-6 h-6 text-purple-600" />
-          </div>
-          <div>
-            <h3 className="text-xl font-bold text-gray-900">Настройки по тип</h3>
-            <p className="text-sm text-gray-500">Конфигурирайте напомняния за всеки тип събитие</p>
-          </div>
-        </div>
-
-        <div className="divide-y">
-          {/* Lessons */}
-          <div>
-            <SectionHeader
-              icon={BookOpen}
-              title="Уроци"
-              description="Напомняния за предстоящи уроци"
-              iconBg="bg-blue-50"
-              iconColor="text-blue-600"
-              expanded={expandedSections.lessons}
-              onToggle={() => toggleSection('lessons')}
-            />
-            {expandedSections.lessons && (
-              <div className="px-4 pb-4 space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="font-medium">Активирани</span>
-                  <ToggleSwitch
-                    checked={settings?.preferences?.lessons?.enabled ?? true}
-                    onChange={(checked) =>
-                      updatePreferences({
-                        lessons: {
-                          enabled: checked,
-                          reminderMinutes: settings?.preferences?.lessons?.reminderMinutes ?? [60],
-                        },
-                      })
-                    }
-                    disabled={isSaving}
-                  />
-                </div>
-                <div>
-                  <p className="text-sm text-gray-600 mb-2">Напомняне преди:</p>
-                  <div className="flex flex-wrap gap-2">
-                    {(systemConfig.lessonReminderOptions || [15, 30, 60, 120, 1440]).map((mins) => {
-                      const isActive =
-                        settings?.preferences?.lessons?.reminderMinutes?.includes(mins) ?? false
-                      return (
-                        <button
-                          key={mins}
-                          onClick={() =>
-                            handleReminderToggle('lessons', mins, !isActive, 'reminderMinutes')
-                          }
-                          className={`px-3 py-1.5 rounded-full text-sm transition-colors ${
-                            isActive
-                              ? 'bg-blue-600 text-white'
-                              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                          }`}
-                          disabled={isSaving}
-                        >
-                          {formatReminderTime(mins)}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Events */}
-          <div>
-            <SectionHeader
-              icon={Calendar}
-              title="Събития"
-              description="Напомняния за събития и мероприятия"
-              iconBg="bg-green-50"
-              iconColor="text-green-600"
-              expanded={expandedSections.events}
-              onToggle={() => toggleSection('events')}
-            />
-            {expandedSections.events && (
-              <div className="px-4 pb-4 space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="font-medium">Активирани</span>
-                  <ToggleSwitch
-                    checked={settings?.preferences?.events?.enabled ?? true}
-                    onChange={(checked) =>
-                      updatePreferences({
-                        events: {
-                          enabled: checked,
-                          reminderMinutes: settings?.preferences?.events?.reminderMinutes ?? [
-                            1440, 60,
-                          ],
-                        },
-                      })
-                    }
-                    disabled={isSaving}
-                  />
-                </div>
-                <div>
-                  <p className="text-sm text-gray-600 mb-2">Напомняне преди:</p>
-                  <div className="flex flex-wrap gap-2">
-                    {(systemConfig.eventReminderOptions || [60, 120, 1440, 10080]).map((mins) => {
-                      const isActive =
-                        settings?.preferences?.events?.reminderMinutes?.includes(mins) ?? false
-                      return (
-                        <button
-                          key={mins}
-                          onClick={() =>
-                            handleReminderToggle('events', mins, !isActive, 'reminderMinutes')
-                          }
-                          className={`px-3 py-1.5 rounded-full text-sm transition-colors ${
-                            isActive
-                              ? 'bg-green-600 text-white'
-                              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                          }`}
-                          disabled={isSaving}
-                        >
-                          {formatReminderTime(mins)}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Payments */}
-          <div>
-            <SectionHeader
-              icon={CreditCard}
-              title="Плащания"
-              description="Напомняния за предстоящи плащания"
-              iconBg="bg-amber-50"
-              iconColor="text-amber-600"
-              expanded={expandedSections.payments}
-              onToggle={() => toggleSection('payments')}
-            />
-            {expandedSections.payments && (
-              <div className="px-4 pb-4 space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="font-medium">Активирани</span>
-                  <ToggleSwitch
-                    checked={settings?.preferences?.payments?.enabled ?? true}
-                    onChange={(checked) =>
-                      updatePreferences({
-                        payments: {
-                          enabled: checked,
-                          reminderDays: settings?.preferences?.payments?.reminderDays ?? [7, 3, 1],
-                          overdueAlerts: settings?.preferences?.payments?.overdueAlerts ?? true,
-                        },
-                      })
-                    }
-                    disabled={isSaving}
-                  />
-                </div>
-                <div>
-                  <p className="text-sm text-gray-600 mb-2">Напомняне преди (дни):</p>
-                  <div className="flex flex-wrap gap-2">
-                    {(systemConfig.paymentReminderOptions || [1, 3, 7, 14]).map((days) => {
-                      const isActive =
-                        settings?.preferences?.payments?.reminderDays?.includes(days) ?? false
-                      return (
-                        <button
-                          key={days}
-                          onClick={() =>
-                            handleReminderToggle('payments', days, !isActive, 'reminderDays')
-                          }
-                          className={`px-3 py-1.5 rounded-full text-sm transition-colors ${
-                            isActive
-                              ? 'bg-amber-600 text-white'
-                              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                          }`}
-                          disabled={isSaving}
-                        >
-                          {days} {days === 1 ? 'ден' : 'дни'}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-                <div className="flex items-center justify-between pt-2">
-                  <span className="text-sm text-gray-600">Известия за просрочени плащания</span>
-                  <ToggleSwitch
-                    checked={settings?.preferences?.payments?.overdueAlerts ?? true}
-                    onChange={(checked) =>
-                      updatePreferences({
-                        payments: {
-                          enabled: settings?.preferences?.payments?.enabled ?? true,
-                          reminderDays: settings?.preferences?.payments?.reminderDays ?? [7, 3, 1],
-                          overdueAlerts: checked,
-                        },
-                      })
-                    }
-                    disabled={isSaving}
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Homework */}
-          <div>
-            <SectionHeader
-              icon={FileText}
-              title="Домашни"
-              description="Напомняния за крайни срокове"
-              iconBg="bg-rose-50"
-              iconColor="text-rose-600"
-              expanded={expandedSections.homework}
-              onToggle={() => toggleSection('homework')}
-            />
-            {expandedSections.homework && (
-              <div className="px-4 pb-4 space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="font-medium">Активирани</span>
-                  <ToggleSwitch
-                    checked={settings?.preferences?.homework?.enabled ?? true}
-                    onChange={(checked) =>
-                      updatePreferences({
-                        homework: {
-                          enabled: checked,
-                          reminderDays: settings?.preferences?.homework?.reminderDays ?? [2, 1],
-                        },
-                      })
-                    }
-                    disabled={isSaving}
-                  />
-                </div>
-                <div>
-                  <p className="text-sm text-gray-600 mb-2">Напомняне преди (дни):</p>
-                  <div className="flex flex-wrap gap-2">
-                    {(systemConfig.homeworkReminderOptions || [1, 2, 3]).map((days) => {
-                      const isActive =
-                        settings?.preferences?.homework?.reminderDays?.includes(days) ?? false
-                      return (
-                        <button
-                          key={days}
-                          onClick={() =>
-                            handleReminderToggle('homework', days, !isActive, 'reminderDays')
-                          }
-                          className={`px-3 py-1.5 rounded-full text-sm transition-colors ${
-                            isActive
-                              ? 'bg-rose-600 text-white'
-                              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                          }`}
-                          disabled={isSaving}
-                        >
-                          {days} {days === 1 ? 'ден' : 'дни'}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Inventory (admin only) */}
-          {userData?.role === 'admin' && (
-            <div>
-              <SectionHeader
-                icon={Package}
-                title="Инвентар"
-                description="Известия за ниски наличности"
-                iconBg="bg-cyan-50"
-                iconColor="text-cyan-600"
-                expanded={expandedSections.inventory}
-                onToggle={() => toggleSection('inventory')}
-              />
-              {expandedSections.inventory && (
-                <div className="px-4 pb-4 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium">Активирани</span>
-                    <ToggleSwitch
-                      checked={settings?.preferences?.inventory?.enabled ?? true}
-                      onChange={(checked) =>
-                        updatePreferences({
-                          inventory: { enabled: checked },
-                        })
-                      }
-                      disabled={isSaving}
-                    />
-                  </div>
-                  <p className="text-sm text-gray-500">
-                    Ще получавате известия, когато наличността на артикул падне под минимума.
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* System Config (admin only) */}
-      {userData?.role === 'admin' && (
-        <div className="card">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 bg-gray-100 rounded-lg">
-              <Settings className="w-6 h-6 text-gray-600" />
-            </div>
-            <div>
-              <h3 className="text-xl font-bold text-gray-900">Системни настройки</h3>
-              <p className="text-sm text-gray-500">Конфигурирайте наличните опции за напомняния</p>
-            </div>
-          </div>
-
-          <div className="space-y-6">
-            {/* Lesson Reminder Options */}
-            <div>
-              <label className="label">Опции за напомняне - Уроци (минути)</label>
-              <div className="flex flex-wrap gap-2 mb-2">
-                {(systemConfig.lessonReminderOptions || []).map((mins) => (
-                  <span
-                    key={mins}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-100 text-blue-800 rounded-full text-sm"
-                  >
-                    {formatReminderTime(mins)}
-                    <button
-                      onClick={() => removeOption('lessonReminderOptions', mins)}
-                      className="hover:text-blue-600"
-                      disabled={systemConfigSaving}
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-              <div className="flex gap-2">
-                <input
-                  type="number"
-                  className="input w-32"
-                  placeholder="Минути"
-                  value={newOptionValue.lessonReminderOptions || ''}
-                  onChange={(e) =>
-                    setNewOptionValue((prev) => ({
-                      ...prev,
-                      lessonReminderOptions: e.target.value,
-                    }))
-                  }
-                />
-                <button
-                  onClick={() => {
-                    const val = parseInt(newOptionValue.lessonReminderOptions || '0')
-                    if (val > 0) {
-                      addOption('lessonReminderOptions', val)
-                    }
-                  }}
-                  className="btn btn-secondary"
-                  disabled={systemConfigSaving}
-                >
-                  <Plus className="w-4 h-4" />
-                  Добави
-                </button>
-              </div>
-            </div>
-
-            {/* Event Reminder Options */}
-            <div>
-              <label className="label">Опции за напомняне - Събития (минути)</label>
-              <div className="flex flex-wrap gap-2 mb-2">
-                {(systemConfig.eventReminderOptions || []).map((mins) => (
-                  <span
-                    key={mins}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-green-100 text-green-800 rounded-full text-sm"
-                  >
-                    {formatReminderTime(mins)}
-                    <button
-                      onClick={() => removeOption('eventReminderOptions', mins)}
-                      className="hover:text-green-600"
-                      disabled={systemConfigSaving}
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-              <div className="flex gap-2">
-                <input
-                  type="number"
-                  className="input w-32"
-                  placeholder="Минути"
-                  value={newOptionValue.eventReminderOptions || ''}
-                  onChange={(e) =>
-                    setNewOptionValue((prev) => ({ ...prev, eventReminderOptions: e.target.value }))
-                  }
-                />
-                <button
-                  onClick={() => {
-                    const val = parseInt(newOptionValue.eventReminderOptions || '0')
-                    if (val > 0) {
-                      addOption('eventReminderOptions', val)
-                    }
-                  }}
-                  className="btn btn-secondary"
-                  disabled={systemConfigSaving}
-                >
-                  <Plus className="w-4 h-4" />
-                  Добави
-                </button>
-              </div>
-            </div>
-
-            {/* Payment Reminder Options */}
-            <div>
-              <label className="label">Опции за напомняне - Плащания (дни)</label>
-              <div className="flex flex-wrap gap-2 mb-2">
-                {(systemConfig.paymentReminderOptions || []).map((days) => (
-                  <span
-                    key={days}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-100 text-amber-800 rounded-full text-sm"
-                  >
-                    {days} {days === 1 ? 'ден' : 'дни'}
-                    <button
-                      onClick={() => removeOption('paymentReminderOptions', days)}
-                      className="hover:text-amber-600"
-                      disabled={systemConfigSaving}
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-              <div className="flex gap-2">
-                <input
-                  type="number"
-                  className="input w-32"
-                  placeholder="Дни"
-                  value={newOptionValue.paymentReminderOptions || ''}
-                  onChange={(e) =>
-                    setNewOptionValue((prev) => ({
-                      ...prev,
-                      paymentReminderOptions: e.target.value,
-                    }))
-                  }
-                />
-                <button
-                  onClick={() => {
-                    const val = parseInt(newOptionValue.paymentReminderOptions || '0')
-                    if (val > 0) {
-                      addOption('paymentReminderOptions', val)
-                    }
-                  }}
-                  className="btn btn-secondary"
-                  disabled={systemConfigSaving}
-                >
-                  <Plus className="w-4 h-4" />
-                  Добави
-                </button>
-              </div>
-            </div>
-
-            {/* Homework Reminder Options */}
-            <div>
-              <label className="label">Опции за напомняне - Домашни (дни)</label>
-              <div className="flex flex-wrap gap-2 mb-2">
-                {(systemConfig.homeworkReminderOptions || []).map((days) => (
-                  <span
-                    key={days}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-rose-100 text-rose-800 rounded-full text-sm"
-                  >
-                    {days} {days === 1 ? 'ден' : 'дни'}
-                    <button
-                      onClick={() => removeOption('homeworkReminderOptions', days)}
-                      className="hover:text-rose-600"
-                      disabled={systemConfigSaving}
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-              <div className="flex gap-2">
-                <input
-                  type="number"
-                  className="input w-32"
-                  placeholder="Дни"
-                  value={newOptionValue.homeworkReminderOptions || ''}
-                  onChange={(e) =>
-                    setNewOptionValue((prev) => ({
-                      ...prev,
-                      homeworkReminderOptions: e.target.value,
-                    }))
-                  }
-                />
-                <button
-                  onClick={() => {
-                    const val = parseInt(newOptionValue.homeworkReminderOptions || '0')
-                    if (val > 0) {
-                      addOption('homeworkReminderOptions', val)
-                    }
-                  }}
-                  className="btn btn-secondary"
-                  disabled={systemConfigSaving}
-                >
-                  <Plus className="w-4 h-4" />
-                  Добави
-                </button>
-              </div>
-            </div>
-
-            <p className="text-sm text-gray-500 mt-4">
-              Промените се запазват автоматично и се прилагат за всички потребители.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Email Digest Configuration (admin only) */}
-      {userData?.role === 'admin' && (
-        <div className="card">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 bg-purple-100 rounded-lg">
-              <Send className="w-6 h-6 text-purple-600" />
-            </div>
-            <div>
-              <h3 className="text-xl font-bold text-gray-900">Email Digest</h3>
-              <p className="text-sm text-gray-500">
-                Автоматични обобщени имейли с предстоящи събития
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-6">
-            {/* Daily Digest */}
-            <div className="p-4 border rounded-lg">
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-3">
-                  <Clock className="w-5 h-5 text-blue-600" />
-                  <div>
-                    <h4 className="font-medium text-gray-900">Дневен Digest</h4>
-                    <p className="text-sm text-gray-500">Изпраща се всеки ден</p>
-                  </div>
-                </div>
-                <ToggleSwitch
-                  checked={systemConfig.dailyDigest?.enabled ?? false}
-                  onChange={(checked) =>
-                    saveSystemConfig({
-                      dailyDigest: {
-                        ...systemConfig.dailyDigest,
-                        enabled: checked,
-                        hour: systemConfig.dailyDigest?.hour ?? 8,
-                        types: systemConfig.dailyDigest?.types ?? [
-                          'lesson',
-                          'payment_reminder',
-                          'homework',
-                        ],
-                      },
-                    })
-                  }
-                  disabled={systemConfigSaving}
-                />
-              </div>
-
-              {systemConfig.dailyDigest?.enabled && (
-                <div className="space-y-4 pt-4 border-t">
-                  <div>
-                    <label className="label">Час на изпращане</label>
-                    <select
-                      className="input w-40"
-                      value={systemConfig.dailyDigest?.hour ?? 8}
-                      onChange={(e) =>
-                        saveSystemConfig({
-                          dailyDigest: {
-                            ...systemConfig.dailyDigest,
-                            enabled: true,
-                            hour: parseInt(e.target.value),
-                            types: systemConfig.dailyDigest?.types ?? [],
-                          },
-                        })
-                      }
-                      disabled={systemConfigSaving}
-                    >
-                      {Array.from({ length: 24 }, (_, i) => (
-                        <option key={i} value={i}>
-                          {i.toString().padStart(2, '0')}:00
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="label">Какво да включва</label>
-                    <div className="flex flex-wrap gap-2">
-                      {DIGEST_NOTIFICATION_TYPES.map((type) => {
-                        const isActive =
-                          systemConfig.dailyDigest?.types?.includes(type.value) ?? false
-                        return (
-                          <button
-                            key={type.value}
-                            onClick={() => {
-                              const currentTypes = systemConfig.dailyDigest?.types ?? []
-                              const newTypes = isActive
-                                ? currentTypes.filter((t) => t !== type.value)
-                                : [...currentTypes, type.value]
-                              void saveSystemConfig({
-                                dailyDigest: {
-                                  ...systemConfig.dailyDigest,
-                                  enabled: true,
-                                  hour: systemConfig.dailyDigest?.hour ?? 8,
-                                  types: newTypes,
-                                },
-                              })
-                            }}
-                            className={`px-3 py-1.5 rounded-full text-sm transition-colors ${
-                              isActive
-                                ? 'bg-blue-600 text-white'
-                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                            }`}
-                            disabled={systemConfigSaving}
-                          >
-                            {type.label}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Weekly Digest */}
-            <div className="p-4 border rounded-lg">
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-3">
-                  <Calendar className="w-5 h-5 text-green-600" />
-                  <div>
-                    <h4 className="font-medium text-gray-900">Седмичен Digest</h4>
-                    <p className="text-sm text-gray-500">Изпраща се веднъж седмично</p>
-                  </div>
-                </div>
-                <ToggleSwitch
-                  checked={systemConfig.weeklyDigest?.enabled ?? false}
-                  onChange={(checked) =>
-                    saveSystemConfig({
-                      weeklyDigest: {
-                        ...systemConfig.weeklyDigest,
-                        enabled: checked,
-                        hour: systemConfig.weeklyDigest?.hour ?? 9,
-                        dayOfWeek: systemConfig.weeklyDigest?.dayOfWeek ?? 1,
-                        types: systemConfig.weeklyDigest?.types ?? [
-                          'lesson',
-                          'payment_reminder',
-                          'homework',
-                          'event',
-                        ],
-                      },
-                    })
-                  }
-                  disabled={systemConfigSaving}
-                />
-              </div>
-
-              {systemConfig.weeklyDigest?.enabled && (
-                <div className="space-y-4 pt-4 border-t">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="label">Ден от седмицата</label>
-                      <select
-                        className="input"
-                        value={systemConfig.weeklyDigest?.dayOfWeek ?? 1}
-                        onChange={(e) =>
-                          saveSystemConfig({
-                            weeklyDigest: {
-                              ...systemConfig.weeklyDigest,
-                              enabled: true,
-                              dayOfWeek: parseInt(e.target.value),
-                              hour: systemConfig.weeklyDigest?.hour ?? 9,
-                              types: systemConfig.weeklyDigest?.types ?? [],
-                            },
-                          })
-                        }
-                        disabled={systemConfigSaving}
-                      >
-                        {DAYS_OF_WEEK.map((day) => (
-                          <option key={day.value} value={day.value}>
-                            {day.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="label">Час на изпращане</label>
-                      <select
-                        className="input"
-                        value={systemConfig.weeklyDigest?.hour ?? 9}
-                        onChange={(e) =>
-                          saveSystemConfig({
-                            weeklyDigest: {
-                              ...systemConfig.weeklyDigest,
-                              enabled: true,
-                              hour: parseInt(e.target.value),
-                              dayOfWeek: systemConfig.weeklyDigest?.dayOfWeek ?? 1,
-                              types: systemConfig.weeklyDigest?.types ?? [],
-                            },
-                          })
-                        }
-                        disabled={systemConfigSaving}
-                      >
-                        {Array.from({ length: 24 }, (_, i) => (
-                          <option key={i} value={i}>
-                            {i.toString().padStart(2, '0')}:00
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="label">Какво да включва</label>
-                    <div className="flex flex-wrap gap-2">
-                      {DIGEST_NOTIFICATION_TYPES.map((type) => {
-                        const isActive =
-                          systemConfig.weeklyDigest?.types?.includes(type.value) ?? false
-                        return (
-                          <button
-                            key={type.value}
-                            onClick={() => {
-                              const currentTypes = systemConfig.weeklyDigest?.types ?? []
-                              const newTypes = isActive
-                                ? currentTypes.filter((t) => t !== type.value)
-                                : [...currentTypes, type.value]
-                              void saveSystemConfig({
-                                weeklyDigest: {
-                                  ...systemConfig.weeklyDigest,
-                                  enabled: true,
-                                  hour: systemConfig.weeklyDigest?.hour ?? 9,
-                                  dayOfWeek: systemConfig.weeklyDigest?.dayOfWeek ?? 1,
-                                  types: newTypes,
-                                },
-                              })
-                            }}
-                            className={`px-3 py-1.5 rounded-full text-sm transition-colors ${
-                              isActive
-                                ? 'bg-green-600 text-white'
-                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                            }`}
-                            disabled={systemConfigSaving}
-                          >
-                            {type.label}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <p className="text-sm text-gray-500">
-              Digest имейлите се изпращат на всички потребители с включен Email канал. Съдържат
-              обобщение на предстоящите уроци, плащания и събития.
-            </p>
-          </div>
-        </div>
-      )}
 
       {/* Saving indicator */}
-      {(isSaving || systemConfigSaving) && (
-        <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-4 right-4 bg-white shadow-lg rounded-lg px-4 py-3 flex items-center gap-3 border z-50">
-          <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      {saving && (
+        <div className="fixed bottom-4 right-4 bg-white shadow-lg rounded-lg px-4 py-3 flex items-center gap-3 border z-50">
+          <Loader2 className="w-5 h-5 text-primary animate-spin" />
           <span className="text-sm text-gray-600">Запазване...</span>
         </div>
       )}
+
+      {/* Template Editor Modal */}
+      {editingTemplate && templates.notificationTemplates[editingTemplate.key] && (
+        <TemplateEditorModal
+          templateKey={editingTemplate.key}
+          template={templates.notificationTemplates[editingTemplate.key]}
+          category={editingTemplate.category}
+          onSave={handleSaveTemplate}
+          onClose={() => setEditingTemplate(null)}
+        />
+      )}
+
+      {/* Manual Email Modal */}
+      <ManualEmailModal isOpen={showEmailModal} onClose={() => setShowEmailModal(false)} />
     </div>
   )
 }

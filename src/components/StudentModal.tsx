@@ -10,7 +10,8 @@ import { useInitGameProfile } from '@/hooks/useStudentGameProfile'
 import { useAuth } from '@/hooks/useAuth'
 import { Student, StudentFormValues, Discount, StudyAgeGroup, ParentNote } from '@/types'
 import ParentModal from './ParentModal'
-import { bgnToEur, eurToBgn, formatCurrency, formatDate } from '@/utils/formatters'
+import { bgnToEur, eurToBgn, formatDate } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { Timestamp } from 'firebase/firestore'
 import {
   STUDENT_STATUS,
@@ -31,6 +32,7 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
   // 🔒 Accessibility: ESC key, focus trap, body scroll lock
   const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
 
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
   const addStudent = useAddStudent()
   const updateStudent = useUpdateStudent()
   const initGameProfile = useInitGameProfile()

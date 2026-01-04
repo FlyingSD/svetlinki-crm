@@ -22,7 +22,8 @@ import { useAuth } from '@/hooks/useAuth'
 import { useViewAs } from '@/hooks/useViewAs'
 import { useStudentsByParent } from '@/hooks/useStudents'
 import { usePaymentsByParent } from '@/hooks/usePayments'
-import { formatDate, formatCurrency } from '@/utils/formatters'
+import { formatDate, bgnToEur } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { useState, useEffect } from 'react'
 import { triggerHaptic } from '@/utils/touchGestures'
 import { generateQRCodeDataUrl } from '@/utils/qrCode'
@@ -31,6 +32,7 @@ import toast from 'react-hot-toast'
 
 export default function MyChildrenPage() {
   const { user, userData } = useAuth()
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
   const { getEffectiveRole } = useViewAs()
   const { students, loading: studentsLoading } = useStudentsByParent(user?.uid || '')
   const { payments: myPayments, loading: paymentsLoading } = usePaymentsByParent(user?.uid || '')

@@ -32,7 +32,8 @@ import {
 import { useStudents } from '@/hooks/useStudents'
 import { usePayments } from '@/hooks/usePayments'
 import { exportParentsToExcel } from '@/utils/excelExport'
-import { formatCurrency, formatDate } from '@/utils/formatters'
+import { formatDate, bgnToEur } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { usePagination } from '@/hooks/usePagination'
 import { Parent, Student } from '@/types'
 import ParentModal from '@/components/ParentModal'
@@ -42,6 +43,7 @@ import Pagination from '@/components/Pagination'
 
 export default function ParentsPage() {
   const { userData } = useAuth()
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
   const { parents, loading } = useParents({ limit: 50 })
   const { students } = useStudents()
   const { payments } = usePayments()

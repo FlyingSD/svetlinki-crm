@@ -167,11 +167,11 @@ export default function App() {
               <Route
                 path="/dashboard"
                 element={
-                  <ProtectedRoute allowedRoles={['admin', 'teacher']}>
+                  <FeatureProtectedRoute feature="dashboard">
                     <Suspense fallback={<DashboardSkeleton />}>
                       <DashboardPage />
                     </Suspense>
-                  </ProtectedRoute>
+                  </FeatureProtectedRoute>
                 }
               />
 
@@ -179,11 +179,11 @@ export default function App() {
               <Route
                 path="/bento"
                 element={
-                  <ProtectedRoute allowedRoles={['admin', 'teacher']}>
+                  <FeatureProtectedRoute feature="dashboard">
                     <Suspense fallback={<DashboardSkeleton />}>
                       <BentoDashboardPage />
                     </Suspense>
-                  </ProtectedRoute>
+                  </FeatureProtectedRoute>
                 }
               />
 
@@ -191,33 +191,41 @@ export default function App() {
               <Route
                 path="/students"
                 element={
-                  <Suspense fallback={<PageLoader />}>
-                    <StudentsPage />
-                  </Suspense>
+                  <FeatureProtectedRoute feature="students">
+                    <Suspense fallback={<PageLoader />}>
+                      <StudentsPage />
+                    </Suspense>
+                  </FeatureProtectedRoute>
                 }
               />
               <Route
                 path="/groups"
                 element={
-                  <Suspense fallback={<PageLoader />}>
-                    <GroupsPage />
-                  </Suspense>
+                  <FeatureProtectedRoute feature="groups">
+                    <Suspense fallback={<PageLoader />}>
+                      <GroupsPage />
+                    </Suspense>
+                  </FeatureProtectedRoute>
                 }
               />
               <Route
                 path="/homework"
                 element={
-                  <Suspense fallback={<PageLoader />}>
-                    <HomeworkPage />
-                  </Suspense>
+                  <FeatureProtectedRoute feature="homework">
+                    <Suspense fallback={<PageLoader />}>
+                      <HomeworkPage />
+                    </Suspense>
+                  </FeatureProtectedRoute>
                 }
               />
               <Route
                 path="/payments"
                 element={
-                  <Suspense fallback={<PageLoader />}>
-                    <PaymentsPage />
-                  </Suspense>
+                  <FeatureProtectedRoute feature="payments">
+                    <Suspense fallback={<PageLoader />}>
+                      <PaymentsPage />
+                    </Suspense>
+                  </FeatureProtectedRoute>
                 }
               />
               <Route
@@ -233,9 +241,11 @@ export default function App() {
               <Route
                 path="/events"
                 element={
-                  <Suspense fallback={<PageLoader />}>
-                    <EventsPage />
-                  </Suspense>
+                  <FeatureProtectedRoute feature="events">
+                    <Suspense fallback={<PageLoader />}>
+                      <EventsPage />
+                    </Suspense>
+                  </FeatureProtectedRoute>
                 }
               />
               <Route
@@ -251,17 +261,21 @@ export default function App() {
               <Route
                 path="/attendance"
                 element={
-                  <Suspense fallback={<PageLoader />}>
-                    <AttendancePage />
-                  </Suspense>
+                  <FeatureProtectedRoute feature="attendance">
+                    <Suspense fallback={<PageLoader />}>
+                      <AttendancePage />
+                    </Suspense>
+                  </FeatureProtectedRoute>
                 }
               />
               <Route
                 path="/parents"
                 element={
-                  <Suspense fallback={<PageLoader />}>
-                    <ParentsPage />
-                  </Suspense>
+                  <FeatureProtectedRoute feature="parents">
+                    <Suspense fallback={<PageLoader />}>
+                      <ParentsPage />
+                    </Suspense>
+                  </FeatureProtectedRoute>
                 }
               />
               <Route
@@ -317,11 +331,11 @@ export default function App() {
               <Route
                 path="/errors"
                 element={
-                  <ProtectedRoute allowedRoles={['admin']}>
+                  <FeatureProtectedRoute feature="errors">
                     <Suspense fallback={<PageLoader />}>
                       <ErrorDashboardPage />
                     </Suspense>
-                  </ProtectedRoute>
+                  </FeatureProtectedRoute>
                 }
               />
               <Route

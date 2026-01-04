@@ -15,6 +15,7 @@ import {
 import { doc, getDoc, setDoc, serverTimestamp, deleteDoc } from 'firebase/firestore'
 import { auth, db, googleProvider } from '@/lib/firebase'
 import { User, UserRole } from '@/types'
+import { useViewAs } from './useViewAs'
 import toast from 'react-hot-toast'
 
 export function useAuth() {
@@ -274,8 +275,22 @@ export function useAuth() {
       const credential = EmailAuthProvider.credential(user.email!, password)
       await reauthenticateWithCredential(user, credential)
 
-      // Delete user document from Firestore
+      // Get user data before deleting (to get parentId)
       const userDocRef = doc(db, 'users', user.uid)
+      const userDocSnap = await getDoc(userDocRef)
+      const userDataToDelete = userDocSnap.exists() ? userDocSnap.data() : null
+
+      // If user has parentId, clear userId and hasAccount from parents document
+      // This allows the parent to re-register if needed
+      if (userDataToDelete?.parentId) {
+        const parentDocRef = doc(db, 'parents', userDataToDelete.parentId)
+        await setDoc(parentDocRef, {
+          userId: null,
+          hasAccount: false,
+        }, { merge: true })
+      }
+
+      // Delete user document from Firestore
       await deleteDoc(userDocRef)
 
       // Delete Firebase Auth user
@@ -344,12 +359,16 @@ export function useAuth() {
     }
   }
 
+  // Get "View As" functionality for role simulation
+  const { getEffectiveRole } = useViewAs()
+
   // Helper functions for role checking
-  // IMPORTANT: Be explicit about role checks to avoid confusion
-  const isAdmin = userData?.role === 'admin'
-  const isTeacher = userData?.role === 'teacher' // Teacher ONLY (not admin)
-  const isTeacherOrAbove = userData?.role === 'teacher' || userData?.role === 'admin'
-  const isParent = userData?.role === 'parent'
+  // IMPORTANT: Uses effective role to support "View As" feature
+  const effectiveRole = userData?.role ? getEffectiveRole(userData.role) : null
+  const isAdmin = effectiveRole === 'admin'
+  const isTeacher = effectiveRole === 'teacher' // Teacher ONLY (not admin viewing as teacher)
+  const isTeacherOrAbove = effectiveRole === 'teacher' || effectiveRole === 'admin'
+  const isParent = effectiveRole === 'parent'
 
   return {
     user,

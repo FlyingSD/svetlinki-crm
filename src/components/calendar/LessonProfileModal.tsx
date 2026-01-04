@@ -25,7 +25,8 @@ import type { CalendarEvent } from '@/hooks/useCalendarEvents'
 import { useStudents } from '@/hooks/useStudents'
 import { useAttendance, useAddAttendance, useUpdateAttendance } from '@/hooks/useAttendance'
 import { useAuth } from '@/hooks/useAuth'
-import { formatCurrency } from '@/utils/formatters'
+import { bgnToEur } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import toast from 'react-hot-toast'
 
 interface LessonProfileModalProps {
@@ -63,6 +64,7 @@ export default function LessonProfileModal({
   const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
 
   const { isAdmin } = useAuth()
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
   const { students } = useStudents()
   const { attendance: allAttendance } = useAttendance()
   const addAttendance = useAddAttendance()

@@ -18,7 +18,8 @@ import { useStudents } from '@/hooks/useStudents'
 import { usePayments } from '@/hooks/usePayments'
 import { useExpenses } from '@/hooks/useExpenses'
 import { useTodayEvents } from '@/hooks/useEvents'
-import { formatCurrency, formatDate, isOverdue } from '@/utils/formatters'
+import { formatDate, isOverdue, bgnToEur } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { Link, useNavigate } from 'react-router-dom'
 import StudentProfileModal from '@/components/StudentProfileModal'
 import PaymentModal from '@/components/PaymentModal'
@@ -34,6 +35,7 @@ export default function BentoDashboardPage() {
   const { payments } = usePayments()
   const { expenses } = useExpenses()
   const { events: todayEvents } = useTodayEvents()
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
 
   const [viewingStudent, setViewingStudent] = useState<Student | null>(null)
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false)
@@ -66,10 +68,10 @@ export default function BentoDashboardPage() {
     setStudentIdForPayment(null)
   }
 
-  // Calculate stats
+  // Calculate stats - Use EUR amounts (amountEUR if exists, otherwise convert from BGN)
   const activeStudents = students?.filter((s) => s.status === 'active')
-  const totalRevenue = isAdmin ? payments?.reduce((sum, p) => sum + p?.amount, 0) : 0
-  const totalExpenses = isAdmin ? expenses?.reduce((sum, e) => sum + e?.amount, 0) : 0
+  const totalRevenue = isAdmin ? payments?.reduce((sum, p) => sum + (p?.amountEUR ?? bgnToEur(p?.amount ?? 0)), 0) : 0
+  const totalExpenses = isAdmin ? expenses?.reduce((sum, e) => sum + (e?.amountEUR ?? bgnToEur(e?.amount ?? 0)), 0) : 0
   const profit = totalRevenue - totalExpenses
 
   // Overdue payments
@@ -320,7 +322,7 @@ export default function BentoDashboardPage() {
                   >
                     <div className="flex justify-between items-center mb-1">
                       <p className="text-gray-900 font-bold text-sm truncate">{student?.name}</p>
-                      <p className="text-amber-600 font-bold text-sm">{formatCurrency(student?.fee)}</p>
+                      <p className="text-amber-600 font-bold text-sm">{formatCurrency(student?.feeEUR ?? bgnToEur(student?.fee ?? 0))}</p>
                     </div>
                     <p className="text-amber-600/80 text-xs flex items-center gap-1">
                       <Clock className="w-3 h-3" /> Падеж: {formatDate(student?.dueDate)}
@@ -363,7 +365,7 @@ export default function BentoDashboardPage() {
                   >
                     <div className="flex justify-between items-center mb-1">
                       <p className="text-gray-900 font-bold text-sm truncate">{student?.name}</p>
-                      <p className="text-red-600 font-bold text-sm">{formatCurrency(student?.fee)}</p>
+                      <p className="text-red-600 font-bold text-sm">{formatCurrency(student?.feeEUR ?? bgnToEur(student?.fee ?? 0))}</p>
                     </div>
                     <p className="text-red-500/80 text-xs flex items-center gap-1">
                       <AlertCircle className="w-3 h-3" /> Падеж: {formatDate(student?.dueDate)}

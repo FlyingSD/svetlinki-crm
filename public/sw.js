@@ -241,7 +241,7 @@ messaging.onBackgroundMessage((payload) => {
     actions: getNotificationActions(type),
   }
 
-  return self.registration.showNotification(title || 'Светлинки CRM', options)
+  return self.registration.showNotification(title || 'Светлинки', options)
 })
 
 /**

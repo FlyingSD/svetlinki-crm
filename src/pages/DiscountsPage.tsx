@@ -15,7 +15,8 @@ import {
 import { useAuth } from '@/hooks/useAuth'
 import { useDiscounts, useDeleteDiscount } from '@/hooks/useDiscounts'
 import { useStudents } from '@/hooks/useStudents'
-import { formatDate, formatCurrency } from '@/utils/formatters'
+import { formatDate, bgnToEur } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import DiscountModal from '@/components/DiscountModal'
 import StudentProfileModal from '@/components/StudentProfileModal'
 import PaymentModal from '@/components/PaymentModal'
@@ -26,6 +27,7 @@ import PullToRefreshIndicator from '@/components/PullToRefresh'
 export default function DiscountsPage() {
   // 🔒 IMPORTANT: ALL hooks MUST be at the top, before any conditional returns
   const { userData } = useAuth()
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
   const { discounts, loading } = useDiscounts({ limit: 50 })
   const { students } = useStudents()
   const deleteDiscount = useDeleteDiscount()

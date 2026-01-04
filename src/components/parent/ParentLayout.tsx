@@ -41,7 +41,8 @@ import { usePaymentsByStudent } from '@/hooks/usePayments'
 import { useTokenTransactions } from '@/hooks/useTokenTransactions'
 import { useEventsByGroup } from '@/hooks/useEvents'
 import { useNotificationCenter } from '@/hooks/useNotificationCenter'
-import { formatCurrency, formatDate } from '@/utils/formatters'
+import { formatDate, bgnToEur } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import SvetlinkiBackground from './SvetlinkiBackground'
 import { NotesSheet } from './ui'
 import ParentSettingsSheet from './ParentSettingsSheet'
@@ -221,6 +222,7 @@ export default function ParentLayout() {
   const navigate = useNavigate()
   const location = useLocation()
   const { user, userData } = useAuth() // Get user data for tracking read notes
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
 
   // Fetch real children data - useStudents automatically filters by parent's studentIds
   const { students: children, loading: childrenLoading } = useStudents()

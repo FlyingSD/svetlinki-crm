@@ -14,6 +14,7 @@ export interface User {
   isActive: boolean // User account status (default: true)
   assignedGroups?: string[] // For teachers - which groups they teach
   studentIds?: string[] // For parents - their children's IDs
+  parentId?: string // For parents - links to legacy Parent document in 'parents' collection
   lastNotesViewedAt?: Record<string, Date | Timestamp> // For parents - tracks when notes were last viewed per child
   createdAt: Date | Timestamp
   lastLogin?: Date | Timestamp

@@ -245,6 +245,158 @@ export const setUserRole = functions.https.onCall(async (data: SetUserRoleReques
 })
 
 // ============================================================================
+// CALLABLE FUNCTION - Create User By Admin (Admin Only)
+// ============================================================================
+
+/**
+ * Callable Cloud Function to create a new user (admin/teacher)
+ * Uses Firebase Admin SDK so the calling admin doesn't get logged out
+ *
+ * @param data - {email, password, name, role, phone?, assignedGroups?}
+ * @returns {success: boolean, userId: string, message: string}
+ *
+ * @security Only admins can create users. Rate limited.
+ *
+ * @example
+ * ```typescript
+ * const createUserByAdmin = httpsCallable(functions, 'createUserByAdmin')
+ * await createUserByAdmin({
+ *   email: 'teacher@example.com',
+ *   password: 'securePassword123',
+ *   name: 'Иван Петров',
+ *   role: 'teacher',
+ *   assignedGroups: ['group-1', 'group-2']
+ * })
+ * ```
+ */
+export interface CreateUserRequest {
+  email: string
+  password: string
+  name: string
+  role: UserRole
+  phone?: string
+  assignedGroups?: string[]
+}
+
+export const createUserByAdmin = functions.region('europe-west1').https.onCall(async (data: CreateUserRequest, context) => {
+  // Check authentication
+  if (!context.auth) {
+    throw new functions.https.HttpsError(
+      'unauthenticated',
+      'User must be authenticated to create users'
+    )
+  }
+
+  // 🔒 SECURITY: Rate limit sensitive admin operations
+  await checkRateLimit(context, 'createUserByAdmin', 'sensitive')
+
+  // Check if caller is admin
+  const callerToken = context.auth.token
+  if (callerToken?.role !== 'admin') {
+    throw new functions.https.HttpsError(
+      'permission-denied',
+      'Само администратори могат да създават потребители'
+    )
+  }
+
+  // Validate request data
+  if (!data?.email || !data?.password || !data?.name || !data?.role) {
+    throw new functions.https.HttpsError(
+      'invalid-argument',
+      'email, password, name и role са задължителни'
+    )
+  }
+
+  // Only allow creating admin and teacher (parents register themselves)
+  const allowedRoles: UserRole[] = ['admin', 'teacher']
+  if (!allowedRoles.includes(data.role)) {
+    throw new functions.https.HttpsError(
+      'invalid-argument',
+      'Може да създавате само admin или teacher потребители'
+    )
+  }
+
+  // Validate password length
+  if (data.password.length < 6) {
+    throw new functions.https.HttpsError(
+      'invalid-argument',
+      'Паролата трябва да е минимум 6 символа'
+    )
+  }
+
+  try {
+    const { email, password, name, role, phone, assignedGroups = [] } = data
+
+    // 1. Create Firebase Auth user using Admin SDK (won't log out caller!)
+    const userRecord = await admin.auth().createUser({
+      email,
+      password,
+      displayName: name,
+      disabled: false,
+    })
+
+    const userId = userRecord.uid
+
+    // 2. Set custom claims
+    const customClaims: CustomClaims = {
+      role,
+      ...(assignedGroups.length > 0 && { groups: assignedGroups }),
+    }
+
+    await admin.auth().setCustomUserClaims(userId, customClaims)
+
+    // 3. Create Firestore user document
+    await admin.firestore().collection('users').doc(userId).set({
+      id: userId,
+      email,
+      name,
+      role,
+      phone: phone || null,
+      isActive: true,
+      ...(role === 'teacher' && { assignedGroups }),
+      customClaimsSet: true,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdBy: context.auth.uid,
+    })
+
+    functions.logger.info(`User created by admin ${context.auth.uid}:`, {
+      userId,
+      email,
+      role,
+    })
+
+    return {
+      success: true,
+      userId,
+      message: `Потребител ${name} (${role}) създаден успешно`,
+    }
+  } catch (error) {
+    functions.logger.error('Error creating user:', error)
+
+    // Handle specific Firebase Auth errors
+    if (error instanceof Error) {
+      if (error.message.includes('email-already-exists')) {
+        throw new functions.https.HttpsError(
+          'already-exists',
+          'Потребител с този имейл вече съществува'
+        )
+      }
+      if (error.message.includes('invalid-email')) {
+        throw new functions.https.HttpsError(
+          'invalid-argument',
+          'Невалиден имейл адрес'
+        )
+      }
+    }
+
+    throw new functions.https.HttpsError(
+      'internal',
+      `Грешка при създаване: ${error instanceof Error ? error.message : 'Unknown error'}`
+    )
+  }
+})
+
+// ============================================================================
 // CALLABLE FUNCTION - Refresh Custom Claims (User Self-Service)
 // ============================================================================
 
@@ -549,7 +701,7 @@ export const onNotificationCreate = functions.firestore
       const result = await sendPushNotificationToUser(
         userId,
         {
-          title: notification.title || 'Светлинки CRM',
+          title: notification.title || 'Светлинки',
           body: notification.body || 'Ново известие',
           data: {
             notificationId,
@@ -605,7 +757,7 @@ export const sendTestPushNotification = functions.https.onCall(async (data, cont
 
   const userId = context.auth.uid
   const title = data?.title || 'Тестово известие'
-  const body = data?.body || `Това е тестово push известие от Светлинки CRM. Изпратено: ${new Date().toLocaleTimeString('bg-BG')}`
+  const body = data?.body || `Това е тестово push известие от Светлинки. Изпратено: ${new Date().toLocaleTimeString('bg-BG')}`
 
   try {
     const result = await sendPushNotificationToUser(userId, {
@@ -767,7 +919,7 @@ async function createNotification(params: {
     if (userEmail) {
       emailDocId = await sendEmailNotification({
         to: userEmail,
-        subject: `Светлинки CRM: ${params.title}`,
+        subject: `Светлинки: ${params.title}`,
         body: params.body,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -777,7 +929,7 @@ async function createNotification(params: {
             <div style="background: #f9fafb; padding: 20px; border-radius: 0 0 8px 8px; border: 1px solid #e5e7eb;">
               <p style="color: #374151; font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">${params.body}</p>
               <p style="color: #6b7280; font-size: 14px; margin: 0;">
-                Това известие е от Светлинки CRM.<br>
+                Това известие е от Светлинки.<br>
                 За повече информация, влезте в системата.
               </p>
             </div>
@@ -2006,14 +2158,14 @@ function generateDigestHtml(items: {
       <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 24px; border-radius: 8px 8px 0 0;">
         <h1 style="color: white; margin: 0; font-size: 24px;">📋 ${title}</h1>
         <p style="color: rgba(255,255,255,0.9); margin: 8px 0 0 0; font-size: 14px;">
-          Светлинки CRM - ${new Date().toLocaleDateString('bg-BG', { day: 'numeric', month: 'long', year: 'numeric' })}
+          Учебен център Светлинки - ${new Date().toLocaleDateString('bg-BG', { day: 'numeric', month: 'long', year: 'numeric' })}
         </p>
       </div>
       <div style="background: #f9fafb; padding: 24px; border-radius: 0 0 8px 8px; border: 1px solid #e5e7eb; border-top: none;">
         ${sectionsHtml}
         <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 24px 0;" />
         <p style="color: #9ca3af; font-size: 12px; margin: 0; text-align: center;">
-          Това е автоматичен имейл от Светлинки CRM.<br />
+          Това е автоматичен имейл от Светлинки.<br />
           За да промените настройките, влезте в системата.
         </p>
       </div>
@@ -2050,8 +2202,8 @@ async function sendDigestToUsers(isWeekly: boolean, types: string[]): Promise<nu
     // Generate email content
     const html = generateDigestHtml(items, isWeekly)
     const subject = isWeekly
-      ? `Светлинки CRM: Седмичен преглед - ${new Date().toLocaleDateString('bg-BG')}`
-      : `Светлинки CRM: Дневен преглед - ${new Date().toLocaleDateString('bg-BG')}`
+      ? `Светлинки: Седмичен преглед - ${new Date().toLocaleDateString('bg-BG')}`
+      : `Светлинки: Дневен преглед - ${new Date().toLocaleDateString('bg-BG')}`
 
     // Send to each user with email enabled
     for (const userDoc of usersSnapshot.docs) {
@@ -2074,7 +2226,7 @@ async function sendDigestToUsers(isWeekly: boolean, types: string[]): Promise<nu
       await sendEmailNotification({
         to: user.email,
         subject,
-        body: `${isWeekly ? 'Седмичен' : 'Дневен'} преглед от Светлинки CRM`,
+        body: `${isWeekly ? 'Седмичен' : 'Дневен'} преглед от Светлинки`,
         html,
       })
 
@@ -2308,3 +2460,193 @@ export const cleanupOldRateLimits = functions.pubsub
       return null
     }
   })
+
+// ============================================================================
+// CALLABLE FUNCTION - Send Manual Email (Admin Only)
+// ============================================================================
+
+/**
+ * Request structure for sendManualEmail
+ */
+interface SendManualEmailRequest {
+  recipientType: 'users' | 'group' | 'role' | 'manual'
+  recipients: {
+    userIds?: string[]
+    groupId?: string
+    role?: 'parent' | 'teacher' | 'all'
+    emails?: string[]
+  }
+  email: {
+    subject: string
+    body: string
+    templateKey?: string
+  }
+}
+
+/**
+ * Callable Cloud Function to send manual emails
+ * Admin-only function for sending emails to users
+ *
+ * @security Only admins can send manual emails. Rate limited.
+ */
+export const sendManualEmail = functions.region('europe-west1').https.onCall(
+  async (data: SendManualEmailRequest, context) => {
+    // Check authentication
+    if (!context.auth) {
+      throw new functions.https.HttpsError(
+        'unauthenticated',
+        'User must be authenticated'
+      )
+    }
+
+    // 🔒 SECURITY: Rate limit admin operations
+    await checkRateLimit(context, 'sendManualEmail', 'sensitive')
+
+    // Check if caller is admin
+    const callerToken = context.auth.token
+    if (callerToken?.role !== 'admin') {
+      throw new functions.https.HttpsError(
+        'permission-denied',
+        'Само администратори могат да изпращат ръчни имейли'
+      )
+    }
+
+    // Validate request
+    if (!data.recipientType || !data.email?.subject || !data.email?.body) {
+      throw new functions.https.HttpsError(
+        'invalid-argument',
+        'Missing required fields: recipientType, email.subject, email.body'
+      )
+    }
+
+    try {
+      // Collect recipient emails
+      let recipientEmails: string[] = []
+
+      switch (data.recipientType) {
+        case 'users': {
+          if (!data.recipients.userIds?.length) {
+            throw new functions.https.HttpsError('invalid-argument', 'No users selected')
+          }
+          const usersSnap = await admin.firestore()
+            .collection('users')
+            .where(admin.firestore.FieldPath.documentId(), 'in', data.recipients.userIds)
+            .get()
+          recipientEmails = usersSnap.docs
+            .map((doc) => doc.data().email as string)
+            .filter(Boolean)
+          break
+        }
+
+        case 'group': {
+          if (!data.recipients.groupId) {
+            throw new functions.https.HttpsError('invalid-argument', 'No group selected')
+          }
+          // Get students in group
+          const studentsSnap = await admin.firestore()
+            .collection('students')
+            .where('groups', 'array-contains', data.recipients.groupId)
+            .where('isDeleted', '!=', true)
+            .get()
+          const studentIds = studentsSnap.docs.map((doc) => doc.id)
+
+          if (studentIds.length === 0) {
+            throw new functions.https.HttpsError('not-found', 'No students in group')
+          }
+
+          // Get parents of these students
+          const parentsSnap = await admin.firestore()
+            .collection('users')
+            .where('role', '==', 'parent')
+            .get()
+          recipientEmails = parentsSnap.docs
+            .filter((doc) => {
+              const parentStudentIds = doc.data().studentIds as string[] || []
+              return parentStudentIds.some((sid) => studentIds.includes(sid))
+            })
+            .map((doc) => doc.data().email as string)
+            .filter(Boolean)
+          break
+        }
+
+        case 'role': {
+          const role = data.recipients.role
+          if (!role) {
+            throw new functions.https.HttpsError('invalid-argument', 'No role selected')
+          }
+
+          let query = admin.firestore().collection('users') as FirebaseFirestore.Query
+          if (role !== 'all') {
+            query = query.where('role', '==', role)
+          } else {
+            query = query.where('role', 'in', ['parent', 'teacher'])
+          }
+
+          const usersSnap = await query.get()
+          recipientEmails = usersSnap.docs
+            .map((doc) => doc.data().email as string)
+            .filter(Boolean)
+          break
+        }
+
+        case 'manual': {
+          if (!data.recipients.emails?.length) {
+            throw new functions.https.HttpsError('invalid-argument', 'No emails provided')
+          }
+          recipientEmails = data.recipients.emails
+          break
+        }
+
+        default:
+          throw new functions.https.HttpsError('invalid-argument', 'Invalid recipient type')
+      }
+
+      // Remove duplicates
+      recipientEmails = [...new Set(recipientEmails)]
+
+      if (recipientEmails.length === 0) {
+        throw new functions.https.HttpsError('not-found', 'No valid recipient emails found')
+      }
+
+      // Create email documents in 'mail' collection (for Firebase Extension or manual processing)
+      const batch = admin.firestore().batch()
+      const mailCollection = admin.firestore().collection('mail')
+
+      for (const email of recipientEmails) {
+        const docRef = mailCollection.doc()
+        batch.set(docRef, {
+          to: email,
+          message: {
+            subject: data.email.subject,
+            text: data.email.body,
+            html: data.email.body.replace(/\n/g, '<br>'),
+          },
+          templateKey: data.email.templateKey || null,
+          sentBy: context.auth.uid,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        })
+      }
+
+      await batch.commit()
+
+      functions.logger.info(`Manual email sent by ${context.auth.uid} to ${recipientEmails.length} recipients`)
+
+      return {
+        success: true,
+        recipientCount: recipientEmails.length,
+        message: `Имейлът беше изпратен до ${recipientEmails.length} получателя`,
+      }
+    } catch (error) {
+      functions.logger.error('Error sending manual email:', error)
+
+      if (error instanceof functions.https.HttpsError) {
+        throw error
+      }
+
+      throw new functions.https.HttpsError(
+        'internal',
+        `Грешка при изпращане: ${error instanceof Error ? error.message : 'Unknown error'}`
+      )
+    }
+  }
+)

@@ -26,7 +26,9 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
+          // Core React - always needed
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+          // Firebase SDK - always needed for auth
           'vendor-firebase': [
             'firebase/app',
             'firebase/auth',
@@ -35,11 +37,21 @@ export default defineConfig({
             'firebase/functions',
             'firebase/messaging',
           ],
+          // State management - used across app
           'vendor-data': ['@tanstack/react-query', 'zustand'],
-          'vendor-charts': ['chart.js', 'react-chartjs-2'],
-          'vendor-date': ['date-fns', 'react-big-calendar'],
+          // UI utilities - used across app
           'vendor-ui': ['lucide-react', 'framer-motion', 'react-hot-toast'],
-          'vendor-export': ['exceljs', 'jspdf', 'jspdf-autotable', 'papaparse'],
+          // LAZY LOADED - only when charts are displayed
+          'vendor-charts': ['chart.js', 'react-chartjs-2'],
+          // LAZY LOADED - only when calendar is used
+          'vendor-calendar': ['react-big-calendar'],
+          // LAZY LOADED - date utils needed by calendar
+          'vendor-date': ['date-fns'],
+          // LAZY LOADED - each export library separate for better code splitting
+          'vendor-excel': ['exceljs'],
+          'vendor-pdf': ['jspdf', 'jspdf-autotable'],
+          'vendor-csv': ['papaparse'],
+          // LAZY LOADED - QR scanning
           'vendor-qr': ['qrcode', 'qr-scanner'],
         },
       },

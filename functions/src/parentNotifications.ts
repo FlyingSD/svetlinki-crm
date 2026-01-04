@@ -5,39 +5,46 @@
  * - Homework verification -> Parent notification
  * - Token awards -> Parent notification
  * - Teacher notes -> Parent notification
+ *
+ * Uses dynamic templates from Firestore (admin-configurable)
  */
 
 import * as functions from 'firebase-functions'
 import * as admin from 'firebase-admin'
+import { renderNotificationFromTemplate } from './templateHelper'
 
-// Helper: Create notification document
-async function createParentNotification(params: {
+// Helper: Create notification document using templates
+async function createParentNotificationFromTemplate(params: {
   userId: string
   type: string
-  title: string
-  body: string
-  priority: 'low' | 'medium' | 'high' | 'critical'
+  variant?: string
+  variables: Record<string, string | number>
+  fallback: { title: string; body: string }
   referenceType?: string
   referenceId?: string
 }): Promise<string> {
+  // Get rendered template
+  const rendered = await renderNotificationFromTemplate(
+    params.type,
+    params.variant || 'default',
+    params.variables,
+    params.fallback
+  )
+
   const notificationRef = admin.firestore().collection('notifications').doc()
 
   await notificationRef.set({
     id: notificationRef.id,
     userId: params.userId,
     type: params.type,
-    title: params.title,
-    body: params.body,
-    priority: params.priority,
+    title: rendered.title,
+    body: rendered.body,
+    priority: rendered.priority,
     referenceType: params.referenceType || null,
     referenceId: params.referenceId || null,
     isRead: false,
     readAt: null,
-    channels: {
-      inApp: true,
-      push: true,
-      email: false,
-    },
+    channels: rendered.channels,
     createdAt: admin.firestore.FieldValue.serverTimestamp(),
   })
 
@@ -101,12 +108,18 @@ export const onStudentHomeworkUpdate = functions.firestore
           continue
         }
 
-        await createParentNotification({
+        await createParentNotificationFromTemplate({
           userId: parentId,
           type: 'homework_verified',
-          title: 'Домашното е проверено',
-          body: `${after.name} - ${rowsVerified} реда одобрени`,
-          priority: 'medium',
+          variant: 'default',
+          variables: {
+            studentName: after.name || 'Ученик',
+            rowsVerified,
+          },
+          fallback: {
+            title: 'Домашното е проверено',
+            body: `${after.name} - ${rowsVerified} реда одобрени`,
+          },
           referenceType: 'student',
           referenceId: studentId,
         })
@@ -151,12 +164,18 @@ export const onTokenTransaction = functions.firestore
 
     for (const parentId of parentIds) {
       try {
-        await createParentNotification({
+        await createParentNotificationFromTemplate({
           userId: parentId,
           type: 'tokens_awarded',
-          title: '🪙 Токените са получени',
-          body: `${student.name} получи +${transaction.amount} токена`,
-          priority: 'low',
+          variant: 'default',
+          variables: {
+            studentName: student.name || 'Ученик',
+            tokenAmount: transaction.amount,
+          },
+          fallback: {
+            title: '🪙 Токените са получени',
+            body: `${student.name} получи +${transaction.amount} токена`,
+          },
           referenceType: 'student',
           referenceId: transaction.studentId,
         })
@@ -199,12 +218,19 @@ export const onParentNoteAdded = functions.firestore
 
     for (const parentId of parentIds) {
       try {
-        await createParentNotification({
+        await createParentNotificationFromTemplate({
           userId: parentId,
           type: 'teacher_note',
-          title: '📬 Имате нова бележка от учителя',
-          body: `${newNote.createdByName}: ${notePreview}`,
-          priority: 'high',
+          variant: 'default',
+          variables: {
+            studentName: after.name || 'Ученик',
+            teacherName: newNote.createdByName || 'Учител',
+            notePreview,
+          },
+          fallback: {
+            title: '📬 Имате нова бележка от учителя',
+            body: `${newNote.createdByName}: ${notePreview}`,
+          },
           referenceType: 'student',
           referenceId: studentId,
         })

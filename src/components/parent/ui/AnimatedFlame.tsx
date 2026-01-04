@@ -81,9 +81,10 @@ export function AnimatedFlame({ streak, loggedToday, bonusTokens }: AnimatedFlam
   return (
     <div className="flex items-center gap-3 mt-3">
       {/* Logo with CSS animation - clickable in dev mode */}
+      {/* Крушката гасне само когато streak === 0, не при "в риск" състояние */}
       <div
         className={`streak-flame ${isDev ? 'cursor-pointer' : ''}`}
-        data-streak={isAtRisk ? '0' : streakLevel}
+        data-streak={streakLevel}
         onClick={handleClick}
         title={isDev ? 'Click to cycle through levels' : undefined}
       >

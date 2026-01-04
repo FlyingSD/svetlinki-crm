@@ -24,7 +24,8 @@ import PullToRefreshIndicator from '@/components/PullToRefresh'
 import { useGroups, useDeleteGroup } from '@/hooks/useGroups'
 import { useStudents, useUpdateStudent } from '@/hooks/useStudents'
 import toast from 'react-hot-toast'
-import { formatCurrency } from '@/utils/formatters'
+import { bgnToEur } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import GroupModal from '@/components/GroupModal'
 import StudentProfileModal from '@/components/StudentProfileModal'
 import PaymentModal from '@/components/PaymentModal'
@@ -33,6 +34,7 @@ import { GROUP_STATUS_LABELS } from '@/constants/appConstants'
 
 export default function GroupsPage() {
   const { userData, isAdmin } = useAuth()
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
   const { groups, loading } = useGroups({ limit: 50 })
   const { students } = useStudents()
   const updateStudent = useUpdateStudent()
@@ -96,8 +98,10 @@ export default function GroupsPage() {
       g.schedule?.some((s) => s.dayOfWeek === todayName)
     )
 
+    // Calculate monthly revenue in EUR (priceEUR if exists, otherwise convert from BGN)
     const monthlyRevenue = activeGroups.reduce((sum, g) => {
-      return sum + (g.price || 0) * (g.currentStudents || 0)
+      const priceInEur = g.priceEUR ?? bgnToEur(g.price ?? 0)
+      return sum + priceInEur * (g.currentStudents || 0)
     }, 0)
 
     return {
@@ -502,7 +506,7 @@ export default function GroupsPage() {
                     <span className="text-gray-400 text-sm">ученика</span>
                   </div>
                   <div className="text-right">
-                    <span className="text-amber-400 font-semibold">{formatCurrency(group.price)}</span>
+                    <span className="text-amber-400 font-semibold">{formatCurrency(group.priceEUR ?? bgnToEur(group.price ?? 0))}</span>
                     <span className="text-gray-400 text-sm">/мес</span>
                   </div>
                 </div>

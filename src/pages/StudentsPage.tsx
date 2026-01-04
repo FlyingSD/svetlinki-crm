@@ -25,7 +25,8 @@ import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import PullToRefreshIndicator from '@/components/PullToRefresh'
 import { useParents } from '@/hooks/useParents'
 import { useDiscounts } from '@/hooks/useDiscounts'
-import { formatDate, formatCurrency, getStatusText, isOverdue } from '@/utils/formatters'
+import { formatDate, getStatusText, isOverdue, bgnToEur } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { exportStudentsToExcel } from '@/utils/excelExport'
 import { usePagination } from '@/hooks/usePagination'
 import StudentModal from '@/components/StudentModal'
@@ -39,6 +40,7 @@ import { generateQRCodeDataUrl, downloadQRCode } from '@/utils/qrCode'
 export default function StudentsPage() {
   // 🔒 IMPORTANT: ALL hooks MUST be at the top, before any conditional returns
   const { userData } = useAuth()
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
   const { students, loading } = useStudents({ limit: 50 })
   const { parents, loading: loadingParents } = useParents()
   const { discounts, loading: loadingDiscounts } = useDiscounts()
@@ -149,10 +151,11 @@ export default function StudentsPage() {
   const { activeCount, totalRevenue } = useMemo(() => {
     const active = students?.filter((s) => s.status === 'active')
     // Calculate total from actual tuition payments (empty article = tuition, non-empty = materials)
+    // Use EUR amounts (amountEUR if exists, otherwise convert from BGN)
     const tuitionPayments = payments?.filter((p) => !p.article || p.article === '') || []
     return {
       activeCount: active?.length || 0,
-      totalRevenue: tuitionPayments.reduce((sum, p) => sum + (p?.amount || 0), 0),
+      totalRevenue: tuitionPayments.reduce((sum, p) => sum + (p?.amountEUR ?? bgnToEur(p?.amount ?? 0)), 0),
     }
   }, [students, payments])
 
@@ -655,15 +658,15 @@ export default function StudentsPage() {
                           {hasDiscount ? (
                             <>
                               <span className="text-xs text-gray-400 line-through decoration-red-400">
-                                {Number(student.baseFee).toFixed(0)}
+                                {formatCurrency(student.feeEUR ?? bgnToEur(student.baseFee ?? 0))}
                               </span>
                               <span className="font-bold text-gray-900">
-                                {Number(student.fee).toFixed(0)} лв
+                                {formatCurrency(student.feeEUR ?? bgnToEur(student.fee ?? 0))}
                               </span>
                             </>
                           ) : (
                             <span className="font-bold text-gray-900">
-                              {Number(student.fee).toFixed(0)} лв
+                              {formatCurrency(student.feeEUR ?? bgnToEur(student.fee ?? 0))}
                             </span>
                           )}
                         </div>

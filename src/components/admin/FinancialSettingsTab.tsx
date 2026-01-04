@@ -44,10 +44,10 @@ interface FinancialSettings {
 }
 
 const DEFAULT_SETTINGS: FinancialSettings = {
-  defaultCurrency: 'BGN',
+  defaultCurrency: 'EUR', // Changed to EUR for Euro transition
   exchangeRateBGNtoEUR: 1.95583, // Fixed rate by Bulgarian National Bank
   exchangeRateEURtoBGN: 0.5113,
-  showBothCurrencies: false,
+  showBothCurrencies: true, // Show both currencies during transition period
   vatRate: 20,
   vatEnabled: true,
   companyVATNumber: '',
@@ -468,8 +468,8 @@ export default function FinancialSettingsTab() {
               }
               className="input"
             >
-              <option value="BGN">BGN (Български лев)</option>
               <option value="EUR">EUR (Евро)</option>
+              <option value="BGN">BGN (Български лев)</option>
             </select>
           </div>
 

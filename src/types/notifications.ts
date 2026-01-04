@@ -269,6 +269,11 @@ export interface NotificationSystemConfig {
   // Global quiet hours (system override)
   globalQuietHours: QuietHoursConfig
 
+  // Simplified quiet hours settings (for admin UI)
+  quietHoursEnabled?: boolean
+  quietHoursStart?: number // 0-23
+  quietHoursEnd?: number   // 0-23
+
   // Feature toggles
   inventoryAlertEnabled: boolean
   emailNotificationsEnabled: boolean
@@ -276,6 +281,9 @@ export interface NotificationSystemConfig {
   // Email Digest configuration (admin configurable)
   dailyDigest: DigestConfig
   weeklyDigest: DigestConfig
+
+  // Disabled notification templates
+  disabledTemplates?: string[]
 
   // Audit
   updatedBy: string

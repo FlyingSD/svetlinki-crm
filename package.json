@@ -1,7 +1,7 @@
 {
   "name": "svetlinki-firebase-crm",
   "version": "1.0.0",
-  "description": "Светлинки CRM - Modern Firebase-based Customer Relationship Management System",
+  "description": "Учебен център Светлинки - Modern Firebase-based Customer Relationship Management System",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -31,7 +31,8 @@
     "migrate": "tsx migrate-students.ts",
     "migrate:live": "DRY_RUN=false tsx migrate-students.ts",
     "backup": "node scripts/create-backup.js",
-    "prepare": "husky || true"
+    "prepare": "husky || true",
+    "postinstall": "node -e \"const fs=require('fs');const src='node_modules/qr-scanner/qr-scanner-worker.min.js';const dst='public/qr-scanner-worker.min.js';if(fs.existsSync(src)&&!fs.existsSync(dst))fs.copyFileSync(src,dst);\""
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.71.2",

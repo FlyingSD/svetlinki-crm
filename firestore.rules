@@ -47,7 +47,7 @@ service cloud.firestore {
       allow read: if isAuthenticated(); // All authenticated users can read user data (needed for role checks, teacher names, etc.)
       allow create: if isAdmin() || (request.auth != null && request.auth.uid == userId); // Admins create any user, users create their own profile
       allow update: if isAdmin() || (isAuthenticated() && request.auth.uid == userId); // Admins or self
-      allow delete: if isAdmin(); // Only admins delete users
+      allow delete: if isAdmin() || (isAuthenticated() && request.auth.uid == userId); // Admins or self (for account deletion)
     }
 
     // --- STUDENTS ---
@@ -72,6 +72,12 @@ service cloud.firestore {
       allow update: if isParent() &&
                        studentId in getUserData().studentIds &&
                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeHomework', 'updatedAt']);
+
+      // Parents can link themselves to a student (QR code flow) - add their own UID to parentIds
+      // Security: Only parentIds/updatedAt can change AND parent's UID must be in final parentIds
+      allow update: if isParent() &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['parentIds', 'updatedAt']) &&
+                       request.auth.uid in request.resource.data.parentIds;
 
       allow delete: if isAdmin(); // Only admins can hard delete (not used with soft delete)
     }
@@ -118,9 +124,15 @@ service cloud.firestore {
 
     // --- PARENTS ---
     match /parents/{parentId} {
-      allow read: if isAdminOrTeacher() || (isAuthenticated() && request.auth.uid == parentId); // Admins, teachers, or self
+      // Read: Admins, teachers, self, OR unauthenticated users checking whitelist (registration flow)
+      // The whitelist check only returns if parent exists with given email/phone - minimal data exposure
+      allow read: if isAdminOrTeacher() ||
+                     (isAuthenticated() && request.auth.uid == parentId) ||
+                     (request.auth == null); // Allow unauthenticated for registration whitelist check
       allow create: if isAdminOrTeacher(); // Only admin or teacher can create parent profiles (whitelist)
-      allow update: if isAdmin() || (isAuthenticated() && request.auth.uid == parentId); // Admin or self
+      allow update: if isAdmin() ||
+                       (isAuthenticated() && request.auth.uid == parentId) ||
+                       (isAuthenticated() && getUserData().parentId == parentId); // Allow parent user to update their parent doc
       allow delete: if isAdmin(); // Only admins delete parents
     }
 

@@ -13,12 +13,14 @@ import {
 import { useAuth } from '@/hooks/useAuth'
 import { usePayments } from '@/hooks/usePayments'
 import { useExpenses } from '@/hooks/useExpenses'
-import { formatCurrency } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
+import { bgnToEur } from '@/utils/formatters'
 
 export default function ReportsPage() {
-  const { userData, loading } = useAuth()
+  const { userData, loading, isAdmin } = useAuth()
   const { payments } = usePayments()
   const { expenses } = useExpenses()
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
 
   const currentYear = new Date().getFullYear()
   const [selectedYear, setSelectedYear] = useState(currentYear)
@@ -36,7 +38,8 @@ export default function ReportsPage() {
   }
 
   // 🔒 SECURITY: Only admins can view financial reports and statistics
-  if (userData?.role !== 'admin') {
+  // Uses isAdmin which respects "View As" mode
+  if (!isAdmin) {
     return <Navigate to="/" replace />
   }
 
@@ -68,8 +71,9 @@ export default function ReportsPage() {
       return date?.getFullYear() === selectedYear && date?.getMonth() === month
     })
 
-    const revenue = monthPayments?.reduce((sum, p) => sum + p?.amount, 0)
-    const expense = monthExpenses?.reduce((sum, e) => sum + e?.amount, 0)
+    // Use EUR amounts (amountEUR if exists, otherwise convert from BGN)
+    const revenue = monthPayments?.reduce((sum, p) => sum + (p?.amountEUR ?? bgnToEur(p?.amount ?? 0)), 0)
+    const expense = monthExpenses?.reduce((sum, e) => sum + (e?.amountEUR ?? bgnToEur(e?.amount ?? 0)), 0)
     const profit = revenue - expense
 
     monthlyData?.push({

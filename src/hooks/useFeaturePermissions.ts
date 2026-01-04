@@ -61,7 +61,18 @@ export function useFeaturePermissions() {
         if (docSnap?.exists()) {
           const data = docSnap?.data()
           if (data?.featurePermissions) {
-            setPermissions(data?.featurePermissions as RoleFeaturePermissions)
+            // Merge with defaults to ensure new features are included
+            const mergedPermissions: RoleFeaturePermissions = {
+              teacher: {
+                ...DEFAULT_PERMISSIONS.teacher,
+                ...(data.featurePermissions?.teacher || {}),
+              },
+              parent: {
+                ...DEFAULT_PERMISSIONS.parent,
+                ...(data.featurePermissions?.parent || {}),
+              },
+            }
+            setPermissions(mergedPermissions)
           }
         }
         setLoading(false)

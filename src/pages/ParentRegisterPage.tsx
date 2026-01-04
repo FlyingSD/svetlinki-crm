@@ -6,10 +6,11 @@
 
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { collection, query, where, getDocs } from 'firebase/firestore'
-import { db } from '@/lib/firebase'
+import { collection, query, where, getDocs, doc, updateDoc, serverTimestamp } from 'firebase/firestore'
+import { db, auth } from '@/lib/firebase'
 import { COLLECTIONS } from '@/lib/collections'
 import { useAuth } from '@/hooks/useAuth'
+import type { Parent } from '@/types'
 import { Mail, Phone, ArrowLeft, CheckCircle, XCircle, Loader2, UserPlus, Lock, User } from 'lucide-react'
 import toast from 'react-hot-toast'
 import SvetlinkiBackground from '@/components/parent/SvetlinkiBackground'
@@ -24,22 +25,28 @@ export default function ParentRegisterPage() {
   const [loading, setLoading] = useState(false)
   const [verificationStatus, setVerificationStatus] = useState<VerificationStatus>('idle')
   const [foundParentId, setFoundParentId] = useState<string | null>(null)
+  const [foundParentData, setFoundParentData] = useState<Parent | null>(null)
 
   const { signUp } = useAuth()
   const navigate = useNavigate()
 
   const normalizePhone = (phoneNum: string) => {
-    return phoneNum.replace(/[\s\-\(\)]/g, '').replace(/^0/, '+359')
+    return phoneNum.replace(/[\s\-()]/g, '').replace(/^0/, '+359')
   }
 
-  const checkWhitelist = async (): Promise<{ found: boolean; parentId?: string }> => {
+  const checkWhitelist = async (): Promise<{ found: boolean; parentId?: string; parentData?: Parent }> => {
     const parentsRef = collection(db, COLLECTIONS.PARENTS)
 
     if (email) {
       const emailQuery = query(parentsRef, where('email', '==', email.toLowerCase().trim()))
       const emailSnap = await getDocs(emailQuery)
       if (!emailSnap.empty) {
-        return { found: true, parentId: emailSnap.docs[0].id }
+        const docData = emailSnap.docs[0]
+        return {
+          found: true,
+          parentId: docData.id,
+          parentData: { id: docData.id, ...docData.data() } as Parent
+        }
       }
     }
 
@@ -48,13 +55,23 @@ export default function ParentRegisterPage() {
       const phoneQuery = query(parentsRef, where('phone', '==', phone))
       const phoneSnap = await getDocs(phoneQuery)
       if (!phoneSnap.empty) {
-        return { found: true, parentId: phoneSnap.docs[0].id }
+        const docData = phoneSnap.docs[0]
+        return {
+          found: true,
+          parentId: docData.id,
+          parentData: { id: docData.id, ...docData.data() } as Parent
+        }
       }
 
       const normalizedQuery = query(parentsRef, where('phone', '==', normalizedPhone))
       const normalizedSnap = await getDocs(normalizedQuery)
       if (!normalizedSnap.empty) {
-        return { found: true, parentId: normalizedSnap.docs[0].id }
+        const docData = normalizedSnap.docs[0]
+        return {
+          found: true,
+          parentId: docData.id,
+          parentData: { id: docData.id, ...docData.data() } as Parent
+        }
       }
     }
 
@@ -73,10 +90,16 @@ export default function ParentRegisterPage() {
       if (result.found) {
         setVerificationStatus('found')
         setFoundParentId(result.parentId || null)
+        setFoundParentData(result.parentData || null)
+        // Предварително попълни името от parent профила
+        if (result.parentData?.name) {
+          setName(result.parentData.name)
+        }
         toast.success('Профилът ви е намерен! Можете да се регистрирате.')
       } else {
         setVerificationStatus('not_found')
         setFoundParentId(null)
+        setFoundParentData(null)
         toast.error('Не сте намерени в системата. Свържете се с училището.')
       }
     } catch (error) {
@@ -104,9 +127,32 @@ export default function ParentRegisterPage() {
       return
     }
 
+    if (!foundParentId) {
+      toast.error('Грешка: Не е намерен parent профил')
+      return
+    }
+
     try {
       setLoading(true)
-      await signUp(email, password, name, 'parent')
+
+      // 1. Създай Firebase Auth акаунт с връзка към parent документа
+      await signUp(email, password, name, 'parent', {
+        parentId: foundParentId,
+        // Копирай studentIds от parent профила (ако има)
+        studentIds: foundParentData?.studentIds || [],
+      })
+
+      // 2. Обнови parent документа с userId и hasAccount
+      const currentUser = auth.currentUser
+      if (currentUser && foundParentId) {
+        const parentDocRef = doc(db, COLLECTIONS.PARENTS, foundParentId)
+        await updateDoc(parentDocRef, {
+          userId: currentUser.uid,
+          hasAccount: true,
+          updatedAt: serverTimestamp(),
+        })
+      }
+
       navigate('/link-student')
     } catch {
       // Error handled by useAuth
@@ -120,6 +166,7 @@ export default function ParentRegisterPage() {
     if (verificationStatus !== 'idle') {
       setVerificationStatus('idle')
       setFoundParentId(null)
+      setFoundParentData(null)
     }
   }
 
@@ -128,6 +175,7 @@ export default function ParentRegisterPage() {
     if (verificationStatus !== 'idle') {
       setVerificationStatus('idle')
       setFoundParentId(null)
+      setFoundParentData(null)
     }
   }
 
@@ -291,6 +339,8 @@ export default function ParentRegisterPage() {
                   type="button"
                   onClick={() => {
                     setVerificationStatus('idle')
+                    setFoundParentId(null)
+                    setFoundParentData(null)
                     setName('')
                     setPassword('')
                   }}

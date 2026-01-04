@@ -22,7 +22,8 @@ import { useStudentsByParent } from '@/hooks/useStudents'
 import { usePayments } from '@/hooks/usePayments'
 import { useHomeworkByStudent } from '@/hooks/useHomework'
 import { useAttendanceByStudent, useAttendanceStats } from '@/hooks/useAttendance'
-import { formatDate, formatCurrency } from '@/utils/formatters'
+import { formatDate, bgnToEur } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { getDueDateStatus, subtractDays } from '@/utils/date'
 import { generatePaymentReceipt } from '@/utils/pdfGenerator'
 import { triggerHaptic } from '@/utils/touchGestures'
@@ -34,6 +35,7 @@ type AttendancePeriod = 'all' | '1month' | '3months' | '6months'
 export default function MyChildDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { user, userData } = useAuth()
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
   const { getEffectiveRole } = useViewAs()
   const { students, loading: studentsLoading } = useStudentsByParent(user?.uid || '')
   const { payments, loading: paymentsLoading } = usePayments()

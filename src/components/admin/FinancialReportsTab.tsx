@@ -17,7 +17,8 @@ import { useExpenses } from '@/hooks/useExpenses'
 import { useStockTransactions } from '@/hooks/useInventory'
 import { useDiscounts } from '@/hooks/useDiscounts'
 import { useClickOutsideOrEscape } from '@/hooks/useClickOutside'
-import { formatCurrency } from '@/utils/formatters'
+import { bgnToEur } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import RevenueExpensesChart from '@/components/RevenueExpensesChart'
 import ExpensesByCategoryChart from '@/components/ExpensesByCategoryChart'
 // ExcelJS is lazy loaded in exportData function (replaced xlsx for security)
@@ -65,6 +66,7 @@ interface UnifiedTransaction {
 }
 
 export default function FinancialReportsTab() {
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
   const { payments } = usePayments()
   const { expenses } = useExpenses()
   const { transactions: stockTransactions } = useStockTransactions()

@@ -2,13 +2,15 @@ import { useState, useMemo } from 'react'
 import { Archive, Search, RotateCcw, Eye, Calendar, Users } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useDeletedStudents, useRestoreStudent } from '@/hooks/useStudents'
-import { formatDate, formatCurrency, getStatusColor } from '@/utils/formatters'
+import { formatDate, getStatusColor, bgnToEur } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import StudentProfileModal from '@/components/StudentProfileModal'
 import { Student } from '@/types'
 import toast from 'react-hot-toast'
 
 export default function ArchivePage() {
   const { isAdmin } = useAuth()
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
   const { students: deletedStudents, loading } = useDeletedStudents()
   const restoreStudent = useRestoreStudent()
 

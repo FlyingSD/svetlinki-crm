@@ -13,6 +13,7 @@ import {
   where,
   getDocs,
   Timestamp,
+  documentId,
 } from 'firebase/firestore'
 import {
   createUserWithEmailAndPassword,
@@ -21,7 +22,8 @@ import {
   signInWithEmailAndPassword,
   User as FirebaseUser,
 } from 'firebase/auth'
-import { db, auth } from '@/lib/firebase'
+import { db, auth, functions } from '@/lib/firebase'
+import { httpsCallable } from 'firebase/functions'
 import { User, UserRole } from '@/types'
 import { COLLECTIONS } from '@/lib/collections'
 import toast from 'react-hot-toast'
@@ -125,32 +127,29 @@ export function useCreateUser() {
         throw new Error('Само администратори могат да създават потребители')
       }
 
-      // Create Firebase Auth user
-      const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password)
+      // Use Cloud Function to create user (doesn't log out the admin!)
+      const createUserByAdmin = httpsCallable<
+        {
+          email: string
+          password: string
+          name: string
+          role: UserRole
+          phone?: string
+          assignedGroups?: string[]
+        },
+        { userId: string; message: string }
+      >(functions, 'createUserByAdmin')
 
-      // Create Firestore user document
-      const newUser: Partial<User> = {
-        id: userCredential.user.uid,
+      const result = await createUserByAdmin({
         email: data.email,
+        password: data.password,
         name: data.name,
         role: data.role,
         phone: data.phone,
-        createdAt: serverTimestamp() as unknown as Timestamp,
-        lastLogin: undefined,
-      }
+        assignedGroups: data.assignedGroups,
+      })
 
-      // Add role-specific fields
-      if (data.role === 'teacher' && data.assignedGroups) {
-        newUser.assignedGroups = data.assignedGroups
-      }
-      if (data.role === 'parent') {
-        newUser.studentIds = []
-      }
-
-      const userDocRef = doc(db, COLLECTIONS.USERS, userCredential.user.uid)
-      await setDoc(userDocRef, newUser)
-
-      return userCredential.user.uid
+      return result.data.userId
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['users'] })
@@ -251,22 +250,48 @@ export function useDeleteUser() {
         throw new Error('Не можете да изтриете себе си')
       }
 
-      // Check for related data
-      // Teachers: Check if they have assigned groups
-      const userDoc = doc(db, COLLECTIONS.USERS, userId)
+      // Check for related data - verify entities actually exist
       const userSnap = await getDocs(
         query(collection(db, COLLECTIONS.USERS), where('id', '==', userId))
       )
 
       if (!userSnap.empty) {
-        const userData = userSnap.docs[0].data()
+        const targetUserData = userSnap.docs[0].data()
 
-        if (userData.role === 'teacher' && userData.assignedGroups?.length > 0) {
-          throw new Error('Не можете да изтриете учител с assigned групи')
+        // Teachers: Check if they have assigned groups that actually exist
+        if (targetUserData.role === 'teacher' && targetUserData.assignedGroups?.length > 0) {
+          const groupIds = targetUserData.assignedGroups.slice(0, 10) // Firestore limit
+          const existingGroups = await getDocs(
+            query(
+              collection(db, COLLECTIONS.GROUPS),
+              where(documentId(), 'in', groupIds)
+            )
+          )
+          if (!existingGroups.empty) {
+            throw new Error(
+              `Не можете да изтриете учител с ${existingGroups.size} активни групи. Първо преназначете групите.`
+            )
+          }
         }
 
-        if (userData.role === 'parent' && userData.studentIds?.length > 0) {
-          throw new Error('Не можете да изтриете родител със свързани деца')
+        // Parents: Check if they have children that actually exist
+        if (targetUserData.role === 'parent' && targetUserData.studentIds?.length > 0) {
+          const studentIds = targetUserData.studentIds.slice(0, 10) // Firestore limit
+          const studentsSnap = await getDocs(
+            query(
+              collection(db, COLLECTIONS.STUDENTS),
+              where(documentId(), 'in', studentIds)
+            )
+          )
+          // Filter out soft-deleted students in JS (Firestore doesn't allow != with documentId)
+          const activeStudents = studentsSnap.docs.filter(
+            (doc) => doc.data().isDeleted !== true
+          )
+          if (activeStudents.length > 0) {
+            throw new Error(
+              `Не можете да изтриете родител с ${activeStudents.length} активни деца. Първо премахнете връзката.`
+            )
+          }
         }
       }
 

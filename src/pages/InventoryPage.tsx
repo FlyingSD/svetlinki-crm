@@ -21,7 +21,8 @@ import {
   useInventoryStats,
   useLowStockItems,
 } from '@/hooks/useInventory'
-import { formatCurrency } from '@/utils/formatters'
+import { bgnToEur } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { InventoryItem } from '@/types'
 import InventoryModal from '@/components/InventoryModal'
 import StockTransactionModal from '@/components/StockTransactionModal'
@@ -31,6 +32,7 @@ import PullToRefreshIndicator from '@/components/PullToRefresh'
 export default function InventoryPage() {
   // 🔒 IMPORTANT: ALL hooks MUST be at the top, before any conditional returns
   const { userData, isAdmin } = useAuth()
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
   const { inventory, loading } = useInventory({ limit: 50 })
   const deleteItem = useDeleteInventoryItem()
   const stats = useInventoryStats()

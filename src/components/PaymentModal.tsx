@@ -7,7 +7,7 @@ import { useDiscountsByStudent } from '@/hooks/useDiscounts'
 import { useInventory, useAddStockTransaction } from '@/hooks/useInventory'
 import { useSystemConfig } from '@/hooks/useSystemConfig'
 import { Payment, PaymentFormValues, Discount, InventoryItem } from '@/types'
-import { bgnToEur, eurToBgn, formatCurrency, timestampToDate } from '@/utils/formatters'
+import { bgnToEur, eurToBgn, timestampToDate } from '@/utils/formatters'
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { Timestamp } from 'firebase/firestore'
 import ErrorAlert from '@/components/ErrorAlert'
@@ -39,7 +39,7 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
   const { inventory, loading: loadingInventory } = useInventory()
   const addStockTransaction = useAddStockTransaction()
   const { config: systemConfig } = useSystemConfig()
-  const { showBothCurrencies, primaryCurrency } = useCurrencyFormatter()
+  const { showBothCurrencies, primaryCurrency, formatWithConfig: formatCurrency } = useCurrencyFormatter()
 
   // PERFORMANCE FIX: Memoize active students filter to prevent re-computation on every render
   const activeStudents = useMemo(
