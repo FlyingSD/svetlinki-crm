@@ -20,7 +20,12 @@ export function timestampToDate(timestamp: Date | Timestamp): Date {
     return timestamp
   }
   // 🔧 TIMESTAMP SAFETY: Check if toDate method exists before calling
-  if (timestamp && typeof timestamp === 'object' && 'toDate' in timestamp && typeof timestamp.toDate === 'function') {
+  if (
+    timestamp &&
+    typeof timestamp === 'object' &&
+    'toDate' in timestamp &&
+    typeof timestamp.toDate === 'function'
+  ) {
     return timestamp.toDate()
   }
   // Fallback: return current date if invalid timestamp
@@ -41,9 +46,14 @@ export function timestampToDate(timestamp: Date | Timestamp): Date {
  * formatDate(new Date(), 'dd MMM yyyy') // "15 яну 2024"
  * ```
  */
-export function formatDate(date: Date | Timestamp | string | null | undefined, formatStr: string = 'dd.MM.yyyy'): string {
+export function formatDate(
+  date: Date | Timestamp | string | null | undefined,
+  formatStr: string = 'dd.MM.yyyy'
+): string {
   try {
-    if (!date) {return ''}
+    if (!date) {
+      return ''
+    }
 
     let dateObj: Date
 
@@ -88,16 +98,16 @@ export function formatTimeAgo(date: Date | Timestamp): string {
  * Format currency with proper locale formatting
  *
  * @param amount - Amount to format
- * @param currency - Currency code ('BGN' or 'EUR')
+ * @param currency - Currency code ('EUR' or 'BGN') - defaults to EUR
  * @returns Formatted currency string
  *
  * @example
  * ```ts
- * formatCurrency(1250.50) // "1,250.50 лв"
- * formatCurrency(100, 'EUR') // "€100.00"
+ * formatCurrency(100) // "€100.00" (EUR is now default)
+ * formatCurrency(195.58, 'BGN') // "195.58 лв"
  * ```
  */
-export function formatCurrency(amount: number, currency: 'BGN' | 'EUR' = 'BGN'): string {
+export function formatCurrency(amount: number, currency: 'BGN' | 'EUR' = 'EUR'): string {
   const formatted = amount.toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
@@ -111,32 +121,32 @@ export function formatCurrency(amount: number, currency: 'BGN' | 'EUR' = 'BGN'):
 }
 
 /**
- * Format currency with both BGN and EUR values
+ * Format currency with both EUR and BGN values
  *
  * @param amount - Amount in primary currency
- * @param primaryCurrency - Primary currency ('BGN' or 'EUR')
+ * @param primaryCurrency - Primary currency ('EUR' or 'BGN') - defaults to EUR
  * @param rate - BGN to EUR conversion rate
- * @returns Formatted string with both currencies
+ * @returns Formatted string with both currencies (primary first, secondary in parentheses)
  *
  * @example
  * ```ts
- * formatCurrencyDual(100, 'BGN', 1.95583) // "100.00 лв (€51.13)"
- * formatCurrencyDual(100, 'EUR', 1.95583) // "€100.00 (195.58 лв)"
+ * formatCurrencyDual(100) // "€100.00 (195.58 лв)" (EUR is now default)
+ * formatCurrencyDual(195.58, 'BGN', 1.95583) // "195.58 лв (€100.00)"
  * ```
  */
 export function formatCurrencyDual(
   amount: number,
-  primaryCurrency: 'BGN' | 'EUR' = 'BGN',
+  primaryCurrency: 'BGN' | 'EUR' = 'EUR',
   rate: number = CURRENCY.BGN_TO_EUR_RATE
 ): string {
   const primary = formatCurrency(amount, primaryCurrency)
 
-  if (primaryCurrency === 'BGN') {
-    const eurAmount = amount / rate
-    return `${primary} (${formatCurrency(eurAmount, 'EUR')})`
-  } else {
+  if (primaryCurrency === 'EUR') {
     const bgnAmount = amount * rate
     return `${primary} (${formatCurrency(bgnAmount, 'BGN')})`
+  } else {
+    const eurAmount = amount / rate
+    return `${primary} (${formatCurrency(eurAmount, 'EUR')})`
   }
 }
 
@@ -154,7 +164,9 @@ export function formatCurrencyDual(
  * ```
  */
 export function bgnToEur(bgn: number): number {
-  if (bgn < 0) {return 0}
+  if (bgn < 0) {
+    return 0
+  }
   return Number((bgn / CURRENCY.BGN_TO_EUR_RATE).toFixed(2))
 }
 
@@ -172,7 +184,9 @@ export function bgnToEur(bgn: number): number {
  * ```
  */
 export function eurToBgn(eur: number): number {
-  if (eur < 0) {return 0}
+  if (eur < 0) {
+    return 0
+  }
   return Number((eur * CURRENCY.BGN_TO_EUR_RATE).toFixed(2))
 }
 
@@ -221,7 +235,9 @@ export function formatPhone(phone: string): string {
  * ```
  */
 export function truncate(text: string, maxLength: number): string {
-  if (text?.length <= maxLength) {return text}
+  if (text?.length <= maxLength) {
+    return text
+  }
   return text?.slice(0, maxLength) + '...'
 }
 
