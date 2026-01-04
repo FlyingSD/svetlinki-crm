@@ -33,6 +33,7 @@ import {
   GameStatusCard,
   HomeworkWidget,
   EventsSection,
+  NextLessonCard,
 } from '@/components/parent/ui'
 
 // Animation variants
@@ -62,7 +63,7 @@ const cardVariants = {
 
 export default function ParentHomePage() {
   // Use the type-safe context hook (single source of truth in ParentLayout)
-  const { selectedChild, gameProfile, selectedChildId } = useChildContext()
+  const { selectedChild, gameProfile, selectedChildId, groupSchedule } = useChildContext()
 
   // Data hooks
   const logHomework = useParentLogHomework()
@@ -195,6 +196,11 @@ export default function ParentHomePage() {
       {/* Student Info Card */}
       <motion.div variants={cardVariants}>
         <StudentInfoCard name={selectedChild.name} group={selectedChild.group} />
+      </motion.div>
+
+      {/* Next Lesson Card */}
+      <motion.div variants={cardVariants}>
+        <NextLessonCard schedule={groupSchedule ?? null} />
       </motion.div>
 
       {/* GameCenter Status Card */}
