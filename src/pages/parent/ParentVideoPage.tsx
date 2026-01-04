@@ -2,14 +2,15 @@
  * ParentVideoPage - Mobile-first video player for parents
  *
  * @description Displays accessible videos for the selected child
+ * - True accordion behavior: only one video open at a time
+ * - Auto-scroll to opened video
  * - Responsive YouTube player (16:9)
- * - Video playlist with thumbnails
  * - Mobile-first dark theme matching parent portal
  */
 
-import { useState, useMemo } from 'react'
-import { motion } from 'framer-motion'
-import { Play, Clock, ChevronRight, Film, PlayCircle } from 'lucide-react'
+import { useState, useRef, useEffect, useCallback } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Play, Clock, ChevronDown, Film, X } from 'lucide-react'
 
 // Hooks
 import { useChildContext } from '@/components/parent/ParentLayout'
@@ -40,6 +41,7 @@ const itemVariants = {
   },
 }
 
+
 // Character colors (matching parent portal theme)
 const characterColors = [
   { name: 'Искрица', color: '#FFD832', border: '#FFE566', glow: 'rgba(255, 216, 50, 0.3)' },
@@ -52,26 +54,41 @@ export default function ParentVideoPage() {
   const { selectedChildId, selectedChild } = useChildContext()
   const { accessibleVideos, loading } = useStudentAccessibleVideos(selectedChildId || '')
 
-  const [selectedVideoId, setSelectedVideoId] = useState<string | null>(null)
+  const [expandedVideoId, setExpandedVideoId] = useState<string | null>(null)
+  const videoRefs = useRef<Record<string, HTMLDivElement | null>>({})
 
   // Defensive: ensure videos is always an array
   const safeVideos = accessibleVideos || []
-
-  // Auto-select first video when loaded
-  const selectedVideo = useMemo(() => {
-    if (!safeVideos.length) {
-      return null
-    }
-    if (selectedVideoId) {
-      return safeVideos.find((v) => v.id === selectedVideoId) || null
-    }
-    return safeVideos[0]
-  }, [selectedVideoId, safeVideos])
 
   // Get color theme based on video order
   const getColorTheme = (index: number) => {
     return characterColors[index % characterColors.length]
   }
+
+  // Handle accordion toggle with auto-scroll
+  const handleToggle = useCallback((videoId: string) => {
+    setExpandedVideoId((prev) => {
+      const newId = prev === videoId ? null : videoId
+      return newId
+    })
+  }, [])
+
+  // Scroll to expanded video after animation
+  useEffect(() => {
+    if (expandedVideoId) {
+      // Small delay to let the accordion expand
+      const timer = setTimeout(() => {
+        const element = videoRefs.current[expandedVideoId]
+        if (element) {
+          element.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+          })
+        }
+      }, 100)
+      return () => clearTimeout(timer)
+    }
+  }, [expandedVideoId])
 
   if (loading) {
     return (
@@ -128,175 +145,180 @@ export default function ParentVideoPage() {
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="space-y-4"
+      className="space-y-3 pb-4"
     >
-      {/* Video Player Section */}
-      <motion.div variants={itemVariants}>
-        <div className="glass-panel rounded-2xl overflow-hidden">
-          {/* YouTube Player */}
-          <div className="relative w-full aspect-video bg-black">
-            {selectedVideo ? (
-              <iframe
-                src={`https://www.youtube.com/embed/${selectedVideo.youtubeId}?rel=0&modestbranding=1`}
-                title={selectedVideo.title}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-                className="absolute inset-0 w-full h-full"
-              />
-            ) : (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <PlayCircle className="w-16 h-16 text-white/20" />
-              </div>
-            )}
-          </div>
-
-          {/* Current Video Info */}
-          {selectedVideo && (
-            <div className="p-4">
-              <h2
-                className="text-lg font-bold text-white mb-1"
-                style={{ fontFamily: 'Nunito, sans-serif' }}
-              >
-                {selectedVideo.title}
-              </h2>
-              <div className="flex items-center gap-3 text-sm text-white/50">
-                <span className="flex items-center gap-1">
-                  <Clock className="w-4 h-4" />
-                  {formatVideoDuration(selectedVideo.duration)}
-                </span>
-                <span>•</span>
-                <span>Видео #{selectedVideo.order}</span>
-              </div>
-              {selectedVideo.description && (
-                <p
-                  className="text-sm text-white/70 mt-3 leading-relaxed"
-                  style={{ fontFamily: 'Quicksand, sans-serif' }}
-                >
-                  {selectedVideo.description}
-                </p>
-              )}
-            </div>
-          )}
+      {/* Header */}
+      <motion.div variants={itemVariants} className="flex items-center gap-2 mb-2">
+        <div
+          className="w-8 h-8 rounded-lg flex items-center justify-center"
+          style={{
+            background: 'linear-gradient(135deg, #FF8C00, #FFA033)',
+            boxShadow: '0 0 15px rgba(255, 140, 0, 0.3)',
+          }}
+        >
+          <Film className="w-4 h-4 text-white" />
         </div>
+        <h3 className="text-lg font-bold text-white" style={{ fontFamily: 'Nunito, sans-serif' }}>
+          Видеа
+        </h3>
+        <span className="text-white/40 text-sm">({safeVideos.length})</span>
       </motion.div>
 
-      {/* Video Playlist */}
-      <motion.div variants={itemVariants}>
-        <div className="flex items-center gap-2 mb-3">
-          <div
-            className="w-8 h-8 rounded-lg flex items-center justify-center"
-            style={{
-              background: 'linear-gradient(135deg, #FF8C00, #FFA033)',
-              boxShadow: '0 0 15px rgba(255, 140, 0, 0.3)',
-            }}
-          >
-            <Film className="w-4 h-4 text-white" />
-          </div>
-          <h3 className="text-lg font-bold text-white" style={{ fontFamily: 'Nunito, sans-serif' }}>
-            Всички видеа
-          </h3>
-          <span className="text-white/40 text-sm">({safeVideos.length})</span>
-        </div>
+      {/* Video Accordion List */}
+      <div className="space-y-2">
+        {safeVideos.map((video, index) => {
+          const isExpanded = expandedVideoId === video.id
+          const colorTheme = getColorTheme(index)
 
-        <div className="space-y-2">
-          {safeVideos.map((video, index) => {
-            const isSelected = selectedVideo?.id === video.id
-            const colorTheme = getColorTheme(index)
-
-            return (
-              <motion.button
-                key={video.id}
-                variants={itemVariants}
-                onClick={() => setSelectedVideoId(video.id)}
-                className={`w-full glass-panel rounded-xl p-3 flex items-center gap-3 text-left transition-all active:scale-[0.98] ${
-                  isSelected ? 'ring-2' : ''
+          return (
+            <motion.div
+              key={video.id}
+              variants={itemVariants}
+              ref={(el) => {
+                videoRefs.current[video.id] = el
+              }}
+              className="scroll-mt-4"
+            >
+              <div
+                className={`glass-panel rounded-xl overflow-hidden transition-all ${
+                  isExpanded ? 'ring-2' : ''
                 }`}
                 style={
                   {
-                    borderLeft: isSelected
-                      ? `3px solid ${colorTheme.color}`
-                      : '3px solid transparent',
-                    boxShadow: isSelected
-                      ? `0 4px 16px rgba(0, 0, 0, 0.3), 0 0 0 1px ${colorTheme.glow} inset`
+                    borderLeft: `3px solid ${isExpanded ? colorTheme.color : 'transparent'}`,
+                    boxShadow: isExpanded
+                      ? `0 4px 20px rgba(0, 0, 0, 0.4), 0 0 0 1px ${colorTheme.glow} inset`
                       : undefined,
                     '--ring-color': colorTheme.color,
                   } as React.CSSProperties
                 }
               >
-                {/* Thumbnail */}
-                <div className="relative w-20 h-12 rounded-lg overflow-hidden bg-black/40 flex-shrink-0">
-                  {video.thumbnailUrl ? (
-                    <img
-                      src={video.thumbnailUrl}
-                      alt={video.title}
-                      loading="lazy"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                      <Play className="w-5 h-5 text-white/40" />
-                    </div>
-                  )}
-                  {/* Play overlay */}
-                  <div
-                    className={`absolute inset-0 flex items-center justify-center transition-opacity ${
-                      isSelected ? 'bg-black/40' : 'bg-black/20'
-                    }`}
-                  >
-                    <div
-                      className="w-8 h-8 rounded-full flex items-center justify-center"
-                      style={{
-                        background: isSelected
-                          ? `linear-gradient(135deg, ${colorTheme.color}, ${colorTheme.border})`
-                          : 'rgba(255, 255, 255, 0.2)',
-                      }}
-                    >
-                      <Play className="w-4 h-4 text-white ml-0.5" />
-                    </div>
-                  </div>
-                  {/* Duration badge */}
-                  <div className="absolute bottom-1 right-1 px-1.5 py-0.5 bg-black/70 rounded text-[10px] text-white font-bold">
-                    {formatVideoDuration(video.duration)}
-                  </div>
-                </div>
-
-                {/* Info */}
-                <div className="flex-1 min-w-0">
-                  <div
-                    className={`font-bold text-sm truncate ${
-                      isSelected ? 'text-white' : 'text-white/80'
-                    }`}
-                    style={{ fontFamily: 'Quicksand, sans-serif' }}
-                  >
-                    {video.title}
-                  </div>
-                  <div className="text-xs text-white/40 flex items-center gap-2 mt-0.5">
-                    <span
-                      className="px-1.5 py-0.5 rounded text-[10px] font-bold"
-                      style={{
-                        background: `${colorTheme.color}20`,
-                        color: colorTheme.color,
-                      }}
-                    >
-                      #{video.order}
-                    </span>
-                    {video.description && (
-                      <span className="truncate">{video.description.slice(0, 30)}...</span>
+                {/* Accordion Header (clickable) */}
+                <button
+                  onClick={() => handleToggle(video.id)}
+                  className="w-full p-3 flex items-center gap-3 text-left transition-all active:scale-[0.99]"
+                >
+                  {/* Thumbnail */}
+                  <div className="relative w-16 h-10 rounded-lg overflow-hidden bg-black/40 flex-shrink-0">
+                    {video.thumbnailUrl ? (
+                      <img
+                        src={video.thumbnailUrl}
+                        alt={video.title}
+                        loading="lazy"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <Play className="w-4 h-4 text-white/40" />
+                      </div>
                     )}
+                    {/* Play overlay */}
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                      <div
+                        className="w-6 h-6 rounded-full flex items-center justify-center"
+                        style={{
+                          background: isExpanded
+                            ? `linear-gradient(135deg, ${colorTheme.color}, ${colorTheme.border})`
+                            : 'rgba(255, 255, 255, 0.2)',
+                        }}
+                      >
+                        <Play className="w-3 h-3 text-white ml-0.5" />
+                      </div>
+                    </div>
                   </div>
-                </div>
 
-                {/* Arrow */}
-                <ChevronRight
-                  className={`w-5 h-5 flex-shrink-0 transition-colors ${
-                    isSelected ? 'text-white' : 'text-white/30'
-                  }`}
-                />
-              </motion.button>
-            )
-          })}
-        </div>
-      </motion.div>
+                  {/* Info */}
+                  <div className="flex-1 min-w-0">
+                    <div
+                      className={`font-bold text-sm truncate ${
+                        isExpanded ? 'text-white' : 'text-white/80'
+                      }`}
+                      style={{ fontFamily: 'Quicksand, sans-serif' }}
+                    >
+                      {video.title}
+                    </div>
+                    <div className="text-xs text-white/40 flex items-center gap-2 mt-0.5">
+                      <span
+                        className="px-1.5 py-0.5 rounded text-[10px] font-bold"
+                        style={{
+                          background: `${colorTheme.color}20`,
+                          color: colorTheme.color,
+                        }}
+                      >
+                        #{video.order}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Clock className="w-3 h-3" />
+                        {formatVideoDuration(video.duration)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Expand/Collapse Icon */}
+                  <div
+                    className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
+                      isExpanded ? 'bg-white/10 rotate-180' : 'bg-white/5'
+                    }`}
+                  >
+                    <ChevronDown
+                      className={`w-5 h-5 transition-colors ${
+                        isExpanded ? 'text-white' : 'text-white/40'
+                      }`}
+                    />
+                  </div>
+                </button>
+
+                {/* Expandable Content (Video Player) */}
+                <AnimatePresence>
+                  {isExpanded && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.3, ease: 'easeInOut' }}
+                      className="overflow-hidden"
+                    >
+                      {/* YouTube Player */}
+                      <div className="relative w-full aspect-video bg-black">
+                        <iframe
+                          src={`https://www.youtube.com/embed/${video.youtubeId}?rel=0&modestbranding=1&autoplay=1`}
+                          title={video.title}
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                          className="absolute inset-0 w-full h-full"
+                        />
+                      </div>
+
+                      {/* Video Description */}
+                      {video.description && (
+                        <div className="p-3 pt-2 border-t border-white/5">
+                          <p
+                            className="text-sm text-white/70 leading-relaxed"
+                            style={{ fontFamily: 'Quicksand, sans-serif' }}
+                          >
+                            {video.description}
+                          </p>
+                        </div>
+                      )}
+
+                      {/* Close Button */}
+                      <div className="px-3 pb-3">
+                        <button
+                          onClick={() => setExpandedVideoId(null)}
+                          className="w-full py-2 rounded-lg bg-white/5 hover:bg-white/10 text-white/60 text-sm font-medium flex items-center justify-center gap-2 transition-colors"
+                        >
+                          <X className="w-4 h-4" />
+                          Затвори
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </motion.div>
+          )
+        })}
+      </div>
 
       {/* Total Duration */}
       <motion.div variants={itemVariants}>
