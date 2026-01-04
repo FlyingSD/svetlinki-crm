@@ -12,7 +12,6 @@ import { useState, useEffect, useMemo } from 'react'
 import { Outlet, useNavigate, useLocation, useOutletContext } from 'react-router-dom'
 import {
   Home,
-  Book,
   Plus,
   MessageSquare,
   User,
@@ -259,13 +258,23 @@ export default function ParentLayout() {
   })
 
   // Get notifications from Firestore
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const {
     notifications,
     unreadCount,
     markAsRead,
+    markAllAsRead,
     refresh: refreshNotifications,
   } = useNotificationCenter()
+
+  // Auto-mark notifications as read after 1.5s when sheet is open
+  useEffect(() => {
+    if (showNotifications && unreadCount > 0) {
+      const timer = setTimeout(() => {
+        void markAllAsRead()
+      }, 1500)
+      return () => clearTimeout(timer)
+    }
+  }, [showNotifications, unreadCount, markAllAsRead])
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { signOut } = useAuth()
@@ -366,7 +375,7 @@ export default function ParentLayout() {
   // Calculate pending payment for current month
   const pendingPayment = useMemo(() => {
     if (!selectedChildForEvents?.fee) {
-      return { amount: 0, isOverdue: false }
+      return { amount: 0, isOverdue: false, isPaid: true, isDueSoon: false }
     }
 
     const now = new Date()
@@ -381,21 +390,25 @@ export default function ParentLayout() {
         })
         .reduce((sum, p) => sum + p.amount, 0) || 0
 
-    let dueDate: Date
-    if (selectedChildForEvents.dueDate instanceof Date) {
-      dueDate = selectedChildForEvents.dueDate
-    } else if (selectedChildForEvents.dueDate && 'toDate' in selectedChildForEvents.dueDate) {
-      dueDate = selectedChildForEvents.dueDate.toDate()
-    } else {
-      dueDate = new Date()
-    }
+    // Calculate due date for this month
+    const dueDayOfMonth =
+      typeof selectedChildForEvents.dueDate === 'number' ? selectedChildForEvents.dueDate : 1
+    const dueDate = new Date(thisYear, thisMonth, dueDayOfMonth)
 
     const isPaid = thisMonthPayments >= selectedChildForEvents.fee
     const isOverdue = dueDate < now && !isPaid
     const amountDue = isPaid ? 0 : selectedChildForEvents.fee - thisMonthPayments
 
-    return { amount: amountDue, isOverdue, isPaid }
+    // Check if due within 1 day
+    const msPerDay = 24 * 60 * 60 * 1000
+    const daysUntilDue = Math.ceil((dueDate.getTime() - now.getTime()) / msPerDay)
+    const isDueSoon = !isPaid && !isOverdue && daysUntilDue <= 1 && daysUntilDue >= 0
+
+    return { amount: amountDue, isOverdue, isPaid, isDueSoon }
   }, [selectedChildForEvents, payments])
+
+  // Show badge on payment button when attention needed
+  const hasPaymentAlert = pendingPayment.isOverdue || pendingPayment.isDueSoon
 
   // Determine active nav item from route
   const getActiveNav = (): NavItem => {
@@ -485,6 +498,16 @@ export default function ParentLayout() {
 
     return unreadCount
   }, [selectedChildForEvents?.parentNotes, userData?.lastNotesViewedAt, selectedChildId])
+
+  // Auto-mark notes as read after 1.5s when sheet is open
+  useEffect(() => {
+    if (showNotes && unreadNotesCount > 0) {
+      const timer = setTimeout(() => {
+        void markNotesAsRead()
+      }, 1500)
+      return () => clearTimeout(timer)
+    }
+  }, [showNotes, unreadNotesCount])
 
   const handleNavClick = (nav: NavItem) => {
     switch (nav) {
@@ -587,14 +610,21 @@ export default function ParentLayout() {
             <Home className="w-5 h-5" />
           </button>
 
-          {/* History */}
+          {/* History / Payments */}
           <button
             onClick={() => handleNavClick('history')}
-            className={`flex flex-col items-center gap-1 transition-all active:scale-95 w-12 ${
+            className={`flex flex-col items-center gap-1 transition-all active:scale-95 w-12 relative ${
               activeNav === 'history' ? 'text-[#FDD649]' : 'text-white/40'
             }`}
           >
-            <Book className="w-5 h-5" />
+            <CreditCard className="w-5 h-5" />
+            {hasPaymentAlert && (
+              <span
+                className={`absolute -top-1 -right-1 w-3 h-3 rounded-full animate-pulse ${
+                  pendingPayment.isOverdue ? 'bg-red-500' : 'bg-orange-400'
+                }`}
+              />
+            )}
           </button>
 
           {/* FAB Button */}
@@ -943,7 +973,7 @@ export default function ParentLayout() {
                     boxShadow: '0 0 20px rgba(0, 205, 184, 0.4)',
                   }}
                 >
-                  <Book className="w-5 h-5 text-white" strokeWidth={2.5} />
+                  <CreditCard className="w-5 h-5 text-white" strokeWidth={2.5} />
                 </div>
                 История
               </h2>
