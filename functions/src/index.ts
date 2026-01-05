@@ -170,7 +170,7 @@ export const onUserUpdate = functions.firestore
  * })
  * ```
  */
-export const setUserRole = functions.https.onCall(async (data: SetUserRoleRequest, context) => {
+export const setUserRole = functions.region('europe-west1').https.onCall(async (data: SetUserRoleRequest, context) => {
   // Check authentication
   if (!context.auth) {
     throw new functions.https.HttpsError(
@@ -406,7 +406,7 @@ export const createUserByAdmin = functions.region('europe-west1').https.onCall(a
  *
  * @returns {success: boolean, claims: CustomClaims}
  */
-export const refreshCustomClaims = functions.https.onCall(async (data, context) => {
+export const refreshCustomClaims = functions.region('europe-west1').https.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError(
       'unauthenticated',
@@ -744,7 +744,7 @@ export const onNotificationCreate = functions.firestore
  * @param data - {title?: string, body?: string}
  * @returns {success: boolean, message: string}
  */
-export const sendTestPushNotification = functions.https.onCall(async (data, context) => {
+export const sendTestPushNotification = functions.region('europe-west1').https.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError(
       'unauthenticated',
@@ -997,15 +997,21 @@ export const processReminders = functions.pubsub
     const now = new Date()
     const stats = { lessons: 0, payments: 0, homework: 0, errors: 0 }
 
-    functions.logger.info('Processing reminders...', { timestamp: now.toISOString() })
+    // 🔧 FIX: Convert to Sofia timezone (server runs on UTC)
+    const sofiaTime = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Sofia' }))
+
+    functions.logger.info('Processing reminders...', {
+      timestamp: now.toISOString(),
+      sofiaTime: sofiaTime.toISOString()
+    })
 
     try {
       // ========================================
       // 1. LESSON REMINDERS (1 hour before)
       // ========================================
-      const currentDay = now.getDay() // 0 = Sunday, 1 = Monday, etc.
-      const currentHour = now.getHours()
-      const currentMinute = now.getMinutes()
+      const currentDay = sofiaTime.getDay() // 0 = Sunday, 1 = Monday, etc.
+      const currentHour = sofiaTime.getHours()
+      const currentMinute = sofiaTime.getMinutes()
 
       // Check for lessons starting in the next 30-60 minutes
       const targetHour = currentMinute >= 30 ? currentHour + 1 : currentHour
@@ -1379,7 +1385,7 @@ export const processReminders = functions.pubsub
  * Callable function to manually trigger reminder processing
  * For testing purposes - admin only
  */
-export const triggerRemindersManually = functions.https.onCall(async (data, context) => {
+export const triggerRemindersManually = functions.region('europe-west1').https.onCall(async (data, context) => {
   // Check authentication
   if (!context.auth) {
     throw new functions.https.HttpsError(

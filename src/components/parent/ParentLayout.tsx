@@ -226,25 +226,42 @@ export default function ParentLayout() {
   // Fetch real children data - useStudents automatically filters by parent's studentIds
   const { students: children, loading: childrenLoading } = useStudents()
 
-  // Fetch all groups (cached by TanStack Query)
-  const { groups } = useGroups()
-
   const [showChildSwitcher, setShowChildSwitcher] = useState(false)
   const [showNotifications, setShowNotifications] = useState(false)
   const [showMagicMenu, setShowMagicMenu] = useState(false)
   const [showPayments, setShowPayments] = useState(false)
   const [showProfile, setShowProfile] = useState(false)
   const [showNotes, setShowNotes] = useState(false) // 📬 Notes sheet state
-  const [selectedChildId, setSelectedChildId] = useState<string | null>(null)
+  const [selectedChildId, setSelectedChildId] = useState<string | null>(() => {
+    // Restore last selected child from localStorage
+    return localStorage.getItem('parentPortal_selectedChildId')
+  })
   const [historyTab, setHistoryTab] = useState<'payments' | 'tokens'>('payments')
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null)
 
   // Set initial selected child when data loads
   useEffect(() => {
+    // Wait for children to finish loading before validating
+    if (childrenLoading) return
+
     if (children.length > 0 && !selectedChildId) {
+      // No saved selection - use first child
       setSelectedChildId(children[0].id)
+    } else if (children.length > 0 && selectedChildId) {
+      // Validate saved selection exists in children list
+      const savedChildExists = children.some((c) => c.id === selectedChildId)
+      if (!savedChildExists) {
+        setSelectedChildId(children[0].id)
+      }
     }
-  }, [children, selectedChildId])
+  }, [children, selectedChildId, childrenLoading])
+
+  // Persist selected child to localStorage
+  useEffect(() => {
+    if (selectedChildId) {
+      localStorage.setItem('parentPortal_selectedChildId', selectedChildId)
+    }
+  }, [selectedChildId])
 
   // Get game profile for selected child
   const { profile: gameProfile } = useStudentGameProfile(selectedChildId || '')
@@ -281,6 +298,9 @@ export default function ParentLayout() {
 
   // Find selected child from real data (used for events and notifications)
   const selectedChildForEvents = children.find((c) => c.id === selectedChildId) || children[0]
+
+  // Fetch group for selected child (for schedule display)
+  const { groups } = useGroups({ groupName: selectedChildForEvents?.group })
 
   // Get events for selected child's group
   // eslint-disable-next-line @typescript-eslint/no-unused-vars

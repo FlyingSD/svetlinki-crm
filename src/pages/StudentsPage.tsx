@@ -654,21 +654,15 @@ export default function StudentsPage() {
                     <div className="grid grid-cols-2 gap-3 mt-4">
                       <div className="bg-gray-50 rounded-xl p-2.5 border border-gray-100">
                         <span className="text-xs text-gray-500 block mb-0.5">Такса</span>
-                        <div className="flex items-center gap-1.5">
-                          {hasDiscount ? (
-                            <>
-                              <span className="text-xs text-gray-400 line-through decoration-red-400">
-                                {formatCurrency(student.feeEUR ?? bgnToEur(student.baseFee ?? 0))}
-                              </span>
-                              <span className="font-bold text-gray-900">
-                                {formatCurrency(student.feeEUR ?? bgnToEur(student.fee ?? 0))}
-                              </span>
-                            </>
-                          ) : (
-                            <span className="font-bold text-gray-900">
-                              {formatCurrency(student.feeEUR ?? bgnToEur(student.fee ?? 0))}
+                        <div className="flex flex-col">
+                          {hasDiscount && (
+                            <span className="text-xs text-gray-400 line-through">
+                              €{bgnToEur(student.baseFee ?? 0).toFixed(2)} ({student.baseFee?.toFixed(2)} лв)
                             </span>
                           )}
+                          <span className="font-bold text-gray-900">
+                            €{bgnToEur(student.fee ?? 0).toFixed(2)} ({student.fee?.toFixed(2)} лв)
+                          </span>
                         </div>
                       </div>
                       <div

@@ -40,8 +40,8 @@ import { isFCMSupported, getDeviceInfo, VAPID_KEY } from '@/lib/fcm'
 import type { NotificationType, NotificationPriority } from '@/types/notifications'
 import toast from 'react-hot-toast'
 
-// Initialize Firebase Functions
-const functions = getFunctions(app, 'us-central1')
+// Initialize Firebase Functions - must match deployed region
+const functions = getFunctions(app, 'europe-west1')
 
 // Test notification templates
 const testNotifications: Array<{
