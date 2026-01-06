@@ -34,6 +34,7 @@ import {
   decrementGroupCount,
   updateGroupCountsOnStudentUpdate,
 } from '@/utils/groupSync'
+import { getCachedChildren, updateChildrenCache } from '@/utils/parentPrefetch'
 
 // Collection reference
 const studentsCollection = collection(db, COLLECTIONS?.STUDENTS)
@@ -145,7 +146,15 @@ export function useStudents(options?: { limit?: number }) {
         return
       }
 
-      setLoading(true)
+      // Check for prefetched cache first (instant load, no flash)
+      const cached = getCachedChildren()
+      if (cached && cached.length > 0) {
+        setStudents(cached)
+        setLoading(false)
+        // Continue to set up onSnapshot for real-time updates
+      } else {
+        setLoading(true)
+      }
 
       // 🔒 SECURITY: Query students WHERE id IN userData?.studentIds
       // Firestore 'in' query limit is 10, so we need to batch if more studentIds exist
@@ -182,7 +191,9 @@ export function useStudents(options?: { limit?: number }) {
               }
             })
 
-            setStudents([...allStudents])
+            const updatedStudents = [...allStudents]
+            setStudents(updatedStudents)
+            updateChildrenCache(updatedStudents) // Keep cache in sync
             setLoading(false)
             setError(null)
           },

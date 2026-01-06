@@ -17,6 +17,11 @@ import { auth, db, googleProvider } from '@/lib/firebase'
 import { User, UserRole } from '@/types'
 import { useViewAs } from './useViewAs'
 import toast from 'react-hot-toast'
+import {
+  preloadParentChunks,
+  prefetchChildrenData,
+  clearChildrenCache,
+} from '@/utils/parentPrefetch'
 
 export function useAuth() {
   const [user, setUser] = useState<FirebaseUser | null>(null)
@@ -36,7 +41,14 @@ export function useAuth() {
         const userDoc = await getDoc(userDocRef)
 
         if (userDoc?.exists()) {
-          setUserData(userDoc?.data() as User)
+          const data = userDoc.data() as User
+          setUserData(data)
+
+          // Prefetch parent portal data during auth loading (parallel with logo screen)
+          if (data?.role === 'parent' && data?.studentIds?.length) {
+            preloadParentChunks()
+            void prefetchChildrenData(data.studentIds) // Fire and forget - don't block auth
+          }
         } else {
           // Create user document if it doesn't exist
           // 🔧 FIX: Build user object WITHOUT undefined fields
@@ -284,10 +296,14 @@ export function useAuth() {
       // This allows the parent to re-register if needed
       if (userDataToDelete?.parentId) {
         const parentDocRef = doc(db, 'parents', userDataToDelete.parentId)
-        await setDoc(parentDocRef, {
-          userId: null,
-          hasAccount: false,
-        }, { merge: true })
+        await setDoc(
+          parentDocRef,
+          {
+            userId: null,
+            hasAccount: false,
+          },
+          { merge: true }
+        )
       }
 
       // Delete user document from Firestore
@@ -315,6 +331,8 @@ export function useAuth() {
 
   const signOut = async () => {
     try {
+      // Clear parent portal cache before logout
+      clearChildrenCache()
       await firebaseSignOut(auth)
       toast?.success('Излязохте успешно')
     } catch (error: unknown) {

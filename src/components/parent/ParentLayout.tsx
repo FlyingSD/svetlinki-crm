@@ -43,6 +43,7 @@ import { useNotificationCenter } from '@/hooks/useNotificationCenter'
 import { formatDate, bgnToEur } from '@/utils/formatters'
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import SvetlinkiBackground from './SvetlinkiBackground'
+import { ParentHomeSkeleton } from '@/components/ui/Skeleton'
 import { NotesSheet } from './ui'
 import ParentSettingsSheet from './ParentSettingsSheet'
 import { doc, updateDoc, serverTimestamp } from 'firebase/firestore'
@@ -242,7 +243,9 @@ export default function ParentLayout() {
   // Set initial selected child when data loads
   useEffect(() => {
     // Wait for children to finish loading before validating
-    if (childrenLoading) return
+    if (childrenLoading) {
+      return
+    }
 
     if (children.length > 0 && !selectedChildId) {
       // No saved selection - use first child
@@ -596,9 +599,7 @@ export default function ParentLayout() {
       {/* Main Content */}
       <main className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar px-4 pt-4 pb-28 z-10 relative">
         {childrenLoading ? (
-          <div className="flex items-center justify-center h-full">
-            <div className="w-10 h-10 border-4 border-[#FDD649] border-t-transparent rounded-full animate-spin" />
-          </div>
+          <ParentHomeSkeleton />
         ) : children.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center text-white/60 gap-4">
             <UserPlus className="w-16 h-16 opacity-40" />
