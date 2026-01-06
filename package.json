@@ -1,6 +1,6 @@
 {
   "name": "svetlinki-firebase-crm",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Учебен център Светлинки - Modern Firebase-based Customer Relationship Management System",
   "type": "module",
   "scripts": {
