@@ -31,12 +31,23 @@ if ('serviceWorker' in navigator) {
       .then((registration) => {
         console.log('✅ SW registered:', registration)
 
-        // Check for updates every hour
+        // Check for updates immediately on page load
+        void registration?.update()
+
+        // Check if there's already a waiting worker (update ready from before)
+        if (registration?.waiting) {
+          console.log('🔄 Update already waiting!')
+          const updateStore = useUpdateStore.getState()
+          updateStore.setWaitingWorker(registration.waiting)
+          updateStore.showUpdateModal()
+        }
+
+        // Check for updates every 30 minutes
         setInterval(
           () => {
             void registration?.update()
           },
-          1000 * 60 * 60
+          1000 * 60 * 30
         )
 
         // Handle service worker updates
