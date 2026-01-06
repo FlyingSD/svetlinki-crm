@@ -20,7 +20,7 @@ firebase.initializeApp({
 // Get Firebase Messaging instance
 const messaging = firebase.messaging()
 
-const CACHE_VERSION = 'v3'
+const CACHE_VERSION = 'v4'
 const CACHE_NAME = `svetlinki-crm-${CACHE_VERSION}`
 const STATIC_CACHE = `static-${CACHE_VERSION}`
 const DYNAMIC_CACHE = `dynamic-${CACHE_VERSION}`
@@ -62,7 +62,9 @@ self.addEventListener('install', (event) => {
         console.log('[SW] Caching static assets')
         return cache.addAll(STATIC_ASSETS)
       })
-      .then(() => self.skipWaiting())
+      // Note: We do NOT call self.skipWaiting() here!
+      // The new SW will wait until the user clicks "Update Now" in the modal,
+      // which sends a SKIP_WAITING message (handled in the message event listener)
   )
 })
 
