@@ -93,7 +93,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <Router>
-        <Suspense fallback={<PageLoader />}>
+        <Suspense fallback={<LandingPageSkeleton />}>
           <Routes>
             {/* Public routes - Authentication */}
             <Route
