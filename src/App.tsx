@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import ErrorBoundary from '@/components/ErrorBoundary'
+import UpdateModal from '@/components/UpdateModal'
 
 // Eager load critical components (first paint - no spinner)
 import Layout from '@/components/Layout'
@@ -55,7 +56,11 @@ const OfflineIndicator = lazy(() => import('@/components/parent/OfflineIndicator
 const NotFoundRedirect = lazy(() => import('@/components/NotFoundRedirect'))
 
 // Skeleton loaders for better UX
-import { LandingPageSkeleton, ParentHomeSkeleton, DashboardSkeleton } from '@/components/ui/Skeleton'
+import {
+  LandingPageSkeleton,
+  ParentHomeSkeleton,
+  DashboardSkeleton,
+} from '@/components/ui/Skeleton'
 
 // Generic page loader (spinner) - for simple lazy loads
 const PageLoader = () => (
@@ -399,6 +404,9 @@ export default function App() {
             <Route path="*" element={<NotFoundRedirect />} />
           </Routes>
         </Suspense>
+
+        {/* Update notification modal - shows when new version available */}
+        <UpdateModal />
       </Router>
     </ErrorBoundary>
   )

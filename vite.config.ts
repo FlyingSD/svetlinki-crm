@@ -3,9 +3,13 @@ import react from '@vitejs/plugin-react-swc'
 import path from 'path'
 import removeConsole from 'vite-plugin-remove-console'
 // import { visualizer } from 'rollup-plugin-visualizer' // Uncomment to analyze bundle
+import pkg from './package.json'
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+  },
   plugins: [
     react(),
     removeConsole(), // Removes console.* in production build

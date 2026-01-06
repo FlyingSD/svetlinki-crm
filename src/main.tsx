@@ -7,6 +7,7 @@ import './styles/index.css'
 import { initEmailJS } from './utils/emailService'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { colors } from './styles/colors'
+import { useUpdateStore } from './stores/updateStore'
 
 // Configure React Query
 const queryClient = new QueryClient({
@@ -47,11 +48,10 @@ if ('serviceWorker' in navigator) {
                 // New service worker available
                 console.log('🔄 New version available! Refresh to update.')
 
-                // Notify user about update
-                if (confirm('Налична е нова версия на приложението. Обновете сега?')) {
-                  newWorker?.postMessage({ type: 'SKIP_WAITING' })
-                  window.location.reload()
-                }
+                // Store the waiting worker and show update modal
+                const updateStore = useUpdateStore.getState()
+                updateStore.setWaitingWorker(newWorker)
+                updateStore.showUpdateModal()
               }
             })
           }
