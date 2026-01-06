@@ -8,7 +8,7 @@
  * - FAB button for quick actions
  */
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, Suspense } from 'react'
 import { Outlet, useNavigate, useLocation, useOutletContext } from 'react-router-dom'
 import {
   Home,
@@ -612,9 +612,16 @@ export default function ParentLayout() {
             </button>
           </div>
         ) : (
-          <Outlet
-            context={{ selectedChildId, selectedChild: enrichedChild, gameProfile, groupSchedule }}
-          />
+          <Suspense fallback={<ParentHomeSkeleton />}>
+            <Outlet
+              context={{
+                selectedChildId,
+                selectedChild: enrichedChild,
+                gameProfile,
+                groupSchedule,
+              }}
+            />
+          </Suspense>
         )}
       </main>
 
