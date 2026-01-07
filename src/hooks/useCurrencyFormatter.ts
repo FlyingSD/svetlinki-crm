@@ -1,78 +1,76 @@
 import { useCallback } from 'react'
 import { useSystemConfig } from './useSystemConfig'
-import { formatCurrency } from '@/utils/formatters'
+import { formatCurrency, formatCurrencyDual, bgnToEur, eurToBgn } from '@/utils/formatters'
 
 /**
  * Hook for currency formatting with dynamic system configuration
  *
- * AFTER MIGRATION: All amounts in database are now stored in EUR.
- * BGN is only shown as secondary currency for display purposes.
+ * Uses the currency settings from useSystemConfig to:
+ * - Format amounts in the primary currency
+ * - Optionally show both currencies
+ * - Convert between BGN and EUR using the configured rate
  *
  * @example
  * ```tsx
- * const { format, toBgn } = useCurrencyFormatter()
+ * const { format, formatDual, toEur, toBgn } = useCurrencyFormatter()
  *
- * // Format EUR amount (optionally shows BGN if enabled in settings)
- * <span>{format(100)}</span> // "€100.00" or "€100.00 (195.58 лв)"
+ * // Format in primary currency
+ * <span>{format(100)}</span> // "100.00 лв" or "€100.00"
  *
- * // Convert to BGN for display
+ * // Format with both currencies if enabled
+ * <span>{formatWithConfig(100)}</span> // "100.00 лв (€51.13)" if showBothCurrencies
+ *
+ * // Convert amounts
+ * const eurAmount = toEur(195.58) // 100.00
  * const bgnAmount = toBgn(100) // 195.58
  * ```
  */
 export function useCurrencyFormatter() {
   const { config, loading } = useSystemConfig()
-  const { bgnToEurRate, showBothCurrencies } = config.currency
+  const { primaryCurrency, bgnToEurRate, showBothCurrencies } = config.currency
 
   /**
-   * Format EUR amount with optional BGN display
-   * This is the main formatting function to use everywhere.
-   *
-   * @param amountEUR - Amount in EUR (all database values are now in EUR)
-   * @param _currency - DEPRECATED: Ignored, kept for backward compatibility
-   * @returns Formatted string, e.g., "€100.00" or "€100.00 (195.58 лв)"
-   *
-   * @example
-   * format(100) // "€100.00" (if showBothCurrencies is false)
-   * format(100) // "€100.00 (195.58 лв)" (if showBothCurrencies is true)
+   * Format amount in the specified currency (defaults to primary currency)
    */
   const format = useCallback(
-    (amountEUR: number, _currency?: 'BGN' | 'EUR') => {
-      if (typeof amountEUR !== 'number' || isNaN(amountEUR)) {
-        return formatCurrency(0, 'EUR')
-      }
-
-      const eurFormatted = formatCurrency(amountEUR, 'EUR')
-
-      if (showBothCurrencies) {
-        const bgnAmount = amountEUR * bgnToEurRate
-        return `${eurFormatted} (${formatCurrency(bgnAmount, 'BGN')})`
-      }
-
-      return eurFormatted
+    (amount: number, currency?: 'BGN' | 'EUR') => {
+      return formatCurrency(amount, currency ?? primaryCurrency)
     },
-    [bgnToEurRate, showBothCurrencies]
+    [primaryCurrency]
   )
 
   /**
-   * Format amount showing only EUR (ignores showBothCurrencies setting)
+   * Format amount with both currencies shown
    */
-  const formatEurOnly = useCallback((amountEUR: number) => {
-    if (typeof amountEUR !== 'number' || isNaN(amountEUR)) {
-      return formatCurrency(0, 'EUR')
-    }
-    return formatCurrency(amountEUR, 'EUR')
-  }, [])
+  const formatDual = useCallback(
+    (amount: number, currency?: 'BGN' | 'EUR') => {
+      return formatCurrencyDual(amount, currency ?? primaryCurrency, bgnToEurRate)
+    },
+    [primaryCurrency, bgnToEurRate]
+  )
 
   /**
-   * Format amount showing only BGN (for special cases)
+   * Format amount based on system config
+   * If showBothCurrencies is enabled, shows dual format
+   * Otherwise shows primary currency only
    */
-  const formatBgnOnly = useCallback(
-    (amountEUR: number) => {
-      if (typeof amountEUR !== 'number' || isNaN(amountEUR)) {
-        return formatCurrency(0, 'BGN')
+  const formatWithConfig = useCallback(
+    (amount: number, currency?: 'BGN' | 'EUR') => {
+      if (showBothCurrencies) {
+        return formatCurrencyDual(amount, currency ?? primaryCurrency, bgnToEurRate)
       }
-      const bgnAmount = amountEUR * bgnToEurRate
-      return formatCurrency(bgnAmount, 'BGN')
+      return formatCurrency(amount, currency ?? primaryCurrency)
+    },
+    [primaryCurrency, bgnToEurRate, showBothCurrencies]
+  )
+
+  /**
+   * Convert BGN to EUR using configured rate
+   */
+  const toEur = useCallback(
+    (bgn: number) => {
+      if (bgn < 0) {return 0}
+      return Number((bgn / bgnToEurRate).toFixed(2))
     },
     [bgnToEurRate]
   )
@@ -82,88 +80,28 @@ export function useCurrencyFormatter() {
    */
   const toBgn = useCallback(
     (eur: number) => {
-      if (typeof eur !== 'number' || isNaN(eur) || eur < 0) {
-        return 0
-      }
+      if (eur < 0) {return 0}
       return Number((eur * bgnToEurRate).toFixed(2))
     },
     [bgnToEurRate]
   )
 
-  /**
-   * Convert BGN to EUR using configured rate
-   * (For legacy data or user input in BGN)
-   */
-  const toEur = useCallback(
-    (bgn: number) => {
-      if (typeof bgn !== 'number' || isNaN(bgn) || bgn < 0) {
-        return 0
-      }
-      return Number((bgn / bgnToEurRate).toFixed(2))
-    },
-    [bgnToEurRate]
-  )
-
-  // ============================================================================
-  // LEGACY COMPATIBILITY
-  // These aliases exist for backward compatibility with existing code.
-  // They all work the same way since all data is now in EUR.
-  // ============================================================================
-
-  /** @deprecated Use format() instead - all data is now in EUR */
-  const formatWithConfig = format
-
-  /** @deprecated Use format() instead - all data is now in EUR */
-  const formatFromBGN = useCallback(
-    (amountInBGN: number) => {
-      // Convert BGN to EUR, then format
-      const amountEUR = toEur(amountInBGN)
-      return format(amountEUR)
-    },
-    [format, toEur]
-  )
-
-  /** @deprecated Use format() instead - all data is now in EUR */
-  const formatDualStorage = useCallback(
-    (_amountBGN: number, amountEUR?: number) => {
-      // Prefer EUR if available, otherwise convert from BGN
-      if (amountEUR !== undefined && amountEUR !== null) {
-        return format(amountEUR)
-      }
-      return formatFromBGN(_amountBGN)
-    },
-    [format, formatFromBGN]
-  )
-
-  /** @deprecated Use format() instead */
-  const formatDual = format
-
   return {
-    // Main formatter (USE THIS)
+    // Formatters
     format,
-
-    // Currency-specific formatters
-    formatEurOnly,
-    formatBgnOnly,
+    formatDual,
+    formatWithConfig,
 
     // Converters
-    toBgn,
     toEur,
+    toBgn,
 
-    // Config values
+    // Config values (for direct access)
+    primaryCurrency,
     bgnToEurRate,
     showBothCurrencies,
 
     // Loading state
     loading,
-
-    // Legacy aliases (for backward compatibility)
-    formatWithConfig,
-    formatFromBGN,
-    formatDualStorage,
-    formatDual,
-
-    // Legacy: primaryCurrency is always EUR now
-    primaryCurrency: 'EUR' as const,
   }
 }

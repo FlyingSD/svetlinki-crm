@@ -15,9 +15,6 @@
 
 /**
  * Currency and Financial Constants
- *
- * NOTE: As of 2024, Bulgaria is transitioning to EUR.
- * EUR is now the PRIMARY currency, BGN is kept for reference during transition.
  */
 export const CURRENCY = {
   /**
@@ -28,14 +25,13 @@ export const CURRENCY = {
 
   /**
    * Default currency for the system
-   * Changed from BGN to EUR for Euro transition
    */
-  DEFAULT_CURRENCY: 'EUR',
+  DEFAULT_CURRENCY: 'BGN',
 
   /**
    * Supported currencies
    */
-  SUPPORTED_CURRENCIES: ['EUR', 'BGN'] as const,
+  SUPPORTED_CURRENCIES: ['BGN', 'EUR'] as const,
 } as const
 
 /**
@@ -416,7 +412,7 @@ export const GROUP_LEVEL_LABELS: Record<string, string> = {
   '5-6': '5-6 години',
   '7-8': '7-8 години',
   '9-12': '9-12 години',
-  Смесено: 'Смесено',
+  'Смесено': 'Смесено',
 } as const
 
 /**
