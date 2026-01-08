@@ -13,6 +13,91 @@ import * as functions from 'firebase-functions'
 import * as admin from 'firebase-admin'
 import { renderNotificationFromTemplate } from './templateHelper'
 
+// Cache for system config (5 minute TTL)
+let configCache: {
+  disabledTemplates: string[]
+  timestamp: number
+} = {
+  disabledTemplates: [],
+  timestamp: 0,
+}
+const CONFIG_CACHE_TTL = 5 * 60 * 1000 // 5 minutes
+
+/**
+ * Check if a notification template is enabled
+ * Fetches disabledTemplates from system_config/notifications with caching
+ */
+async function isTemplateEnabled(templateKey: string): Promise<boolean> {
+  const now = Date.now()
+
+  // Refresh cache if expired
+  if (now - configCache.timestamp > CONFIG_CACHE_TTL) {
+    try {
+      const configDoc = await admin.firestore()
+        .collection('system_config')
+        .doc('notifications')
+        .get()
+
+      configCache = {
+        disabledTemplates: configDoc.exists ? (configDoc.data()?.disabledTemplates || []) : [],
+        timestamp: now,
+      }
+    } catch (error) {
+      functions.logger.error('Error fetching notification config:', error)
+      // Keep using cached data on error
+    }
+  }
+
+  const isEnabled = !configCache.disabledTemplates.includes(templateKey)
+  if (!isEnabled) {
+    functions.logger.info(`Template ${templateKey} is disabled, skipping notification`)
+  }
+  return isEnabled
+}
+
+/**
+ * Resolve parent document IDs to Firebase Auth user IDs
+ * Uses batch read for efficiency
+ *
+ * @param parentDocIds - Array of parent Firestore document IDs
+ * @returns Array of Firebase Auth user IDs (only for registered parents)
+ */
+export async function resolveParentUserIds(parentDocIds: string[]): Promise<string[]> {
+  if (parentDocIds.length === 0) return []
+
+  const db = admin.firestore()
+  const authUserIds: string[] = []
+
+  try {
+    // Batch read all parent documents
+    const parentRefs = parentDocIds.map(id => db.collection('parents').doc(id))
+    const parentDocs = await db.getAll(...parentRefs)
+
+    for (const doc of parentDocs) {
+      if (!doc.exists) {
+        functions.logger.warn(`Parent document ${doc.id} not found`)
+        continue
+      }
+
+      const data = doc.data()
+      const userId = data?.userId
+
+      if (userId && data?.hasAccount === true) {
+        // Parent has registered account - can receive notifications
+        authUserIds.push(userId)
+      } else {
+        // Parent hasn't registered yet - skip silently (normal case)
+        functions.logger.debug(`Parent ${doc.id} has no account yet, skipping notification`)
+      }
+    }
+
+    return authUserIds
+  } catch (error) {
+    functions.logger.error('Error resolving parent user IDs:', error)
+    return []
+  }
+}
+
 // Helper: Create notification document using templates
 async function createParentNotificationFromTemplate(params: {
   userId: string
@@ -39,6 +124,7 @@ async function createParentNotificationFromTemplate(params: {
     type: params.type,
     title: rendered.title,
     body: rendered.body,
+    emailSubject: rendered.emailSubject || null,
     priority: rendered.priority,
     referenceType: params.referenceType || null,
     referenceId: params.referenceId || null,
@@ -81,6 +167,11 @@ async function wasNotificationSentRecently(
 export const onStudentHomeworkUpdate = functions.firestore
   .document('students/{studentId}')
   .onUpdate(async (change, context) => {
+    // Check if template is enabled FIRST (avoid unnecessary processing)
+    if (!await isTemplateEnabled('homework_verified_default')) {
+      return null
+    }
+
     const before = change.before.data()
     const after = change.after.data()
     const studentId = context.params.studentId
@@ -93,23 +184,30 @@ export const onStudentHomeworkUpdate = functions.firestore
       return null
     }
 
-    const parentIds = after.parentIds || []
-    if (parentIds.length === 0) {
+    const parentDocIds = after.parentIds || []
+    if (parentDocIds.length === 0) {
       functions.logger.info(`No parents for student ${studentId}`)
+      return null
+    }
+
+    // Resolve parent doc IDs to Auth user IDs
+    const parentUserIds = await resolveParentUserIds(parentDocIds)
+    if (parentUserIds.length === 0) {
+      functions.logger.info(`No registered parents for student ${studentId}`)
       return null
     }
 
     const rowsVerified = afterMarked - beforeMarked
 
-    for (const parentId of parentIds) {
+    for (const userId of parentUserIds) {
       try {
-        if (await wasNotificationSentRecently(parentId, 'homework_verified', studentId, 1)) {
-          functions.logger.info(`Skipping duplicate homework_verified for ${parentId}`)
+        if (await wasNotificationSentRecently(userId, 'homework_verified', studentId, 1)) {
+          functions.logger.info(`Skipping duplicate homework_verified for ${userId}`)
           continue
         }
 
         await createParentNotificationFromTemplate({
-          userId: parentId,
+          userId,
           type: 'homework_verified',
           variant: 'default',
           variables: {
@@ -124,7 +222,7 @@ export const onStudentHomeworkUpdate = functions.firestore
           referenceId: studentId,
         })
       } catch (error) {
-        functions.logger.error(`Error notifying parent ${parentId}:`, error)
+        functions.logger.error(`Error notifying parent ${userId}:`, error)
       }
     }
 
@@ -138,6 +236,11 @@ export const onStudentHomeworkUpdate = functions.firestore
 export const onTokenTransaction = functions.firestore
   .document('tokenTransactions/{transactionId}')
   .onCreate(async (snap, context) => {
+    // Check if template is enabled FIRST
+    if (!await isTemplateEnabled('tokens_awarded_default')) {
+      return null
+    }
+
     const transaction = snap.data()
 
     if (transaction.amount <= 0) {
@@ -155,17 +258,24 @@ export const onTokenTransaction = functions.firestore
     }
 
     const student = studentDoc.data()!
-    const parentIds = student.parentIds || []
+    const parentDocIds = student.parentIds || []
 
-    if (parentIds.length === 0) {
+    if (parentDocIds.length === 0) {
       functions.logger.info(`No parents for student ${transaction.studentId}`)
       return null
     }
 
-    for (const parentId of parentIds) {
+    // Resolve parent doc IDs to Auth user IDs
+    const parentUserIds = await resolveParentUserIds(parentDocIds)
+    if (parentUserIds.length === 0) {
+      functions.logger.info(`No registered parents for student ${transaction.studentId}`)
+      return null
+    }
+
+    for (const userId of parentUserIds) {
       try {
         await createParentNotificationFromTemplate({
-          userId: parentId,
+          userId,
           type: 'tokens_awarded',
           variant: 'default',
           variables: {
@@ -180,7 +290,7 @@ export const onTokenTransaction = functions.firestore
           referenceId: transaction.studentId,
         })
       } catch (error) {
-        functions.logger.error(`Error notifying parent ${parentId}:`, error)
+        functions.logger.error(`Error notifying parent ${userId}:`, error)
       }
     }
 
@@ -194,6 +304,11 @@ export const onTokenTransaction = functions.firestore
 export const onParentNoteAdded = functions.firestore
   .document('students/{studentId}')
   .onUpdate(async (change, context) => {
+    // Check if template is enabled FIRST
+    if (!await isTemplateEnabled('teacher_note_default')) {
+      return null
+    }
+
     const before = change.before.data()
     const after = change.after.data()
     const studentId = context.params.studentId
@@ -205,8 +320,15 @@ export const onParentNoteAdded = functions.firestore
       return null
     }
 
-    const parentIds = after.parentIds || []
-    if (parentIds.length === 0) {
+    const parentDocIds = after.parentIds || []
+    if (parentDocIds.length === 0) {
+      return null
+    }
+
+    // Resolve parent doc IDs to Auth user IDs
+    const parentUserIds = await resolveParentUserIds(parentDocIds)
+    if (parentUserIds.length === 0) {
+      functions.logger.info(`No registered parents for student ${studentId}`)
       return null
     }
 
@@ -216,10 +338,10 @@ export const onParentNoteAdded = functions.firestore
       ? noteText.substring(0, 50) + '...'
       : noteText
 
-    for (const parentId of parentIds) {
+    for (const userId of parentUserIds) {
       try {
         await createParentNotificationFromTemplate({
-          userId: parentId,
+          userId,
           type: 'teacher_note',
           variant: 'default',
           variables: {
@@ -235,7 +357,7 @@ export const onParentNoteAdded = functions.firestore
           referenceId: studentId,
         })
       } catch (error) {
-        functions.logger.error(`Error notifying parent ${parentId}:`, error)
+        functions.logger.error(`Error notifying parent ${userId}:`, error)
       }
     }
 

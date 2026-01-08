@@ -21,7 +21,11 @@ import {
   onStudentHomeworkUpdate,
   onTokenTransaction,
   onParentNoteAdded,
+  resolveParentUserIds,
 } from './parentNotifications'
+
+// Import template helper for rendering notifications
+import { renderNotificationFromTemplate } from './templateHelper'
 
 // 🔒 SECURITY: Rate limiting for DoS protection
 import { checkRateLimit, cleanupRateLimits } from './rateLimiter'
@@ -672,12 +676,13 @@ async function sendPushNotificationToUser(
 }
 
 // ============================================================================
-// ON NOTIFICATION CREATE - Send Push Notification
+// ON NOTIFICATION CREATE - Send Push & Email Notifications
 // ============================================================================
 
 /**
  * Cloud Function triggered when a notification document is created
  * Sends FCM push notification if push channel is enabled
+ * Sends email notification if email channel is enabled
  */
 export const onNotificationCreate = functions.firestore
   .document('notifications/{notificationId}')
@@ -685,52 +690,111 @@ export const onNotificationCreate = functions.firestore
     const notificationId = context.params.notificationId
     const notification = snap.data()
 
-    // Check if push should be sent
-    if (!notification?.channels?.push) {
-      functions.logger.info(`Notification ${notificationId}: push channel disabled, skipping`)
-      return null
-    }
-
-    const userId = notification.userId
+    const userId = notification?.userId
     if (!userId) {
       functions.logger.error(`Notification ${notificationId}: no userId`)
       return null
     }
 
-    try {
-      const result = await sendPushNotificationToUser(
-        userId,
-        {
-          title: notification.title || 'Светлинки',
-          body: notification.body || 'Ново известие',
-          data: {
-            notificationId,
-            type: notification.type || '',
-            referenceType: notification.referenceType || '',
-            referenceId: notification.referenceId || '',
-            priority: notification.priority || 'medium',
-          },
-        },
-        {
-          notificationType: notification.type as NotificationType || 'system',
-          // Skip quiet hours for critical notifications
-          skipQuietHours: notification.priority === 'critical',
-        }
-      )
+    const channels = notification?.channels || {}
+    const shouldSendPush = channels.push === true
+    const shouldSendEmail = channels.email === true
 
-      // Update notification with push status
-      await snap.ref.update({
-        pushSentAt: result.success ? admin.firestore.FieldValue.serverTimestamp() : null,
-        pushError: result.errors.length > 0 ? result.errors.join('; ') : null,
-        pushSkipped: result.skipped || null,
-      })
-
-      functions.logger.info(`Notification ${notificationId} push result:`, result)
-      return result
-    } catch (error) {
-      functions.logger.error(`Error processing notification ${notificationId}:`, error)
+    // If neither channel is enabled, skip
+    if (!shouldSendPush && !shouldSendEmail) {
+      functions.logger.info(`Notification ${notificationId}: no channels enabled, skipping`)
       return null
     }
+
+    const updateData: Record<string, unknown> = {}
+
+    // ---- PUSH NOTIFICATION ----
+    if (shouldSendPush) {
+      try {
+        const result = await sendPushNotificationToUser(
+          userId,
+          {
+            title: notification.title || 'Светлинки',
+            body: notification.body || 'Ново известие',
+            data: {
+              notificationId,
+              type: notification.type || '',
+              referenceType: notification.referenceType || '',
+              referenceId: notification.referenceId || '',
+              priority: notification.priority || 'medium',
+            },
+          },
+          {
+            notificationType: notification.type as NotificationType || 'system',
+            skipQuietHours: notification.priority === 'critical',
+          }
+        )
+
+        updateData.pushSentAt = result.success ? admin.firestore.FieldValue.serverTimestamp() : null
+        updateData.pushError = result.errors.length > 0 ? result.errors.join('; ') : null
+        updateData.pushSkipped = result.skipped || null
+
+        functions.logger.info(`Notification ${notificationId} push result:`, result)
+      } catch (error) {
+        functions.logger.error(`Error sending push for ${notificationId}:`, error)
+        updateData.pushError = error instanceof Error ? error.message : 'Unknown error'
+      }
+    }
+
+    // ---- EMAIL NOTIFICATION ----
+    if (shouldSendEmail) {
+      try {
+        // Check if email is enabled for this user and notification type
+        const isEmailEnabled = await isEmailEnabledForUser(userId, notification.type)
+
+        if (isEmailEnabled) {
+          const userEmail = await getUserEmail(userId)
+
+          if (userEmail) {
+            const emailSubject = notification.emailSubject || `Светлинки: ${notification.title}`
+            const emailDocId = await sendEmailNotification({
+              to: userEmail,
+              subject: emailSubject,
+              body: notification.body || '',
+              html: `
+                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                  <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; border-radius: 8px 8px 0 0;">
+                    <h1 style="color: white; margin: 0; font-size: 24px;">🔔 ${notification.title}</h1>
+                  </div>
+                  <div style="background: #f9fafb; padding: 20px; border-radius: 0 0 8px 8px; border: 1px solid #e5e7eb;">
+                    <p style="color: #374151; font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">${notification.body}</p>
+                    <p style="color: #6b7280; font-size: 14px; margin: 0;">
+                      Това известие е от Светлинки.<br>
+                      За повече информация, влезте в системата.
+                    </p>
+                  </div>
+                </div>
+              `,
+            })
+
+            updateData.emailSentAt = admin.firestore.FieldValue.serverTimestamp()
+            updateData.emailDocId = emailDocId
+            functions.logger.info(`Notification ${notificationId} email sent to ${userEmail}`)
+          } else {
+            updateData.emailSkipped = 'No email address'
+            functions.logger.info(`Notification ${notificationId}: user ${userId} has no email`)
+          }
+        } else {
+          updateData.emailSkipped = 'Email disabled for user/type'
+          functions.logger.info(`Notification ${notificationId}: email disabled for user ${userId}`)
+        }
+      } catch (error) {
+        functions.logger.error(`Error sending email for ${notificationId}:`, error)
+        updateData.emailError = error instanceof Error ? error.message : 'Unknown error'
+      }
+    }
+
+    // Update notification document with results
+    if (Object.keys(updateData).length > 0) {
+      await snap.ref.update(updateData)
+    }
+
+    return { notificationId, channels: { push: shouldSendPush, email: shouldSendEmail } }
   })
 
 // ============================================================================
@@ -903,13 +967,16 @@ async function createNotification(params: {
   priority: 'low' | 'medium' | 'high' | 'critical'
   referenceType?: string
   referenceId?: string
+  channels?: { push: boolean; email: boolean; inApp: boolean }
 }): Promise<string> {
   const notificationRef = admin.firestore().collection('notifications').doc()
 
   // Determine if email should be sent
-  // Email for: critical always, high priority if enabled
-  const shouldSendEmail = params.priority === 'critical' ||
+  // If channels provided from template, use that; otherwise use priority-based logic
+  const shouldSendEmail = params.channels?.email ?? (
+    params.priority === 'critical' ||
     (params.priority === 'high' && await isEmailEnabledForUser(params.userId, params.type))
+  )
 
   let emailSent = false
   let emailDocId: string | null = null
@@ -943,7 +1010,11 @@ async function createNotification(params: {
   await notificationRef.set({
     ...params,
     isRead: false,
-    channels: { inApp: true, push: true, email: emailSent },
+    channels: {
+      inApp: params.channels?.inApp ?? true,
+      push: params.channels?.push ?? true,
+      email: emailSent,
+    },
     emailDocId: emailDocId || null,
     createdAt: admin.firestore.FieldValue.serverTimestamp(),
   })
@@ -984,18 +1055,37 @@ function getDayName(dayIndex: number): string {
 }
 
 /**
+ * Check if a notification template is enabled (not in disabledTemplates)
+ */
+function isTemplateEnabled(disabledTemplates: string[], templateKey: string): boolean {
+  return !disabledTemplates.includes(templateKey)
+}
+
+/**
  * Scheduled Cloud Function - Process Reminders
  * Runs every 30 minutes to check for:
- * - Upcoming lessons (1 hour before)
- * - Upcoming payments (3 days before)
+ * - Upcoming lessons (1 hour before, 3 hours before, 1 day before)
+ * - Upcoming payments (7 days, 3 days, 1 day before due)
  * - Homework deadlines (2 days before)
+ *
+ * Respects disabledTemplates from system_config/notifications
  */
 export const processReminders = functions.pubsub
   .schedule('every 30 minutes')
   .timeZone('Europe/Sofia')
   .onRun(async () => {
     const now = new Date()
-    const stats = { lessons: 0, payments: 0, homework: 0, errors: 0 }
+    const stats = { lessons: 0, payments: 0, homework: 0, errors: 0, skipped: 0 }
+
+    // Load notification config to check which templates are enabled
+    const configDoc = await admin.firestore().collection('system_config').doc('notifications').get()
+    const config = configDoc.exists ? configDoc.data() : {}
+    const disabledTemplates: string[] = config?.disabledTemplates || []
+
+    functions.logger.info('Loaded notification config', {
+      disabledTemplates,
+      configExists: configDoc.exists
+    })
 
     // 🔧 FIX: Convert to Sofia timezone (server runs on UTC)
     const sofiaTime = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Sofia' }))
@@ -1013,6 +1103,13 @@ export const processReminders = functions.pubsub
       const currentHour = sofiaTime.getHours()
       const currentMinute = sofiaTime.getMinutes()
 
+      // Check if lesson_1h template is enabled
+      const lesson1hEnabled = isTemplateEnabled(disabledTemplates, 'lesson_1h')
+      if (!lesson1hEnabled) {
+        functions.logger.info('lesson_1h template is disabled, skipping 1-hour reminders')
+        stats.skipped++
+      }
+
       // Check for lessons starting in the next 30-60 minutes
       const targetHour = currentMinute >= 30 ? currentHour + 1 : currentHour
 
@@ -1022,37 +1119,38 @@ export const processReminders = functions.pubsub
         .where('status', '==', 'active')
         .get()
 
-      for (const groupDoc of groupsSnapshot.docs) {
-        const group = groupDoc.data()
-        const schedule = group.schedule || []
+      if (lesson1hEnabled) {
+        for (const groupDoc of groupsSnapshot.docs) {
+          const group = groupDoc.data()
+          const schedule = group.schedule || []
 
-        // Find lessons for today that match target time
-        for (const slot of schedule) {
-          // Check if this slot is for today
-          const slotDay = slot.day || slot.dayOfWeek
-          if (slotDay !== currentDay && slotDay !== getDayName(currentDay)) continue
+          // Find lessons for today that match target time
+          for (const slot of schedule) {
+            // Check if this slot is for today
+            const slotDay = slot.day || slot.dayOfWeek
+            if (slotDay !== currentDay && slotDay !== getDayName(currentDay)) continue
 
-          // Check if time matches (lesson starts in ~1 hour)
-          const slotTime = slot.time || slot.startTime
-          if (!slotTime) continue
+            // Check if time matches (lesson starts in ~1 hour)
+            const slotTime = slot.time || slot.startTime
+            if (!slotTime) continue
 
-          // Simple time comparison - check if lesson is within next hour
-          const [slotHour] = slotTime.split(':').map(Number)
-          if (slotHour !== targetHour) continue
+            // Simple time comparison - check if lesson is within next hour
+            const [slotHour] = slotTime.split(':').map(Number)
+            if (slotHour !== targetHour) continue
 
-          // Get teacher to notify
-          const teacherId = group.teacherId
-          if (!teacherId) continue
+            // Get teacher to notify
+            const teacherId = group.teacherId
+            if (!teacherId) continue
 
-          // Check if already sent
-          const reminderKey = `${groupDoc.id}-${currentDay}-${slotTime}`
-          if (await wasReminderSentRecently(teacherId, 'lesson', reminderKey)) {
-            continue
-          }
+            // Check if already sent
+            const reminderKey = `${groupDoc.id}-${currentDay}-${slotTime}`
+            if (await wasReminderSentRecently(teacherId, 'lesson', reminderKey)) {
+              continue
+            }
 
-          // Create notification for teacher
-          try {
-            await createNotification({
+            // Create notification for teacher
+            try {
+              await createNotification({
               userId: teacherId,
               type: 'lesson',
               title: `Урок след 1 час`,
@@ -1074,24 +1172,27 @@ export const processReminders = functions.pubsub
             const groupStudentsSnapshot = await admin.firestore()
               .collection('students')
               .where('group', '==', group.name)
-              .where('isDeleted', '==', false)
+              .where('isDeleted', '!=', true)
               .get()
 
             for (const studentDoc of groupStudentsSnapshot.docs) {
               const student = studentDoc.data()
-              const parentIds = student.parentIds || []
+              const parentDocIds = student.parentIds || []
 
-              for (const parentId of parentIds) {
+              // Resolve parent doc IDs to Auth user IDs
+              const parentUserIds = await resolveParentUserIds(parentDocIds)
+
+              for (const userId of parentUserIds) {
                 // Unique key for parent lesson reminder
-                const parentReminderKey = `${groupDoc.id}-${currentDay}-${slotTime}-parent-${parentId}`
+                const parentReminderKey = `${groupDoc.id}-${currentDay}-${slotTime}-parent-${userId}`
 
-                if (await wasReminderSentRecently(parentId, 'lesson', parentReminderKey)) {
+                if (await wasReminderSentRecently(userId, 'lesson', parentReminderKey)) {
                   continue
                 }
 
                 try {
                   await createNotification({
-                    userId: parentId,
+                    userId,
                     type: 'lesson',
                     title: 'Имате урок след 1 час',
                     body: `${student.name} - ${group.name} в ${slotTime}`,
@@ -1112,10 +1213,18 @@ export const processReminders = functions.pubsub
           // === END PARENT NOTIFICATIONS ===
         }
       }
+      } // END if (lesson1hEnabled)
 
       // ========================================
       // 1b. PARENT LESSON REMINDERS - 1 DAY BEFORE
       // ========================================
+      const lesson1dayEnabled = isTemplateEnabled(disabledTemplates, 'lesson_1day')
+      if (!lesson1dayEnabled) {
+        functions.logger.info('lesson_1day template is disabled, skipping 1-day reminders')
+        stats.skipped++
+      }
+
+      if (lesson1dayEnabled) {
       // Check for lessons tomorrow at this time
       const tomorrowDay = (currentDay + 1) % 7
       const tomorrowGroups = await admin.firestore()
@@ -1143,23 +1252,26 @@ export const processReminders = functions.pubsub
             const groupStudentsSnapshot = await admin.firestore()
               .collection('students')
               .where('group', '==', group.name)
-              .where('isDeleted', '==', false)
+              .where('isDeleted', '!=', true)
               .get()
 
             for (const studentDoc of groupStudentsSnapshot.docs) {
               const student = studentDoc.data()
-              const parentIds = student.parentIds || []
+              const parentDocIds = student.parentIds || []
 
-              for (const parentId of parentIds) {
-                const parentReminderKey = `${groupDoc.id}-${tomorrowDay}-${slotTime}-parent-1day-${parentId}`
+              // Resolve parent doc IDs to Auth user IDs
+              const parentUserIds = await resolveParentUserIds(parentDocIds)
 
-                if (await wasReminderSentRecently(parentId, 'lesson', parentReminderKey)) {
+              for (const userId of parentUserIds) {
+                const parentReminderKey = `${groupDoc.id}-${tomorrowDay}-${slotTime}-parent-1day-${userId}`
+
+                if (await wasReminderSentRecently(userId, 'lesson', parentReminderKey)) {
                   continue
                 }
 
                 try {
                   await createNotification({
-                    userId: parentId,
+                    userId,
                     type: 'lesson',
                     title: 'Имате урок утре',
                     body: `${student.name} - ${group.name} в ${slotTime}`,
@@ -1179,10 +1291,18 @@ export const processReminders = functions.pubsub
           }
         }
       }
+      } // END if (lesson1dayEnabled)
 
       // ========================================
       // 1c. PARENT LESSON REMINDERS - 3 HOURS BEFORE
       // ========================================
+      const lesson3hEnabled = isTemplateEnabled(disabledTemplates, 'lesson_3h')
+      if (!lesson3hEnabled) {
+        functions.logger.info('lesson_3h template is disabled, skipping 3-hour reminders')
+        stats.skipped++
+      }
+
+      if (lesson3hEnabled) {
       // Check for lessons starting in 3 hours
       const threeHoursFromNow = (currentHour + 3) % 24
 
@@ -1205,23 +1325,26 @@ export const processReminders = functions.pubsub
             const groupStudentsSnapshot = await admin.firestore()
               .collection('students')
               .where('group', '==', group.name)
-              .where('isDeleted', '==', false)
+              .where('isDeleted', '!=', true)
               .get()
 
             for (const studentDoc of groupStudentsSnapshot.docs) {
               const student = studentDoc.data()
-              const parentIds = student.parentIds || []
+              const parentDocIds = student.parentIds || []
 
-              for (const parentId of parentIds) {
-                const parentReminderKey = `${groupDoc.id}-${currentDay}-${slotTime}-parent-3hr-${parentId}`
+              // Resolve parent doc IDs to Auth user IDs
+              const parentUserIds = await resolveParentUserIds(parentDocIds)
 
-                if (await wasReminderSentRecently(parentId, 'lesson', parentReminderKey)) {
+              for (const userId of parentUserIds) {
+                const parentReminderKey = `${groupDoc.id}-${currentDay}-${slotTime}-parent-3hr-${userId}`
+
+                if (await wasReminderSentRecently(userId, 'lesson', parentReminderKey)) {
                   continue
                 }
 
                 try {
                   await createNotification({
-                    userId: parentId,
+                    userId,
                     type: 'lesson',
                     title: 'Имате урок след 3 часа',
                     body: `${student.name} - ${group.name} в ${slotTime}`,
@@ -1241,24 +1364,47 @@ export const processReminders = functions.pubsub
           }
         }
       }
+      } // END if (lesson3hEnabled)
 
       // ========================================
-      // 2. PAYMENT REMINDERS (3 days before due)
+      // 2. PAYMENT REMINDERS (7, 3, 1 days before due)
       // ========================================
+      // Check which payment reminder intervals are enabled
+      const payment7dEnabled = isTemplateEnabled(disabledTemplates, 'payment_reminder_7days')
+      const payment3dEnabled = isTemplateEnabled(disabledTemplates, 'payment_reminder_3days')
+      const payment1dEnabled = isTemplateEnabled(disabledTemplates, 'payment_reminder_1day')
+
+      if (!payment7dEnabled && !payment3dEnabled && !payment1dEnabled) {
+        functions.logger.info('All payment reminder templates are disabled')
+        stats.skipped++
+      }
+
+      // Date variables for payment and homework reminders
+      const sevenDaysFromNow = new Date()
+      sevenDaysFromNow.setDate(sevenDaysFromNow.getDate() + 7)
+      sevenDaysFromNow.setHours(23, 59, 59, 999)
+
       const threeDaysFromNow = new Date()
       threeDaysFromNow.setDate(threeDaysFromNow.getDate() + 3)
       threeDaysFromNow.setHours(23, 59, 59, 999)
+
+      const oneDayFromNow = new Date()
+      oneDayFromNow.setDate(oneDayFromNow.getDate() + 1)
+      oneDayFromNow.setHours(23, 59, 59, 999)
 
       const twoDaysFromNow = new Date()
       twoDaysFromNow.setDate(twoDaysFromNow.getDate() + 2)
       twoDaysFromNow.setHours(0, 0, 0, 0)
 
-      // Query students with upcoming due dates
+      // Query all students with upcoming due dates (next 8 days)
+      const eightDaysFromNow = new Date()
+      eightDaysFromNow.setDate(eightDaysFromNow.getDate() + 8)
+
       const studentsSnapshot = await admin.firestore()
         .collection('students')
-        .where('isDeleted', '==', false)
-        .where('dueDate', '>=', admin.firestore.Timestamp.fromDate(twoDaysFromNow))
-        .where('dueDate', '<=', admin.firestore.Timestamp.fromDate(threeDaysFromNow))
+        .where('isDeleted', '!=', true)
+        .where('dueDate', '>=', admin.firestore.Timestamp.fromDate(now))
+        .where('dueDate', '<=', admin.firestore.Timestamp.fromDate(eightDaysFromNow))
         .get()
 
       for (const studentDoc of studentsSnapshot.docs) {
@@ -1267,6 +1413,23 @@ export const processReminders = functions.pubsub
 
         // Calculate days until due
         const daysUntilDue = Math.ceil((dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
+
+        // Determine which template key to check based on days
+        let templateKey = ''
+        let shouldSend = false
+
+        if (daysUntilDue === 7 && payment7dEnabled) {
+          templateKey = 'payment_reminder_7days'
+          shouldSend = true
+        } else if (daysUntilDue === 3 && payment3dEnabled) {
+          templateKey = 'payment_reminder_3days'
+          shouldSend = true
+        } else if (daysUntilDue === 1 && payment1dEnabled) {
+          templateKey = 'payment_reminder_1day'
+          shouldSend = true
+        }
+
+        if (!shouldSend) continue
 
         // Get all admins and teachers to notify
         const usersSnapshot = await admin.firestore()
@@ -1278,8 +1441,9 @@ export const processReminders = functions.pubsub
         for (const userDoc of usersSnapshot.docs) {
           const userId = userDoc.id
 
-          // Check if already sent
-          if (await wasReminderSentRecently(userId, 'payment_reminder', studentDoc.id)) {
+          // Check if already sent - use templateKey in reminderKey for specificity
+          const reminderKey = `${studentDoc.id}-${templateKey}`
+          if (await wasReminderSentRecently(userId, 'payment_reminder', reminderKey)) {
             continue
           }
 
@@ -1287,7 +1451,7 @@ export const processReminders = functions.pubsub
             await createNotification({
               userId,
               type: 'payment_reminder',
-              title: `Плащане след ${daysUntilDue} дни`,
+              title: daysUntilDue === 1 ? 'Плащане утре!' : `Плащане след ${daysUntilDue} дни`,
               body: `${student.name} - ${student.fee || 0} лв.`,
               priority: daysUntilDue <= 1 ? 'high' : 'medium',
               referenceType: 'student',
@@ -1301,18 +1465,21 @@ export const processReminders = functions.pubsub
         }
 
         // === PARENT PAYMENT NOTIFICATIONS ===
-        const parentIds = student.parentIds || []
-        for (const parentId of parentIds) {
-          // Check if already sent to this parent
-          if (await wasReminderSentRecently(parentId, 'payment_reminder', studentDoc.id)) {
+        const parentDocIds = student.parentIds || []
+        // Resolve parent doc IDs to Auth user IDs
+        const parentUserIds = await resolveParentUserIds(parentDocIds)
+
+        for (const userId of parentUserIds) {
+          const reminderKey = `${studentDoc.id}-${templateKey}`
+          if (await wasReminderSentRecently(userId, 'payment_reminder', reminderKey)) {
             continue
           }
 
           try {
             await createNotification({
-              userId: parentId,
+              userId,
               type: 'payment_reminder',
-              title: `Предстои плащане след ${daysUntilDue} дни`,
+              title: daysUntilDue === 1 ? 'Плащане утре!' : `Предстои плащане след ${daysUntilDue} дни`,
               body: `${student.name} - ${student.fee || 0} лв.`,
               priority: daysUntilDue <= 1 ? 'high' : 'medium',
               referenceType: 'student',
@@ -1325,6 +1492,113 @@ export const processReminders = functions.pubsub
           }
         }
         // === END PARENT PAYMENT NOTIFICATIONS ===
+      }
+
+      // ========================================
+      // 2b. OVERDUE PAYMENT NOTIFICATIONS (for parents)
+      // ========================================
+      // Check which overdue intervals are enabled
+      const overdue1dEnabled = isTemplateEnabled(disabledTemplates, 'payment_overdue_1day')
+      const overdue3dEnabled = isTemplateEnabled(disabledTemplates, 'payment_overdue_3days')
+      const overdue7dEnabled = isTemplateEnabled(disabledTemplates, 'payment_overdue_7days')
+
+      if (!overdue1dEnabled && !overdue3dEnabled && !overdue7dEnabled) {
+        functions.logger.info('All overdue payment templates are disabled')
+      } else {
+        // Query students with overdue payments (dueDate < today)
+        const overdueSnapshot = await admin.firestore()
+          .collection('students')
+          .where('isDeleted', '!=', true)
+          .where('dueDate', '<', admin.firestore.Timestamp.fromDate(now))
+          .get()
+
+        for (const studentDoc of overdueSnapshot.docs) {
+          const student = studentDoc.data()
+          const dueDate = student.dueDate?.toDate?.() || new Date(student.dueDate)
+
+          // Calculate days overdue
+          const daysOverdue = Math.ceil((now.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24))
+
+          // Determine which template key to check based on days overdue
+          let templateKey = ''
+          let shouldSend = false
+
+          if (daysOverdue === 1 && overdue1dEnabled) {
+            templateKey = 'payment_overdue_1day'
+            shouldSend = true
+          } else if (daysOverdue === 3 && overdue3dEnabled) {
+            templateKey = 'payment_overdue_3days'
+            shouldSend = true
+          } else if (daysOverdue === 7 && overdue7dEnabled) {
+            templateKey = 'payment_overdue_7days'
+            shouldSend = true
+          }
+
+          if (!shouldSend) continue
+
+          // Check if this student has already paid this month
+          const thisMonth = now.getMonth()
+          const thisYear = now.getFullYear()
+          const paymentsSnapshot = await admin.firestore()
+            .collection('payments')
+            .where('studentId', '==', studentDoc.id)
+            .get()
+
+          const thisMonthPayments = paymentsSnapshot.docs
+            .filter(p => {
+              const paymentDate = p.data().date?.toDate?.() || new Date(p.data().date)
+              return paymentDate.getMonth() === thisMonth && paymentDate.getFullYear() === thisYear
+            })
+            .reduce((sum, p) => sum + (p.data().amount || 0), 0)
+
+          // Skip if already paid
+          if (thisMonthPayments >= (student.fee || 0)) continue
+
+          // Notify parents
+          const parentDocIds = student.parentIds || []
+          // Resolve parent doc IDs to Auth user IDs
+          const parentUserIds = await resolveParentUserIds(parentDocIds)
+
+          for (const userId of parentUserIds) {
+            const reminderKey = `${studentDoc.id}-${templateKey}`
+            if (await wasReminderSentRecently(userId, 'payment_overdue', reminderKey)) {
+              continue
+            }
+
+            try {
+              // Use template system for customizable text and channels
+              const variant = templateKey.replace('payment_overdue_', '')
+              const rendered = await renderNotificationFromTemplate(
+                'payment_overdue',
+                variant,
+                {
+                  studentName: student.name || 'Ученик',
+                  amount: student.fee || 0,
+                  daysOverdue,
+                },
+                {
+                  title: daysOverdue === 1 ? 'Просрочено плащане!' : `Просрочено с ${daysOverdue} дни`,
+                  body: `${student.name} - ${student.fee || 0} лв.`,
+                }
+              )
+
+              await createNotification({
+                userId,
+                type: 'payment_overdue',
+                title: rendered.title,
+                body: rendered.body,
+                priority: rendered.priority,
+                referenceType: 'student',
+                referenceId: studentDoc.id,
+                channels: rendered.channels,
+              })
+              stats.payments++
+            } catch (err) {
+              functions.logger.error(`Error sending overdue payment notification:`, err)
+              stats.errors++
+            }
+          }
+        }
       }
 
       // ========================================
@@ -1972,10 +2246,11 @@ async function getUpcomingItems(types: string[], daysAhead: number = 7): Promise
     // Get lessons (from groups schedule) - today and tomorrow
     if (types.includes('lesson')) {
       const groupsSnapshot = await db.collection('groups')
-        .where('isActive', '==', true)
+        .where('status', '==', 'active')
         .get()
 
-      const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+      // Bulgarian day names matching the Group.schedule.dayOfWeek values
+      const dayNamesBG = ['Неделя', 'Понеделник', 'Вторник', 'Сряда', 'Четвъртък', 'Петък', 'Събота']
 
       for (const groupDoc of groupsSnapshot.docs) {
         const group = groupDoc.data()
@@ -1984,16 +2259,16 @@ async function getUpcomingItems(types: string[], daysAhead: number = 7): Promise
         // Check if group has lessons today or in next few days
         for (let i = 0; i < 3; i++) {
           const checkDate = new Date(now.getTime() + i * 24 * 60 * 60 * 1000)
-          const dayName = dayNames[checkDate.getDay()]
-          const daySchedule = schedule.find((s: any) => s.day?.toLowerCase() === dayName)
+          const dayNameBG = dayNamesBG[checkDate.getDay()]
+          const daySchedule = schedule.find((s: any) => s.dayOfWeek === dayNameBG)
 
           if (daySchedule) {
             result.lessons.push({
               groupName: group.name,
-              day: dayName,
+              day: dayNameBG,
               date: checkDate.toLocaleDateString('bg-BG', { weekday: 'long', day: 'numeric', month: 'long' }),
               time: daySchedule.startTime || 'Не е зададено',
-              room: daySchedule.room || '',
+              room: daySchedule.location || '',
             })
           }
         }
@@ -2656,3 +2931,228 @@ export const sendManualEmail = functions.region('europe-west1').https.onCall(
     }
   }
 )
+
+// ============================================
+// PASSWORD RESET FUNCTIONS
+// ============================================
+
+/**
+ * Generate a secure random token for password reset
+ */
+function generateResetToken(): string {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
+  let token = ''
+  for (let i = 0; i < 64; i++) {
+    token += chars.charAt(Math.floor(Math.random() * chars.length))
+  }
+  return token
+}
+
+/**
+ * Request Password Reset
+ * Creates a reset token and sends email via Trigger Email extension
+ * This avoids Firebase's default password reset emails going to spam
+ */
+export const requestPasswordReset = functions
+  .region('europe-west1')
+  .https.onCall(async (data, context) => {
+    const { email } = data
+
+    if (!email || typeof email !== 'string') {
+      throw new functions.https.HttpsError('invalid-argument', 'Email is required')
+    }
+
+    const normalizedEmail = email.toLowerCase().trim()
+
+    try {
+      // Check if user exists in Firebase Auth
+      let userRecord
+      try {
+        userRecord = await admin.auth().getUserByEmail(normalizedEmail)
+      } catch {
+        // Don't reveal if email exists or not for security
+        functions.logger.info(`Password reset requested for non-existent email: ${normalizedEmail}`)
+        return {
+          success: true,
+          message: 'Ако имейлът съществува в системата, ще получите линк за възстановяване.',
+        }
+      }
+
+      // Generate reset token
+      const resetToken = generateResetToken()
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000) // 1 hour from now
+
+      // Store token in Firestore
+      await admin.firestore().collection('passwordResetTokens').doc(resetToken).set({
+        uid: userRecord.uid,
+        email: normalizedEmail,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        expiresAt: admin.firestore.Timestamp.fromDate(expiresAt),
+        used: false,
+      })
+
+      // Build reset link
+      const baseUrl = 'https://your-firebase-project.web.app'
+      const resetLink = `${baseUrl}/reset-password?token=${resetToken}`
+
+      // Get user's display name
+      const userName = userRecord.displayName || normalizedEmail.split('@')[0]
+
+      // Send email via Trigger Email extension
+      await admin.firestore().collection('mail').add({
+        to: normalizedEmail,
+        message: {
+          subject: 'Светлинки: Възстановяване на парола',
+          text: `Здравейте, ${userName}!\n\nПолучихме заявка за възстановяване на паролата за вашия акаунт в Светлинки.\n\nИзползвайте този линк за да зададете нова парола:\n${resetLink}\n\nЛинкът е валиден за 1 час.\n\nАко не сте направили тази заявка, можете да игнорирате този имейл.\n\nС уважение,\nЕкипът на Светлинки`,
+          html: `
+            <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #f8f9fa;">
+              <div style="background: linear-gradient(135deg, #FDD649 0%, #E85D26 100%); padding: 30px 20px; border-radius: 12px 12px 0 0; text-align: center;">
+                <h1 style="color: #1A254F; margin: 0; font-size: 28px; font-weight: bold;">🔐 Възстановяване на парола</h1>
+              </div>
+              <div style="background: white; padding: 30px; border-radius: 0 0 12px 12px; border: 1px solid #e5e7eb; border-top: none;">
+                <p style="color: #374151; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
+                  Здравейте, <strong>${userName}</strong>!
+                </p>
+                <p style="color: #374151; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
+                  Получихме заявка за възстановяване на паролата за вашия акаунт в Светлинки.
+                </p>
+                <div style="text-align: center; margin: 30px 0;">
+                  <a href="${resetLink}" style="display: inline-block; background: linear-gradient(135deg, #FDD649 0%, #E85D26 100%); color: #1A254F; padding: 16px 32px; text-decoration: none; border-radius: 50px; font-weight: bold; font-size: 16px; box-shadow: 0 4px 15px rgba(253, 214, 73, 0.4);">
+                    Задай нова парола
+                  </a>
+                </div>
+                <p style="color: #6b7280; font-size: 14px; line-height: 1.6; margin: 0 0 10px 0;">
+                  ⏰ Линкът е валиден за <strong>1 час</strong>.
+                </p>
+                <p style="color: #6b7280; font-size: 14px; line-height: 1.6; margin: 0 0 20px 0;">
+                  Ако не сте направили тази заявка, можете да игнорирате този имейл.
+                </p>
+                <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 20px 0;" />
+                <p style="color: #9ca3af; font-size: 12px; margin: 0; text-align: center;">
+                  С уважение,<br>Екипът на Светлинки 🌟
+                </p>
+              </div>
+            </div>
+          `,
+        },
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      })
+
+      functions.logger.info(`Password reset email sent to ${normalizedEmail}`)
+
+      return {
+        success: true,
+        message: 'Ако имейлът съществува в системата, ще получите линк за възстановяване.',
+      }
+    } catch (error) {
+      functions.logger.error('Error in requestPasswordReset:', error)
+      throw new functions.https.HttpsError(
+        'internal',
+        'Грешка при изпращане на имейл за възстановяване'
+      )
+    }
+  })
+
+/**
+ * Reset Password with Token
+ * Verifies the token and resets the user's password
+ */
+export const resetPasswordWithToken = functions
+  .region('europe-west1')
+  .https.onCall(async (data) => {
+    const { token, newPassword } = data
+
+    if (!token || typeof token !== 'string') {
+      throw new functions.https.HttpsError('invalid-argument', 'Token is required')
+    }
+
+    if (!newPassword || typeof newPassword !== 'string' || newPassword.length < 6) {
+      throw new functions.https.HttpsError(
+        'invalid-argument',
+        'Паролата трябва да е поне 6 символа'
+      )
+    }
+
+    try {
+      // Get token document
+      const tokenDoc = await admin.firestore().collection('passwordResetTokens').doc(token).get()
+
+      if (!tokenDoc.exists) {
+        throw new functions.https.HttpsError('not-found', 'Невалиден или изтекъл линк')
+      }
+
+      const tokenData = tokenDoc.data()!
+
+      // Check if token is already used
+      if (tokenData.used) {
+        throw new functions.https.HttpsError('failed-precondition', 'Този линк вече е използван')
+      }
+
+      // Check if token is expired
+      const expiresAt = tokenData.expiresAt.toDate()
+      if (new Date() > expiresAt) {
+        throw new functions.https.HttpsError('failed-precondition', 'Линкът е изтекъл')
+      }
+
+      // Update the user's password
+      await admin.auth().updateUser(tokenData.uid, {
+        password: newPassword,
+      })
+
+      // Mark token as used
+      await tokenDoc.ref.update({
+        used: true,
+        usedAt: admin.firestore.FieldValue.serverTimestamp(),
+      })
+
+      functions.logger.info(`Password reset successful for user ${tokenData.uid}`)
+
+      return {
+        success: true,
+        message: 'Паролата е променена успешно!',
+      }
+    } catch (error) {
+      if (error instanceof functions.https.HttpsError) {
+        throw error
+      }
+
+      functions.logger.error('Error in resetPasswordWithToken:', error)
+      throw new functions.https.HttpsError(
+        'internal',
+        'Грешка при възстановяване на паролата'
+      )
+    }
+  })
+
+/**
+ * Cleanup expired password reset tokens
+ * Runs daily to remove old tokens
+ */
+export const cleanupExpiredPasswordResetTokens = functions
+  .region('europe-west1')
+  .pubsub.schedule('0 3 * * *') // Run at 3 AM daily
+  .timeZone('Europe/Sofia')
+  .onRun(async () => {
+    const now = admin.firestore.Timestamp.now()
+
+    const expiredTokens = await admin
+      .firestore()
+      .collection('passwordResetTokens')
+      .where('expiresAt', '<', now)
+      .get()
+
+    if (expiredTokens.empty) {
+      functions.logger.info('No expired password reset tokens to clean up')
+      return null
+    }
+
+    const batch = admin.firestore().batch()
+    expiredTokens.docs.forEach((doc) => {
+      batch.delete(doc.ref)
+    })
+
+    await batch.commit()
+    functions.logger.info(`Cleaned up ${expiredTokens.size} expired password reset tokens`)
+
+    return null
+  })
