@@ -671,20 +671,21 @@ export function getTodaysLessons(
     // Check if today is within the group's period
     if (!isDateWithinPeriod(today, group.startDate, group.endDate)) {return}
 
-    // Find schedule entry for today
-    const todaySchedule = group.schedule.find((s) => {
+    // Find ALL schedule entries for today (a group can have multiple lessons per day)
+    const todaySchedules = group.schedule.filter((s) => {
       const dayIndex = BULGARIAN_DAY_TO_INDEX[s.dayOfWeek]
       return dayIndex === todayDayIndex
     })
 
-    if (todaySchedule) {
+    // Create a lesson for EACH schedule entry
+    todaySchedules.forEach((todaySchedule) => {
       // Get students in this group for lesson range calculation
       // NOTE: Students store group NAME (not ID), so we use group.name here
       const groupStudents = studentsByGroup.get(group.name) || []
 
       lessons.push({
         type: 'group',
-        id: group.name, // Use group NAME since students store group name, not ID
+        id: `${group.name}-${todaySchedule.startTime}`, // Unique ID per lesson time
         name: group.name,
         time: todaySchedule.startTime,
         endTime: todaySchedule.endTime,
@@ -695,7 +696,7 @@ export function getTodaysLessons(
         teacherName: group.teacherName,
         status: 'scheduled',
       })
-    }
+    })
   })
 
   // TODO: Add individual students with individualSchedule on today

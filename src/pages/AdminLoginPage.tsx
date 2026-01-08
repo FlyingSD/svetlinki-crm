@@ -94,6 +94,9 @@ export default function AdminLoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e?.target.value)}
                 placeholder="Password"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck="false"
                 className="w-full px-4 py-3 pr-12 bg-cream-50 border border-cream-400 rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
                 disabled={loading}
                 data-testid="login-password-input"

@@ -25,7 +25,6 @@ import type { CalendarEvent } from '@/hooks/useCalendarEvents'
 import { useStudents } from '@/hooks/useStudents'
 import { useAttendance, useAddAttendance, useUpdateAttendance } from '@/hooks/useAttendance'
 import { useAuth } from '@/hooks/useAuth'
-import { bgnToEur } from '@/utils/formatters'
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import toast from 'react-hot-toast'
 

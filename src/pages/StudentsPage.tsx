@@ -25,7 +25,7 @@ import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import PullToRefreshIndicator from '@/components/PullToRefresh'
 import { useParents } from '@/hooks/useParents'
 import { useDiscounts } from '@/hooks/useDiscounts'
-import { formatDate, getStatusText, isOverdue, bgnToEur } from '@/utils/formatters'
+import { formatDate, getStatusText, isOverdue } from '@/utils/formatters'
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { exportStudentsToExcel } from '@/utils/excelExport'
 import { usePagination } from '@/hooks/usePagination'
@@ -151,11 +151,11 @@ export default function StudentsPage() {
   const { activeCount, totalRevenue } = useMemo(() => {
     const active = students?.filter((s) => s.status === 'active')
     // Calculate total from actual tuition payments (empty article = tuition, non-empty = materials)
-    // Use EUR amounts (amountEUR if exists, otherwise convert from BGN)
+    // Use BGN amounts directly (amount field stores BGN values)
     const tuitionPayments = payments?.filter((p) => !p.article || p.article === '') || []
     return {
       activeCount: active?.length || 0,
-      totalRevenue: tuitionPayments.reduce((sum, p) => sum + (p?.amountEUR ?? bgnToEur(p?.amount ?? 0)), 0),
+      totalRevenue: tuitionPayments.reduce((sum, p) => sum + (p?.amount ?? 0), 0),
     }
   }, [students, payments])
 
@@ -657,11 +657,11 @@ export default function StudentsPage() {
                         <div className="flex flex-col">
                           {hasDiscount && (
                             <span className="text-xs text-gray-400 line-through">
-                              €{bgnToEur(student.baseFee ?? 0).toFixed(2)} ({student.baseFee?.toFixed(2)} лв)
+                              {formatCurrency(student.baseFee ?? 0)}
                             </span>
                           )}
                           <span className="font-bold text-gray-900">
-                            €{bgnToEur(student.fee ?? 0).toFixed(2)} ({student.fee?.toFixed(2)} лв)
+                            {formatCurrency(student.fee ?? 0)}
                           </span>
                         </div>
                       </div>

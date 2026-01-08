@@ -14,7 +14,6 @@ import { useAuth } from '@/hooks/useAuth'
 import { usePayments } from '@/hooks/usePayments'
 import { useExpenses } from '@/hooks/useExpenses'
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
-import { bgnToEur } from '@/utils/formatters'
 
 export default function ReportsPage() {
   const { userData, loading, isAdmin } = useAuth()
@@ -71,9 +70,9 @@ export default function ReportsPage() {
       return date?.getFullYear() === selectedYear && date?.getMonth() === month
     })
 
-    // Use EUR amounts (amountEUR if exists, otherwise convert from BGN)
-    const revenue = monthPayments?.reduce((sum, p) => sum + (p?.amountEUR ?? bgnToEur(p?.amount ?? 0)), 0)
-    const expense = monthExpenses?.reduce((sum, e) => sum + (e?.amountEUR ?? bgnToEur(e?.amount ?? 0)), 0)
+    // Use BGN amounts directly (amount field stores BGN values)
+    const revenue = monthPayments?.reduce((sum, p) => sum + (p?.amount ?? 0), 0)
+    const expense = monthExpenses?.reduce((sum, e) => sum + (e?.amount ?? 0), 0)
     const profit = revenue - expense
 
     monthlyData?.push({

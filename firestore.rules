@@ -53,11 +53,9 @@ service cloud.firestore {
     // --- STUDENTS ---
     match /students/{studentId} {
       // Admin: read all students
-      // Teacher: only students in their assigned groups
+      // Teacher: read all students (for visibility/substitution - edit restricted to assigned groups)
       // Parent: for linking flow (studentCode acts as authorization), then only own children
-      allow read: if isAdmin() ||
-                     (isTeacher() && (teacherHasGroupAccess() || teacherHasLegacyGroupAccess())) ||
-                     isParent();
+      allow read: if isAdminOrTeacher() || isParent();
       allow create: if isAdmin(); // Only admins create students
 
       // Soft Delete: Only admins can mark students as deleted/restored

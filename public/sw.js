@@ -20,7 +20,7 @@ firebase.initializeApp({
 // Get Firebase Messaging instance
 const messaging = firebase.messaging()
 
-const CACHE_VERSION = 'v5'
+const CACHE_VERSION = 'v9'
 const CACHE_NAME = `svetlinki-crm-${CACHE_VERSION}`
 const STATIC_CACHE = `static-${CACHE_VERSION}`
 const DYNAMIC_CACHE = `dynamic-${CACHE_VERSION}`

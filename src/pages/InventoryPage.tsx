@@ -21,7 +21,6 @@ import {
   useInventoryStats,
   useLowStockItems,
 } from '@/hooks/useInventory'
-import { bgnToEur } from '@/utils/formatters'
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { InventoryItem } from '@/types'
 import InventoryModal from '@/components/InventoryModal'

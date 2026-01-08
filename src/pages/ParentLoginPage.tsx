@@ -61,7 +61,7 @@ export default function ParentLoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden dark-theme-inputs">
       {/* Dark Animated Background from Parent Portal */}
       <SvetlinkiBackground />
 
@@ -153,6 +153,9 @@ export default function ParentLoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck="false"
                     className="w-full bg-white/10 border border-white/20 rounded-2xl py-3.5 pl-12 pr-12 text-white placeholder-white/40 outline-none focus:border-[#FDD649] focus:ring-2 focus:ring-[#FDD649]/30 transition-all duration-300"
                     disabled={loading}
                   />
@@ -211,17 +214,43 @@ export default function ParentLoginPage() {
               </button>
             </form>
 
-            {/* Register Link */}
-            <div
-              className="mt-8 text-center text-sm text-white/70"
-              style={{ textShadow: '0 1px 4px rgba(0,0,0,0.3)' }}
-            >
-              Нямате профил?{' '}
+            {/* Divider */}
+            <div className="relative mt-8 mb-6">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-white/20" />
+              </div>
+              <div className="relative flex justify-center text-sm">
+                <span
+                  className="px-4 text-white/60 bg-transparent"
+                  style={{
+                    fontFamily: 'Quicksand, sans-serif',
+                    fontWeight: 500,
+                    textShadow: '0 1px 4px rgba(0,0,0,0.3)'
+                  }}
+                >
+                  или
+                </span>
+              </div>
+            </div>
+
+            {/* Register Section */}
+            <div className="text-center">
+              <p
+                className="text-white/80 text-base mb-4 font-semibold"
+                style={{
+                  fontFamily: 'Quicksand, sans-serif',
+                  textShadow: '0 1px 4px rgba(0,0,0,0.3)'
+                }}
+              >
+                Нямате профил? Регистрирайте се безплатно!
+              </p>
               <Link
                 to="/register/parent"
-                className="text-[#FDD649] hover:text-[#E85D26] font-bold hover:underline transition-all"
+                className="inline-flex items-center justify-center gap-2 w-full bg-white/10 hover:bg-white/20 border-2 border-[#FDD649] text-[#FDD649] hover:text-white font-bold py-4 px-6 rounded-full shadow-lg hover:shadow-xl hover:shadow-[#FDD649]/20 hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 text-lg"
+                style={{ fontFamily: 'Quicksand, sans-serif' }}
               >
-                Регистрирайте се
+                <span className="text-xl">✨</span>
+                Регистрация за Родител
               </Link>
             </div>
           </div>

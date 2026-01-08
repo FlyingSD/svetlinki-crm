@@ -15,7 +15,7 @@ import {
 import { useAuth } from '@/hooks/useAuth'
 import { useDiscounts, useDeleteDiscount } from '@/hooks/useDiscounts'
 import { useStudents } from '@/hooks/useStudents'
-import { formatDate, bgnToEur } from '@/utils/formatters'
+import { formatDate } from '@/utils/formatters'
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import DiscountModal from '@/components/DiscountModal'
 import StudentProfileModal from '@/components/StudentProfileModal'

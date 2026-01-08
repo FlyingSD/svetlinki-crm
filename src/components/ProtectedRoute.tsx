@@ -4,11 +4,12 @@
  * Redirects to appropriate login page if not authenticated
  */
 
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import { useViewAs } from '@/hooks/useViewAs'
 import { useFeaturePermissions } from '@/hooks/useFeaturePermissions'
 import { UserRole, FeatureName } from '@/types'
+import { ParentHomeSkeleton } from '@/components/ui/Skeleton'
 
 interface ProtectedRouteProps {
   children: React.ReactNode
@@ -19,9 +20,18 @@ interface ProtectedRouteProps {
 export function ProtectedRoute({ children, allowedRoles, redirectTo }: ProtectedRouteProps) {
   const { user, userData, loading } = useAuth()
   const { getEffectiveRole } = useViewAs()
+  const location = useLocation()
+
+  // Detect parent portal route for theme-appropriate loading
+  const isParentRoute = location.pathname.startsWith('/parent')
 
   // Show loading state while checking authentication
   if (loading) {
+    // Use dark theme for parent portal
+    if (isParentRoute) {
+      return <ParentHomeSkeleton />
+    }
+    // Light theme for admin/teacher
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center">

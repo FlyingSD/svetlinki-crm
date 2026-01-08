@@ -40,7 +40,7 @@ import { usePaymentsByStudent } from '@/hooks/usePayments'
 import { useTokenTransactions } from '@/hooks/useTokenTransactions'
 import { useEventsByGroup } from '@/hooks/useEvents'
 import { useNotificationCenter } from '@/hooks/useNotificationCenter'
-import { formatDate, bgnToEur } from '@/utils/formatters'
+import { formatDate } from '@/utils/formatters'
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import SvetlinkiBackground from './SvetlinkiBackground'
 import { ParentHomeSkeleton } from '@/components/ui/Skeleton'
@@ -239,6 +239,7 @@ export default function ParentLayout() {
   })
   const [historyTab, setHistoryTab] = useState<'payments' | 'tokens'>('payments')
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null)
+  const [notesMarkedAsRead, setNotesMarkedAsRead] = useState(false) // Optimistic UI for notes badge
 
   // Set initial selected child when data loads
   useEffect(() => {
@@ -402,6 +403,7 @@ export default function ParentLayout() {
     }
 
     const now = new Date()
+    now.setHours(0, 0, 0, 0) // Normalize to start of day
     const thisMonth = now.getMonth()
     const thisYear = now.getFullYear()
 
@@ -413,10 +415,21 @@ export default function ParentLayout() {
         })
         .reduce((sum, p) => sum + p.amount, 0) || 0
 
-    // Calculate due date for this month
-    const dueDayOfMonth =
-      typeof selectedChildForEvents.dueDate === 'number' ? selectedChildForEvents.dueDate : 1
-    const dueDate = new Date(thisYear, thisMonth, dueDayOfMonth)
+    // Calculate due date - handle both Timestamp and number (day of month)
+    let dueDate: Date
+    const rawDueDate = selectedChildForEvents.dueDate
+    if (rawDueDate instanceof Date) {
+      dueDate = new Date(rawDueDate)
+    } else if (rawDueDate && typeof rawDueDate === 'object' && 'toDate' in rawDueDate) {
+      dueDate = rawDueDate.toDate()
+    } else if (typeof rawDueDate === 'number') {
+      // Legacy: dueDate is day of month
+      dueDate = new Date(thisYear, thisMonth, rawDueDate)
+    } else {
+      // No due date set - default to end of month (never overdue)
+      dueDate = new Date(thisYear, thisMonth + 1, 0)
+    }
+    dueDate.setHours(0, 0, 0, 0) // Normalize to start of day
 
     const isPaid = thisMonthPayments >= selectedChildForEvents.fee
     const isOverdue = dueDate < now && !isPaid
@@ -481,6 +494,9 @@ export default function ParentLayout() {
       return
     }
 
+    // Optimistic UI update - immediately hide the badge
+    setNotesMarkedAsRead(true)
+
     try {
       const userRef = doc(db, COLLECTIONS.USERS, user.uid)
       await updateDoc(userRef, {
@@ -488,11 +504,18 @@ export default function ParentLayout() {
       })
     } catch (error) {
       console.error('Error marking notes as read:', error)
+      // Revert optimistic update on error
+      setNotesMarkedAsRead(false)
     }
   }
 
   // Calculate unread notes count
   const unreadNotesCount = useMemo(() => {
+    // Optimistic: if notes were marked as read, return 0 immediately
+    if (notesMarkedAsRead) {
+      return 0
+    }
+
     if (!selectedChildForEvents?.parentNotes || selectedChildForEvents.parentNotes.length === 0) {
       return 0
     }
@@ -520,7 +543,12 @@ export default function ParentLayout() {
     }).length
 
     return unreadCount
-  }, [selectedChildForEvents?.parentNotes, userData?.lastNotesViewedAt, selectedChildId])
+  }, [selectedChildForEvents?.parentNotes, userData?.lastNotesViewedAt, selectedChildId, notesMarkedAsRead])
+
+  // Reset optimistic flag when child changes (new child may have unread notes)
+  useEffect(() => {
+    setNotesMarkedAsRead(false)
+  }, [selectedChildId])
 
   // Auto-mark notes as read after 1.5s when sheet is open
   useEffect(() => {
@@ -551,7 +579,7 @@ export default function ParentLayout() {
   }
 
   return (
-    <div className="min-h-screen max-h-screen flex flex-col select-none overflow-hidden">
+    <div className="min-h-screen max-h-screen flex flex-col select-none overflow-hidden dark-theme-inputs">
       {/* Animated Background */}
       <SvetlinkiBackground />
 

@@ -19,7 +19,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useExpenses, useDeleteExpense, useTotalExpenses } from '@/hooks/useExpenses'
-import { formatDate, bgnToEur } from '@/utils/formatters'
+import { formatDate } from '@/utils/formatters'
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { exportExpensesToExcel } from '@/utils/excelExport'
 import { usePagination } from '@/hooks/usePagination'
@@ -96,16 +96,16 @@ export default function ExpensesPage() {
     totalItems,
   } = usePagination(filteredExpenses, 20)
 
-  // Calculate stats - Use EUR amounts (amountEUR if exists, otherwise convert from BGN)
+  // Calculate stats - Use BGN amounts (amount field stores BGN values)
   const expensesByCategory = expenses?.reduce(
     (acc, exp) => {
-      acc[exp?.category] = (acc[exp?.category] || 0) + (exp?.amountEUR ?? bgnToEur(exp?.amount ?? 0))
+      acc[exp?.category] = (acc[exp?.category] || 0) + (exp?.amount ?? 0)
       return acc
     },
     {} as Record<string, number>
   )
 
-  const largestExpense = expenses?.length > 0 ? Math?.max(...expenses?.map((e) => e?.amountEUR ?? bgnToEur(e?.amount ?? 0))) : 0
+  const largestExpense = expenses?.length > 0 ? Math?.max(...expenses?.map((e) => e?.amount ?? 0)) : 0
   const topCategory = Object.entries(expensesByCategory).sort((a, b) => b[1] - a[1])[0]
 
   // This month expenses
@@ -117,7 +117,7 @@ export default function ExpensesPage() {
       expenseDate?.getFullYear() === now?.getFullYear()
     )
   })
-  const monthTotal = thisMonthExpenses?.reduce((sum, exp) => sum + (exp?.amountEUR ?? bgnToEur(exp?.amount ?? 0)), 0) || 0
+  const monthTotal = thisMonthExpenses?.reduce((sum, exp) => sum + (exp?.amount ?? 0), 0) || 0
 
   const handleEdit = (expense: Expense) => {
     setEditingExpense(expense)
@@ -433,7 +433,7 @@ export default function ExpensesPage() {
                           </div>
                           <div className="text-right">
                             <div className="text-xl font-bold text-red-600">
-                              {formatCurrency(expense.amountEUR ?? bgnToEur(expense.amount))}
+                              {formatCurrency(expense.amount)}
                             </div>
                             <div className="text-xs text-gray-400 flex items-center gap-1 justify-end">
                               <Calendar className="w-3 h-3" />

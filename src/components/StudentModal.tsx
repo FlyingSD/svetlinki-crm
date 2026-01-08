@@ -776,13 +776,14 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
                       <input
                         type="date"
                         className="w-full px-3 py-2 bg-white border border-purple-200 rounded-lg focus:ring-2 focus:ring-purple-500 text-sm"
-                        value={discountFormData.startDate.toISOString().split('T')[0]}
-                        onChange={(e) =>
-                          setDiscountFormData({
-                            ...discountFormData,
-                            startDate: new Date(e.target.value),
-                          })
-                        }
+                        value={discountFormData.startDate instanceof Date && !isNaN(discountFormData.startDate.getTime()) ? discountFormData.startDate.toISOString().split('T')[0] : ''}
+                        onChange={(e) => {
+                          const dateValue = e.target.value
+                          if (!dateValue) return
+                          const newDate = new Date(dateValue)
+                          if (isNaN(newDate.getTime())) return
+                          setDiscountFormData({ ...discountFormData, startDate: newDate })
+                        }}
                       />
                     </div>
                     <div>
@@ -790,13 +791,14 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
                       <input
                         type="date"
                         className="w-full px-3 py-2 bg-white border border-purple-200 rounded-lg focus:ring-2 focus:ring-purple-500 text-sm"
-                        value={discountFormData.endDate.toISOString().split('T')[0]}
-                        onChange={(e) =>
-                          setDiscountFormData({
-                            ...discountFormData,
-                            endDate: new Date(e.target.value),
-                          })
-                        }
+                        value={discountFormData.endDate instanceof Date && !isNaN(discountFormData.endDate.getTime()) ? discountFormData.endDate.toISOString().split('T')[0] : ''}
+                        onChange={(e) => {
+                          const dateValue = e.target.value
+                          if (!dateValue) return
+                          const newDate = new Date(dateValue)
+                          if (isNaN(newDate.getTime())) return
+                          setDiscountFormData({ ...discountFormData, endDate: newDate })
+                        }}
                       />
                     </div>
                   </div>
@@ -905,8 +907,14 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
                     type="date"
                     required
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all text-gray-900"
-                    value={formData?.dueDate instanceof Date ? formData?.dueDate?.toISOString().split('T')[0] : ''}
-                    onChange={(e) => setFormData({ ...formData, dueDate: new Date(e?.target.value) })}
+                    value={formData?.dueDate instanceof Date && !isNaN(formData?.dueDate.getTime()) ? formData?.dueDate?.toISOString().split('T')[0] : ''}
+                    onChange={(e) => {
+                      const dateValue = e?.target.value
+                      if (!dateValue) return
+                      const newDate = new Date(dateValue)
+                      if (isNaN(newDate.getTime())) return
+                      setFormData({ ...formData, dueDate: newDate })
+                    }}
                   />
                   <p className="text-xs text-gray-500 mt-1">За месечна такса</p>
                 </div>
@@ -917,13 +925,17 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
                   <input
                     type="date"
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all text-gray-900"
-                    value={formData?.dateOfBirth instanceof Date ? formData?.dateOfBirth?.toISOString().split('T')[0] : ''}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        dateOfBirth: e?.target.value ? new Date(e?.target.value) : undefined,
-                      })
-                    }
+                    value={formData?.dateOfBirth instanceof Date && !isNaN(formData?.dateOfBirth.getTime()) ? formData?.dateOfBirth?.toISOString().split('T')[0] : ''}
+                    onChange={(e) => {
+                      const dateValue = e?.target.value
+                      if (!dateValue) {
+                        setFormData({ ...formData, dateOfBirth: undefined })
+                        return
+                      }
+                      const newDate = new Date(dateValue)
+                      if (isNaN(newDate.getTime())) return
+                      setFormData({ ...formData, dateOfBirth: newDate })
+                    }}
                   />
                   <p className="text-xs text-gray-500 mt-1">Опционално</p>
                 </div>

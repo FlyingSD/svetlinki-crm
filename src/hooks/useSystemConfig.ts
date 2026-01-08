@@ -5,6 +5,9 @@ import { COLLECTIONS } from '@/lib/collections'
 import { useAuth } from './useAuth'
 import toast from 'react-hot-toast'
 
+// One-time fix flag (persists across component remounts but not page reloads)
+let currencyFixApplied = false
+
 // Currency configuration
 export interface CurrencyConfig {
   primaryCurrency: 'BGN' | 'EUR'
@@ -100,6 +103,54 @@ export function useSystemConfig() {
 
         if (docSnap.exists()) {
           const data = docSnap.data()
+
+          // 🔧 AUTO-FIX: If currency config is wrong (EUR primary or showBoth=false), fix it once
+          const needsFix = !currencyFixApplied && (
+            data.currency?.primaryCurrency === 'EUR' ||
+            data.currency?.showBothCurrencies === false
+          )
+
+          if (needsFix) {
+            console.log('🔧 Auto-fixing currency config: setting BGN primary + showBothCurrencies')
+            currencyFixApplied = true
+
+            // Fix the config in Firestore
+            await setDoc(
+              docRef,
+              {
+                currency: {
+                  primaryCurrency: 'BGN',
+                  bgnToEurRate: 1.95583,
+                  showBothCurrencies: true,
+                },
+                updatedAt: serverTimestamp(),
+              },
+              { merge: true }
+            )
+
+            // Use fixed values
+            setConfig({
+              id: docSnap.id,
+              paymentMethods: data.paymentMethods || DEFAULT_SYSTEM_CONFIG.paymentMethods,
+              paymentArticles: data.paymentArticles || DEFAULT_SYSTEM_CONFIG.paymentArticles,
+              expenseCategories: data.expenseCategories || DEFAULT_SYSTEM_CONFIG.expenseCategories,
+              eventTypes: data.eventTypes || DEFAULT_SYSTEM_CONFIG.eventTypes,
+              inventoryCategories:
+                data.inventoryCategories || DEFAULT_SYSTEM_CONFIG.inventoryCategories,
+              stockReasons: data.stockReasons || DEFAULT_SYSTEM_CONFIG.stockReasons,
+              studyTypes: data.studyTypes || DEFAULT_SYSTEM_CONFIG.studyTypes,
+              relationshipTypes: data.relationshipTypes || DEFAULT_SYSTEM_CONFIG.relationshipTypes,
+              currency: {
+                primaryCurrency: 'BGN',
+                bgnToEurRate: 1.95583,
+                showBothCurrencies: true,
+              },
+              updatedBy: data.updatedBy,
+              updatedAt: data.updatedAt,
+            })
+            return
+          }
+
           setConfig({
             id: docSnap.id,
             paymentMethods: data.paymentMethods || DEFAULT_SYSTEM_CONFIG.paymentMethods,

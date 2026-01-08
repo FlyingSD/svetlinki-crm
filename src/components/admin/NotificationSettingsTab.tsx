@@ -174,7 +174,9 @@ const CATEGORIES: CategoryConfig[] = [
       { key: 'payment_reminder_7days', label: '7 дни преди', tooltip: 'Първо напомняне - 7 дни преди падежа' },
       { key: 'payment_reminder_3days', label: '3 дни преди', tooltip: 'Второ напомняне - 3 дни преди падежа' },
       { key: 'payment_reminder_1day', label: '1 ден преди', tooltip: 'Спешно напомняне - 1 ден преди падежа' },
-      { key: 'payment_overdue_default', label: 'При просрочие', tooltip: 'Известие когато плащането е просрочено' },
+      { key: 'payment_overdue_1day', label: '1 ден просрочие', tooltip: 'Известие на първия ден след падежа' },
+      { key: 'payment_overdue_3days', label: '3 дни просрочие', tooltip: 'Известие на третия ден след падежа' },
+      { key: 'payment_overdue_7days', label: '7 дни просрочие', tooltip: 'Известие на седмия ден след падежа' },
     ],
   },
   {

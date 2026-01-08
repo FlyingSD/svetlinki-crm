@@ -245,9 +245,17 @@ function ExpenseModal({ expense, onClose }: ExpenseModalProps) {
                   required
                   className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all bg-gray-50"
                   value={
-                    formData?.date instanceof Date ? formData?.date.toISOString().split('T')[0] : ''
+                    formData?.date instanceof Date && !isNaN(formData?.date.getTime())
+                      ? formData?.date.toISOString().split('T')[0]
+                      : ''
                   }
-                  onChange={(e) => setFormData({ ...formData, date: new Date(e?.target.value) })}
+                  onChange={(e) => {
+                    const dateValue = e?.target.value
+                    if (!dateValue) return
+                    const newDate = new Date(dateValue)
+                    if (isNaN(newDate.getTime())) return
+                    setFormData({ ...formData, date: newDate })
+                  }}
                 />
               </div>
 

@@ -17,6 +17,7 @@ import TeacherLoginPage from '@/pages/TeacherLoginPage'
 const AdminLoginPage = lazy(() => import('@/pages/AdminLoginPage'))
 const ParentRegisterPage = lazy(() => import('@/pages/ParentRegisterPage'))
 const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage'))
+const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage'))
 const LinkStudentPage = lazy(() => import('@/pages/LinkStudentPage'))
 
 // Lazy load all page components for code splitting
@@ -144,6 +145,18 @@ export default function App() {
                 !user ? (
                   <Suspense fallback={<PageLoader />}>
                     <ForgotPasswordPage />
+                  </Suspense>
+                ) : (
+                  <Navigate to="/" replace />
+                )
+              }
+            />
+            <Route
+              path="/reset-password"
+              element={
+                !user ? (
+                  <Suspense fallback={<PageLoader />}>
+                    <ResetPasswordPage />
                   </Suspense>
                 ) : (
                   <Navigate to="/" replace />

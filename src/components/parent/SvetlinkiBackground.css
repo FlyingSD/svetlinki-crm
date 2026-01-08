@@ -1049,20 +1049,21 @@
 /* ============================================================================
  * Autofill Override for Dark Theme Inputs
  * Browser autofill adds white backgrounds - override with dark styling
+ * SCOPED: Only applies within .dark-theme-inputs containers
  * ============================================================================ */
 
-input:-webkit-autofill,
-input:-webkit-autofill:hover,
-input:-webkit-autofill:focus,
-input:-webkit-autofill:active {
+.dark-theme-inputs input:-webkit-autofill,
+.dark-theme-inputs input:-webkit-autofill:hover,
+.dark-theme-inputs input:-webkit-autofill:focus,
+.dark-theme-inputs input:-webkit-autofill:active {
   -webkit-box-shadow: 0 0 0 1000px rgba(255, 255, 255, 0.1) inset !important;
   -webkit-text-fill-color: white !important;
   transition: background-color 5000s ease-in-out 0s;
   caret-color: white;
 }
 
-/* Firefox autofill */
-input:autofill {
+/* Firefox autofill - scoped to dark theme */
+.dark-theme-inputs input:autofill {
   background-color: rgba(255, 255, 255, 0.1) !important;
   color: white !important;
 }

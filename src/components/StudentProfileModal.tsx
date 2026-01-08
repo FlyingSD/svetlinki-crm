@@ -26,7 +26,7 @@ import {
   Send,
 } from 'lucide-react'
 import { Student, Payment, ParentNote } from '@/types'
-import { formatDate, bgnToEur } from '@/utils/formatters'
+import { formatDate } from '@/utils/formatters'
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { useAuth } from '@/hooks/useAuth'
 import { usePaymentsByStudent } from '@/hooks/usePayments'

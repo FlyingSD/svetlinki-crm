@@ -32,7 +32,7 @@ import {
 import { useStudents } from '@/hooks/useStudents'
 import { usePayments } from '@/hooks/usePayments'
 import { exportParentsToExcel } from '@/utils/excelExport'
-import { formatDate, bgnToEur } from '@/utils/formatters'
+import { formatDate } from '@/utils/formatters'
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { usePagination } from '@/hooks/usePagination'
 import { Parent, Student } from '@/types'

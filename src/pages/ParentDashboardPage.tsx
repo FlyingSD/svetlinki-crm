@@ -5,7 +5,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useStudentsByParent } from '@/hooks/useStudents'
 import { usePaymentsByParent } from '@/hooks/usePayments'
 import { useHomeworkByStudent } from '@/hooks/useHomework'
-import { formatDate, bgnToEur } from '@/utils/formatters'
+import { formatDate } from '@/utils/formatters'
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { Link } from 'react-router-dom'
 

@@ -20,7 +20,7 @@ import {
   useInvoiceStats,
   useMarkInvoicePaid,
 } from '@/hooks/useInvoices'
-import { formatDate, bgnToEur } from '@/utils/formatters'
+import { formatDate } from '@/utils/formatters'
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { exportInvoicesToExcel } from '@/utils/excelExport'
 import { generateInvoicePDF } from '@/utils/pdfGenerator'

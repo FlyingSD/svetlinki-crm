@@ -144,6 +144,9 @@ export default function LoginPage() {
                   type="password"
                   required
                   data-testid="login-password-input"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck="false"
                   className="w-full bg-gray-50/50 border border-gray-200 rounded-2xl py-3.5 pl-12 pr-4 text-gray-900 placeholder-gray-400 outline-none focus:border-amber-400 focus:ring-4 focus:ring-amber-100 transition-all duration-300"
                   placeholder="••••••••"
                   value={formData.password}

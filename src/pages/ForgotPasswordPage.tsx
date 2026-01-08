@@ -2,14 +2,16 @@
  * Forgot Password Page
  * Password reset page for parents and teachers
  * Dark glassmorphism theme matching parent portal
+ * Uses custom Cloud Function to send emails via Trigger Email extension
+ * (avoids Firebase's default password reset emails going to spam)
  */
 
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { useAuth } from '@/hooks/useAuth'
 import { Mail, ArrowLeft, CheckCircle, KeyRound } from 'lucide-react'
 import toast from 'react-hot-toast'
 import SvetlinkiBackground from '@/components/parent/SvetlinkiBackground'
+import { getFunctions, httpsCallable } from 'firebase/functions'
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
@@ -18,7 +20,6 @@ export default function ForgotPasswordPage() {
 
   const [searchParams] = useSearchParams()
   const role = searchParams?.get('role') || 'parent'
-  const { resetPassword } = useAuth()
 
   const isParent = role === 'parent'
   const loginPath = isParent ? '/login/parent' : '/login/teacher'
@@ -34,17 +35,24 @@ export default function ForgotPasswordPage() {
 
     try {
       setLoading(true)
-      await resetPassword(email)
+
+      // Use custom Cloud Function for password reset
+      // This sends emails via Trigger Email extension (avoids spam folder)
+      const functions = getFunctions(undefined, 'europe-west1')
+      const requestPasswordReset = httpsCallable(functions, 'requestPasswordReset')
+
+      await requestPasswordReset({ email })
       setSuccess(true)
     } catch (error) {
-      // Error handled by useAuth
+      console.error('Password reset error:', error)
+      toast?.error('Грешка при изпращане на имейл. Моля, опитайте отново.')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden dark-theme-inputs">
       <SvetlinkiBackground />
 
       <div className="max-w-md w-full relative z-10">
