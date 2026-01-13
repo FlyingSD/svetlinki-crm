@@ -685,7 +685,7 @@ export function getTodaysLessons(
 
       lessons.push({
         type: 'group',
-        id: `${group.name}-${todaySchedule.startTime}`, // Unique ID per lesson time
+        id: group.name, // Use group NAME since students store group name, not ID
         name: group.name,
         time: todaySchedule.startTime,
         endTime: todaySchedule.endTime,

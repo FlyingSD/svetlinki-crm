@@ -18,15 +18,17 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children, allowedRoles, redirectTo }: ProtectedRouteProps) {
-  const { user, userData, loading } = useAuth()
+  const { user, userData, loading, userDataLoading } = useAuth()
   const { getEffectiveRole } = useViewAs()
   const location = useLocation()
 
   // Detect parent portal route for theme-appropriate loading
   const isParentRoute = location.pathname.startsWith('/parent')
 
-  // Show loading state while checking authentication
-  if (loading) {
+  // Show loading state while checking authentication and user data
+  // 🔧 FIX: Also check userDataLoading to prevent race condition where
+  // userData is null (defaults to 'parent' role) before Firestore fetch completes
+  if (loading || userDataLoading) {
     // Use dark theme for parent portal
     if (isParentRoute) {
       return <ParentHomeSkeleton />
@@ -114,12 +116,14 @@ interface FeatureProtectedRouteProps {
  * ```
  */
 export function FeatureProtectedRoute({ children, feature }: FeatureProtectedRouteProps) {
-  const { user, userData, loading: authLoading } = useAuth()
+  const { user, userData, loading: authLoading, userDataLoading } = useAuth()
   const { getEffectiveRole } = useViewAs()
   const { hasFeatureAccess, loading: permissionsLoading } = useFeaturePermissions()
 
-  // Show loading state while checking authentication and permissions
-  if (authLoading || permissionsLoading) {
+  // Show loading state while checking authentication, user data, and permissions
+  // 🔧 FIX: Also check userDataLoading to prevent race condition where
+  // userData is null (defaults to 'parent' role) before Firestore fetch completes
+  if (authLoading || userDataLoading || permissionsLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center">

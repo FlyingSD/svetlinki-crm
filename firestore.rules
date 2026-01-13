@@ -96,7 +96,12 @@ service cloud.firestore {
 
     // --- PAYMENTS ---
     match /payments/{paymentId} {
-      allow read: if isAdminOrTeacher() || (isParent() && request.auth.uid in get(/databases/$(database)/documents/students/$(resource.data.studentId)).data.parentIds);
+      // Parents can read payments for their linked children (via studentIds in user doc)
+      // Note: Uses direct get() instead of isParent() to avoid double getUserData() call
+      allow read: if isAdminOrTeacher() ||
+        (isAuthenticated() &&
+         resource.data.studentId != null &&
+         resource.data.studentId in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.studentIds);
       allow create: if isAdminOrTeacher(); // Admins and teachers create payments
       allow update: if isAdminOrTeacher(); // Admins and teachers edit payments
       allow delete: if isAdmin(); // Only admins delete payments
@@ -140,7 +145,7 @@ service cloud.firestore {
       allow write: if isAdminOrTeacher(); // Only admins and teachers manage inventory
     }
 
-    match /stock_transactions/{transactionId} {
+    match /stockTransactions/{transactionId} {
       allow read: if isAuthenticated();
       allow write: if isAdminOrTeacher();
     }
@@ -185,7 +190,12 @@ service cloud.firestore {
 
     // --- FINANCIAL ---
     match /invoices/{invoiceId} {
-      allow read: if isAdminOrTeacher() || (isParent() && request.auth.uid in get(/databases/$(database)/documents/students/$(resource.data.studentId)).data.parentIds);
+      // Parents can read invoices for their linked children (via studentIds in user doc)
+      // Note: Uses direct get() instead of isParent() to avoid double getUserData() call
+      allow read: if isAdminOrTeacher() ||
+        (isAuthenticated() &&
+         resource.data.studentId != null &&
+         resource.data.studentId in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.studentIds);
       allow write: if isAdmin(); // Only admins manage invoices
     }
 

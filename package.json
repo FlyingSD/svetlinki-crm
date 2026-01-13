@@ -47,6 +47,8 @@
     "exceljs": "^4.4.0",
     "firebase": "^12.7.0",
     "framer-motion": "^12.23.26",
+    "html2canvas": "^1.4.1",
+    "html2pdf.js": "^0.13.0",
     "jspdf": "^3.0.3",
     "jspdf-autotable": "^5.0.2",
     "lucide-react": "^0.294.0",

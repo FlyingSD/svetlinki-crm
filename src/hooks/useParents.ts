@@ -187,101 +187,88 @@ export function useParents(options?: { limit?: number }) {
         unsubscribe1()
         unsubscribe2()
       }
-    } else if (isTeacher && userData?.assignedGroups && userData.assignedGroups.length > 0) {
-      // Teachers see only parents of students in their assigned groups
-      // Step 1: Get students in teacher's groups
-      const studentsCollectionRef = collection(db, COLLECTIONS?.STUDENTS)
-      const studentsQuery = query(
-        studentsCollectionRef,
-        where('group', 'in', userData.assignedGroups)
-      )
+    } else if (isTeacher) {
+      // 🔧 FIX: Teachers see ALL parents (same as admins)
+      // Teachers can view all parents but can only edit students/groups they're assigned to
+      const parentsQuery = pageSize
+        ? query(parentsCollection, orderBy('name'), limit(pageSize))
+        : query(parentsCollection, orderBy('name'))
 
-      const unsubscribe = onSnapshot(
-        studentsQuery,
-        async (studentsSnapshot) => {
-          try {
-            // Step 2: Extract parent IDs from those students
-            const parentIdSet = new Set<string>()
-            studentsSnapshot?.forEach((doc) => {
-              const student = doc?.data()
-              student?.parentIds?.forEach((id: string) => parentIdSet?.add(id))
-            })
+      // Query for users with role: 'parent' (Parent Portal users)
+      const parentUsersQuery = query(usersCollection, where('role', '==', 'parent'))
 
-            if (parentIdSet.size === 0) {
-              setParents([])
-              setLoading(false)
-              return
-            }
+      // Store results from both collections
+      let legacyParents: Parent[] = []
+      let portalParents: Parent[] = []
 
-            // Step 3: Query parents with those IDs from BOTH collections
-            const parentIds = Array.from(parentIdSet)
-            const batches: string[][] = []
-            for (let i = 0; i < parentIds?.length; i += 10) {
-              batches?.push(parentIds?.slice(i, i + 10))
-            }
+      const updateCombinedParents = () => {
+        // Combine and dedupe by email (prefer legacy parents collection)
+        const emailSet = new Set<string>()
+        const combined: Parent[] = []
 
-            const allParents: Parent[] = []
-            const foundEmails = new Set<string>()
-
-            // Query legacy parents collection
-            for (const batch of batches) {
-              try {
-                const legacyParentsQuery = query(parentsCollection, where('__name__', 'in', batch))
-                const parentsSnapshot = await getDocs(legacyParentsQuery)
-                parentsSnapshot?.forEach((doc) => {
-                  const parent = { id: doc?.id, ...doc?.data() } as Parent
-                  allParents.push(parent)
-                  if (parent.email) {
-                    foundEmails.add(parent.email.toLowerCase())
-                  }
-                })
-              } catch (err) {
-                console.error('Error fetching from parents collection:', err)
-              }
-            }
-
-            // Query users collection for parents (Parent Portal users)
-            for (const batch of batches) {
-              try {
-                const portalParentsQuery = query(
-                  usersCollection,
-                  where('__name__', 'in', batch),
-                  where('role', '==', 'parent')
-                )
-                const usersSnapshot = await getDocs(portalParentsQuery)
-                usersSnapshot?.forEach((doc) => {
-                  const userData = { id: doc.id, ...doc.data() } as User
-                  // Only add if not already found in legacy collection (by email)
-                  if (!userData.email || !foundEmails.has(userData.email.toLowerCase())) {
-                    allParents.push(userToParent(userData))
-                  }
-                })
-              } catch (err) {
-                console.error('Error fetching from users collection:', err)
-              }
-            }
-
-            // Sort by name
-            allParents.sort((a, b) => (a.name || '').localeCompare(b.name || ''))
-            setParents(allParents)
-            setLoading(false)
-            setError(null)
-          } catch (err) {
-            console.error('Error fetching parents for teacher:', err)
-            setError(err as Error)
-            setLoading(false)
-            toast?.error(ERROR_MESSAGES?.LOAD_PARENTS_ERROR)
+        // Add legacy parents first (they have priority)
+        legacyParents.forEach((p) => {
+          combined.push(p)
+          if (p.email) {
+            emailSet.add(p.email.toLowerCase())
           }
+        })
+
+        // Add portal parents that don't already exist in legacy
+        portalParents.forEach((p) => {
+          if (!p.email || !emailSet.has(p.email.toLowerCase())) {
+            combined.push(p)
+          }
+        })
+
+        // Sort by name
+        combined.sort((a, b) => (a.name || '').localeCompare(b.name || ''))
+        setParents(combined)
+        setLoading(false)
+        setError(null)
+      }
+
+      const unsubscribe1 = onSnapshot(
+        parentsQuery,
+        (snapshot) => {
+          legacyParents = []
+          snapshot?.forEach((doc) => {
+            legacyParents.push({
+              id: doc?.id,
+              ...doc?.data(),
+            } as Parent)
+          })
+          updateCombinedParents()
         },
         (err) => {
-          console.error('Error fetching students:', err)
+          console.error('Error fetching legacy parents:', err)
           setError(err as Error)
           setLoading(false)
           toast?.error(ERROR_MESSAGES?.LOAD_PARENTS_ERROR)
         }
       )
 
-      return () => unsubscribe()
+      const unsubscribe2 = onSnapshot(
+        parentUsersQuery,
+        (snapshot) => {
+          portalParents = []
+          snapshot?.forEach((doc) => {
+            const userData = { id: doc.id, ...doc.data() } as User
+            portalParents.push(userToParent(userData))
+          })
+          updateCombinedParents()
+        },
+        (err) => {
+          console.error('Error fetching portal parents:', err)
+          // Don't fail completely if portal parents fail
+          setLoading(false)
+        }
+      )
+
+      return () => {
+        unsubscribe1()
+        unsubscribe2()
+      }
     } else if (isParent) {
       // Parents see only themselves (not implemented as parents don't use ParentsPage)
       // If needed, return empty array or their own parent record

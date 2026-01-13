@@ -2,7 +2,7 @@ import { UserRole, Permission, ROLE_PERMISSIONS } from '@/types'
 
 // Minimal user interface for permission checks
 interface UserWithRole {
-  role?: UserRole | string | null
+  role?: UserRole | null
 }
 
 /**

@@ -63,13 +63,13 @@ export function usePrimaryAmount() {
 
       if (primaryCurrency === 'EUR') {
         // EUR primary: prefer amountEUR, fallback to converted amount
-        if (item.amountEUR != null) return item.amountEUR
-        if (item.amount != null) return Number((item.amount / bgnToEurRate).toFixed(2))
+        if (typeof item.amountEUR === 'number') return item.amountEUR
+        if (typeof item.amount === 'number') return Number((item.amount / bgnToEurRate).toFixed(2))
         return 0
       } else {
         // BGN primary: prefer amount, fallback to converted amountEUR
-        if (item.amount != null) return item.amount
-        if (item.amountEUR != null) return Number((item.amountEUR * bgnToEurRate).toFixed(2))
+        if (typeof item.amount === 'number') return item.amount
+        if (typeof item.amountEUR === 'number') return Number((item.amountEUR * bgnToEurRate).toFixed(2))
         return 0
       }
     },
@@ -84,12 +84,12 @@ export function usePrimaryAmount() {
       if (!student) return 0
 
       if (primaryCurrency === 'EUR') {
-        if (student.feeEUR != null) return student.feeEUR
-        if (student.fee != null) return Number((student.fee / bgnToEurRate).toFixed(2))
+        if (typeof student.feeEUR === 'number') return student.feeEUR
+        if (typeof student.fee === 'number') return Number((student.fee / bgnToEurRate).toFixed(2))
         return 0
       } else {
-        if (student.fee != null) return student.fee
-        if (student.feeEUR != null) return Number((student.feeEUR * bgnToEurRate).toFixed(2))
+        if (typeof student.fee === 'number') return student.fee
+        if (typeof student.feeEUR === 'number') return Number((student.feeEUR * bgnToEurRate).toFixed(2))
         return 0
       }
     },
@@ -104,12 +104,12 @@ export function usePrimaryAmount() {
       if (!group) return 0
 
       if (primaryCurrency === 'EUR') {
-        if (group.priceEUR != null) return group.priceEUR
-        if (group.price != null) return Number((group.price / bgnToEurRate).toFixed(2))
+        if (typeof group.priceEUR === 'number') return group.priceEUR
+        if (typeof group.price === 'number') return Number((group.price / bgnToEurRate).toFixed(2))
         return 0
       } else {
-        if (group.price != null) return group.price
-        if (group.priceEUR != null) return Number((group.priceEUR * bgnToEurRate).toFixed(2))
+        if (typeof group.price === 'number') return group.price
+        if (typeof group.priceEUR === 'number') return Number((group.priceEUR * bgnToEurRate).toFixed(2))
         return 0
       }
     },

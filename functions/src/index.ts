@@ -212,7 +212,10 @@ export const setUserRole = functions.region('europe-west1').https.onCall(async (
   }
 
   try {
-    const { userId, role, groups = [], studentIds = [] } = data
+    const { userId, role } = data
+    // 🔧 FIX: Use nullish coalescing because Firebase serializes undefined as null
+    const groups = data.groups ?? []
+    const studentIds = data.studentIds ?? []
 
     // Set custom claims in Auth
     const customClaims: CustomClaims = {
@@ -329,7 +332,10 @@ export const createUserByAdmin = functions.region('europe-west1').https.onCall(a
   }
 
   try {
-    const { email, password, name, role, phone, assignedGroups = [] } = data
+    const { email, password, name, role, phone } = data
+    // 🔧 FIX: Use nullish coalescing because Firebase serializes undefined as null
+    // and JS default values only work for undefined, not null
+    const assignedGroups = data.assignedGroups ?? []
 
     // 1. Create Firebase Auth user using Admin SDK (won't log out caller!)
     const userRecord = await admin.auth().createUser({
