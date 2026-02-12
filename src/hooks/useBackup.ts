@@ -114,7 +114,11 @@ export function useBackup() {
    */
   const exportFullBackup = async (): Promise<void> => {
     if (!user || !userData) {
-      toast.error('You must be logged in to create a backup')
+      toast.error('Трябва да сте влезли в системата')
+      return
+    }
+    if (userData.role !== 'admin') {
+      toast.error('Само администратори могат да създават backup')
       return
     }
 
@@ -191,7 +195,11 @@ export function useBackup() {
    */
   const exportSelectiveBackup = async (selectedCollections: string[]): Promise<void> => {
     if (!user || !userData) {
-      toast.error('You must be logged in to create a backup')
+      toast.error('Трябва да сте влезли в системата')
+      return
+    }
+    if (userData.role !== 'admin') {
+      toast.error('Само администратори могат да създават backup')
       return
     }
 
@@ -271,7 +279,11 @@ export function useBackup() {
    */
   const exportToExcel = async (selectedCollections: string[]): Promise<void> => {
     if (!user || !userData) {
-      toast.error('You must be logged in to export')
+      toast.error('Трябва да сте влезли в системата')
+      return
+    }
+    if (userData.role !== 'admin') {
+      toast.error('Само администратори могат да експортират данни')
       return
     }
 
@@ -353,7 +365,11 @@ export function useBackup() {
    */
   const exportToSQL = async (selectedCollections: string[]): Promise<void> => {
     if (!user || !userData) {
-      toast.error('You must be logged in to export')
+      toast.error('Трябва да сте влезли в системата')
+      return
+    }
+    if (userData.role !== 'admin') {
+      toast.error('Само администратори могат да експортират данни')
       return
     }
 
@@ -489,7 +505,14 @@ export function useBackup() {
     if (!user || !userData) {
       return {
         success: false,
-        message: 'Трябва да сте влезли за да възстановите backup',
+        message: 'Трябва да сте влезли в системата',
+        restoredCount: 0,
+      }
+    }
+    if (userData.role !== 'admin') {
+      return {
+        success: false,
+        message: 'Само администратори могат да възстановяват backup',
         restoredCount: 0,
       }
     }
