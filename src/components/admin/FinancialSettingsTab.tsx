@@ -20,8 +20,8 @@ import { cleanExpiredDiscounts } from '@/utils/cleanExpiredDiscounts'
 interface FinancialSettings {
   // Currency
   defaultCurrency: 'BGN' | 'EUR'
-  exchangeRateBGNtoEUR: number
-  exchangeRateEURtoBGN: number
+  exchangeRateBGNToEUR: number
+  exchangeRateEURToBGN: number
   showBothCurrencies: boolean
   lastExchangeRateUpdate?: Date
 
@@ -45,8 +45,8 @@ interface FinancialSettings {
 
 const DEFAULT_SETTINGS: FinancialSettings = {
   defaultCurrency: 'BGN', // Primary currency is BGN (Bulgarian Lev)
-  exchangeRateBGNtoEUR: 1.95583, // Fixed rate by Bulgarian National Bank (1 EUR = 1.95583 BGN)
-  exchangeRateEURtoBGN: 0.5113,
+  exchangeRateBGNToEUR: 1.95583, // Fixed rate by Bulgarian National Bank (1 EUR = 1.95583 BGN)
+  exchangeRateEURToBGN: 0.5113,
   showBothCurrencies: true, // Show both currencies (BGN first, EUR in parentheses)
   vatRate: 20,
   vatEnabled: true,
@@ -93,7 +93,7 @@ export default function FinancialSettingsTab() {
     }
 
     // Validation
-    if (settings.exchangeRateBGNtoEUR <= 0 || settings.exchangeRateEURtoBGN <= 0) {
+    if (settings.exchangeRateBGNToEUR <= 0 || settings.exchangeRateEURToBGN <= 0) {
       toast.error('Валутните курсове трябва да са положителни числа')
       return
     }
@@ -135,7 +135,7 @@ export default function FinancialSettingsTab() {
         {
           currency: {
             primaryCurrency: settings.defaultCurrency,
-            bgnToEurRate: settings.exchangeRateBGNtoEUR,
+            bgnToEurRate: settings.exchangeRateBGNToEUR,
             showBothCurrencies: settings.showBothCurrencies,
           },
           updatedBy: user.uid,
@@ -153,18 +153,18 @@ export default function FinancialSettingsTab() {
     }
   }
 
-  const handleExchangeRateChange = (field: 'BGNtoEUR' | 'EURtoBGN', value: number) => {
-    if (field === 'BGNtoEUR') {
+  const handleExchangeRateChange = (field: 'BGNToEUR' | 'EURToBGN', value: number) => {
+    if (field === 'BGNToEUR') {
       setSettings({
         ...settings,
-        exchangeRateBGNtoEUR: value,
-        exchangeRateEURtoBGN: value > 0 ? parseFloat((1 / value).toFixed(4)) : 0,
+        exchangeRateBGNToEUR: value,
+        exchangeRateEURToBGN: value > 0 ? parseFloat((1 / value).toFixed(4)) : 0,
       })
     } else {
       setSettings({
         ...settings,
-        exchangeRateEURtoBGN: value,
-        exchangeRateBGNtoEUR: value > 0 ? parseFloat((1 / value).toFixed(4)) : 0,
+        exchangeRateEURToBGN: value,
+        exchangeRateBGNToEUR: value > 0 ? parseFloat((1 / value).toFixed(4)) : 0,
       })
     }
   }
@@ -232,7 +232,7 @@ export default function FinancialSettingsTab() {
           student.baseFee &&
           student.baseFee > student.fee
         ) {
-          console.log(`✅ Student ${student.name} already has discount ${discount.id} linked`)
+          console.log(`Student ${student.id} already has discount ${discount.id} linked`)
           continue
         }
 
@@ -268,7 +268,7 @@ export default function FinancialSettingsTab() {
         })
 
         console.log(
-          `✅ Linked discount ${discount.id} to ${student.name}: baseFee=${originalBaseFee}, fee=${discountedFee}`
+          `Linked discount ${discount.id} to student ${student.id}: baseFee=${originalBaseFee}, fee=${discountedFee}`
         )
         linkedCount++
       }
@@ -375,7 +375,7 @@ export default function FinancialSettingsTab() {
           const discount = discounts.find((d) => d.id === student.discountId)
 
           if (!discount) {
-            console.warn(`Student ${student.name} has invalid discountId: ${student.discountId}`)
+            console.warn(`Student ${student.id} has invalid discountId: ${student.discountId}`)
             skippedCount++
             continue
           }
@@ -405,7 +405,7 @@ export default function FinancialSettingsTab() {
           })
 
           console.log(
-            `✅ Repaired ${student.name}: fee=${student.fee}, baseFee=${calculatedBaseFee}`
+            `Repaired student ${student.id}: fee=${student.fee}, baseFee=${calculatedBaseFee}`
           )
           repairedCount++
         }
@@ -479,13 +479,13 @@ export default function FinancialSettingsTab() {
               type="number"
               step="0.0001"
               min="0"
-              value={settings.exchangeRateBGNtoEUR}
-              onChange={(e) => handleExchangeRateChange('BGNtoEUR', parseFloat(e.target.value))}
+              value={settings.exchangeRateBGNToEUR}
+              onChange={(e) => handleExchangeRateChange('BGNToEUR', parseFloat(e.target.value))}
               className="input"
               placeholder="1.9600"
             />
             <p className="text-xs text-gray-500 mt-1">
-              1 BGN = {settings.exchangeRateBGNtoEUR} EUR
+              1 BGN = {settings.exchangeRateBGNToEUR} EUR
             </p>
           </div>
 
@@ -495,20 +495,20 @@ export default function FinancialSettingsTab() {
               type="number"
               step="0.0001"
               min="0"
-              value={settings.exchangeRateEURtoBGN}
-              onChange={(e) => handleExchangeRateChange('EURtoBGN', parseFloat(e.target.value))}
+              value={settings.exchangeRateEURToBGN}
+              onChange={(e) => handleExchangeRateChange('EURToBGN', parseFloat(e.target.value))}
               className="input"
               placeholder="0.5102"
             />
             <p className="text-xs text-gray-500 mt-1">
-              1 EUR = {settings.exchangeRateEURtoBGN} BGN
+              1 EUR = {settings.exchangeRateEURToBGN} BGN
             </p>
           </div>
 
           <div className="flex items-end">
             <button
               onClick={() => {
-                handleExchangeRateChange('BGNtoEUR', 1.95583)
+                handleExchangeRateChange('BGNToEUR', 1.95583)
                 toast.success('Курсът е актуализиран към фиксирания курс на БНБ')
               }}
               className="btn btn-ghost w-full"
