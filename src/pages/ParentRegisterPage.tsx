@@ -6,12 +6,30 @@
 
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { collection, query, where, getDocs, doc, updateDoc, serverTimestamp } from 'firebase/firestore'
+import {
+  collection,
+  query,
+  where,
+  getDocs,
+  doc,
+  updateDoc,
+  serverTimestamp,
+} from 'firebase/firestore'
 import { db, auth } from '@/lib/firebase'
 import { COLLECTIONS } from '@/lib/collections'
 import { useAuth } from '@/hooks/useAuth'
 import type { Parent } from '@/types'
-import { Mail, Phone, ArrowLeft, CheckCircle, XCircle, Loader2, UserPlus, Lock, User } from 'lucide-react'
+import {
+  Mail,
+  Phone,
+  ArrowLeft,
+  CheckCircle,
+  XCircle,
+  Loader2,
+  UserPlus,
+  Lock,
+  User,
+} from 'lucide-react'
 import toast from 'react-hot-toast'
 import SvetlinkiBackground from '@/components/parent/SvetlinkiBackground'
 
@@ -34,7 +52,11 @@ export default function ParentRegisterPage() {
     return phoneNum.replace(/[\s\-()]/g, '').replace(/^0/, '+359')
   }
 
-  const checkWhitelist = async (): Promise<{ found: boolean; parentId?: string; parentData?: Parent }> => {
+  const checkWhitelist = async (): Promise<{
+    found: boolean
+    parentId?: string
+    parentData?: Parent
+  }> => {
     const parentsRef = collection(db, COLLECTIONS.PARENTS)
 
     if (email) {
@@ -45,7 +67,7 @@ export default function ParentRegisterPage() {
         return {
           found: true,
           parentId: docData.id,
-          parentData: { id: docData.id, ...docData.data() } as Parent
+          parentData: { id: docData.id, ...docData.data() } as Parent,
         }
       }
     }
@@ -59,7 +81,7 @@ export default function ParentRegisterPage() {
         return {
           found: true,
           parentId: docData.id,
-          parentData: { id: docData.id, ...docData.data() } as Parent
+          parentData: { id: docData.id, ...docData.data() } as Parent,
         }
       }
 
@@ -70,7 +92,7 @@ export default function ParentRegisterPage() {
         return {
           found: true,
           parentId: docData.id,
-          parentData: { id: docData.id, ...docData.data() } as Parent
+          parentData: { id: docData.id, ...docData.data() } as Parent,
         }
       }
     }
@@ -180,205 +202,222 @@ export default function ParentRegisterPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden dark-theme-inputs">
-      <SvetlinkiBackground />
+    <div className="h-dvh overflow-y-auto">
+      <div className="min-h-full flex items-center justify-center p-4 relative dark-theme-inputs">
+        <SvetlinkiBackground />
 
-      <div className="max-w-md w-full relative z-10">
-        {/* Back Button */}
-        <Link
-          to="/"
-          className="inline-flex items-center gap-2 text-white/60 hover:text-[#FDD649] mb-8 transition-colors font-medium group"
-        >
-          <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-          Назад към начална страница
-        </Link>
+        <div className="max-w-md w-full relative z-10">
+          {/* Back Button */}
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 text-white/60 hover:text-[#FDD649] mb-8 transition-colors font-medium group"
+          >
+            <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
+            Назад към начална страница
+          </Link>
 
-        {/* Card */}
-        <div className="glass-panel rounded-3xl p-8 animate-slide-in">
-          {/* Header */}
-          <div className="text-center mb-8">
-            <div className="w-20 h-20 bg-gradient-to-br from-[#FDD649] to-[#E85D26] rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-[#FDD649]/30">
-              <UserPlus className="w-10 h-10 text-[#1A254F]" />
+          {/* Card */}
+          <div className="glass-panel rounded-3xl p-8 animate-slide-in">
+            {/* Header */}
+            <div className="text-center mb-8">
+              <div className="w-20 h-20 bg-gradient-to-br from-[#FDD649] to-[#E85D26] rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-[#FDD649]/30">
+                <UserPlus className="w-10 h-10 text-[#1A254F]" />
+              </div>
+              <h1 className="text-3xl font-bold text-white mb-2">Регистрация</h1>
+              <p className="text-white/70">Само родители в системата могат да се регистрират</p>
             </div>
-            <h1 className="text-3xl font-bold text-white mb-2">Регистрация</h1>
-            <p className="text-white/70">
-              Само родители в системата могат да се регистрират
-            </p>
-          </div>
 
-          {/* Step 1: Verification */}
-          {verificationStatus !== 'found' && (
-            <div className="space-y-5 mb-6">
-              <div className="flex items-center gap-2 mb-4">
-                <span className="w-6 h-6 bg-[#FDD649] text-[#1A254F] rounded-full flex items-center justify-center text-sm font-bold">1</span>
-                <span className="text-white font-semibold">Проверете дали сте в системата</span>
-              </div>
-
-              <div className="group">
-                <label className="block text-sm font-medium text-white/80 mb-1.5 ml-1">Имейл</label>
-                <div className="relative">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/50 group-focus-within:text-[#FDD649] transition-colors" />
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => handleEmailChange(e.target.value)}
-                    placeholder="your@email.com"
-                    className="w-full bg-white/10 border border-white/20 rounded-2xl py-3.5 pl-12 pr-4 text-white placeholder-white/40 outline-none focus:border-[#FDD649] focus:ring-2 focus:ring-[#FDD649]/30 transition-all"
-                    disabled={loading || verificationStatus === 'checking'}
-                  />
+            {/* Step 1: Verification */}
+            {verificationStatus !== 'found' && (
+              <div className="space-y-5 mb-6">
+                <div className="flex items-center gap-2 mb-4">
+                  <span className="w-6 h-6 bg-[#FDD649] text-[#1A254F] rounded-full flex items-center justify-center text-sm font-bold">
+                    1
+                  </span>
+                  <span className="text-white font-semibold">Проверете дали сте в системата</span>
                 </div>
-              </div>
 
-              <div className="flex items-center gap-4">
-                <div className="flex-1 h-px bg-white/20" />
-                <span className="text-white/50 text-sm font-medium">или</span>
-                <div className="flex-1 h-px bg-white/20" />
-              </div>
-
-              <div className="group">
-                <label className="block text-sm font-medium text-white/80 mb-1.5 ml-1">Телефон</label>
-                <div className="relative">
-                  <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/50 group-focus-within:text-[#FDD649] transition-colors" />
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => handlePhoneChange(e.target.value)}
-                    placeholder="0888 123 456"
-                    className="w-full bg-white/10 border border-white/20 rounded-2xl py-3.5 pl-12 pr-4 text-white placeholder-white/40 outline-none focus:border-[#FDD649] focus:ring-2 focus:ring-[#FDD649]/30 transition-all"
-                    disabled={loading || verificationStatus === 'checking'}
-                  />
+                <div className="group">
+                  <label className="block text-sm font-medium text-white/80 mb-1.5 ml-1">
+                    Имейл
+                  </label>
+                  <div className="relative">
+                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/50 group-focus-within:text-[#FDD649] transition-colors" />
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => handleEmailChange(e.target.value)}
+                      placeholder="your@email.com"
+                      className="w-full bg-white/10 border border-white/20 rounded-2xl py-3.5 pl-12 pr-4 text-white placeholder-white/40 outline-none focus:border-[#FDD649] focus:ring-2 focus:ring-[#FDD649]/30 transition-all"
+                      disabled={loading || verificationStatus === 'checking'}
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <button
-                type="button"
-                onClick={handleVerify}
-                disabled={verificationStatus === 'checking' || (!email && !phone)}
-                className="w-full bg-gradient-to-r from-[#FDD649] to-[#E85D26] hover:from-[#E85D26] hover:to-[#FDD649] text-[#1A254F] font-bold py-4 px-6 rounded-2xl shadow-lg shadow-[#FDD649]/30 hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-              >
-                {verificationStatus === 'checking' ? (
-                  <>
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    Проверка...
-                  </>
-                ) : (
-                  'Провери в системата'
-                )}
-              </button>
-
-              {verificationStatus === 'not_found' && (
-                <div className="flex items-center gap-3 p-4 bg-red-500/20 border border-red-500/30 rounded-2xl">
-                  <XCircle className="w-5 h-5 text-red-400 flex-shrink-0" />
-                  <span className="text-white font-medium">Не сте в системата. Обърнете се към училището.</span>
+                <div className="flex items-center gap-4">
+                  <div className="flex-1 h-px bg-white/20" />
+                  <span className="text-white/50 text-sm font-medium">или</span>
+                  <div className="flex-1 h-px bg-white/20" />
                 </div>
-              )}
-            </div>
-          )}
 
-          {/* Step 2: Registration Form (only if verified) */}
-          {verificationStatus === 'found' && (
-            <form onSubmit={handleEmailRegister} className="space-y-5">
-              <div className="flex items-center gap-3 p-4 bg-green-500/20 border border-green-500/30 rounded-2xl mb-6">
-                <CheckCircle className="w-5 h-5 text-green-400 flex-shrink-0" />
-                <span className="text-white font-medium">Намерен! Създайте акаунт.</span>
-              </div>
-
-              <div className="flex items-center gap-2 mb-4">
-                <span className="w-6 h-6 bg-green-500 text-white rounded-full flex items-center justify-center text-sm font-bold">2</span>
-                <span className="text-white font-semibold">Създайте вашия акаунт</span>
-              </div>
-
-              <div className="group">
-                <label className="block text-sm font-medium text-white/80 mb-1.5 ml-1">Име</label>
-                <div className="relative">
-                  <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/50 group-focus-within:text-[#FDD649] transition-colors" />
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Вашето име"
-                    className="w-full bg-white/10 border border-white/20 rounded-2xl py-3.5 pl-12 pr-4 text-white placeholder-white/40 outline-none focus:border-[#FDD649] focus:ring-2 focus:ring-[#FDD649]/30 transition-all"
-                    disabled={loading}
-                    autoFocus
-                  />
+                <div className="group">
+                  <label className="block text-sm font-medium text-white/80 mb-1.5 ml-1">
+                    Телефон
+                  </label>
+                  <div className="relative">
+                    <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/50 group-focus-within:text-[#FDD649] transition-colors" />
+                    <input
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => handlePhoneChange(e.target.value)}
+                      placeholder="0888 123 456"
+                      className="w-full bg-white/10 border border-white/20 rounded-2xl py-3.5 pl-12 pr-4 text-white placeholder-white/40 outline-none focus:border-[#FDD649] focus:ring-2 focus:ring-[#FDD649]/30 transition-all"
+                      disabled={loading || verificationStatus === 'checking'}
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <div className="group">
-                <label className="block text-sm font-medium text-white/80 mb-1.5 ml-1">Имейл</label>
-                <div className="relative">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/30" />
-                  <input
-                    type="email"
-                    value={email}
-                    disabled
-                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-3.5 pl-12 pr-4 text-white/60 cursor-not-allowed"
-                  />
-                </div>
-                <p className="text-white/50 text-xs mt-1 ml-1">Имейлът от проверката</p>
-              </div>
-
-              <div className="group">
-                <label className="block text-sm font-medium text-white/80 mb-1.5 ml-1">Парола</label>
-                <div className="relative">
-                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/50 group-focus-within:text-[#FDD649] transition-colors" />
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck="false"
-                    className="w-full bg-white/10 border border-white/20 rounded-2xl py-3.5 pl-12 pr-4 text-white placeholder-white/40 outline-none focus:border-[#FDD649] focus:ring-2 focus:ring-[#FDD649]/30 transition-all"
-                    disabled={loading}
-                  />
-                </div>
-                <p className="text-white/50 text-xs mt-1 ml-1">Минимум 6 символа</p>
-              </div>
-
-              <div className="flex gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    setVerificationStatus('idle')
-                    setFoundParentId(null)
-                    setFoundParentData(null)
-                    setName('')
-                    setPassword('')
-                  }}
-                  className="flex-1 py-3.5 bg-white/10 text-white/80 rounded-2xl font-semibold hover:bg-white/20 transition"
+                  onClick={handleVerify}
+                  disabled={verificationStatus === 'checking' || (!email && !phone)}
+                  className="w-full bg-gradient-to-r from-[#FDD649] to-[#E85D26] hover:from-[#E85D26] hover:to-[#FDD649] text-[#1A254F] font-bold py-4 px-6 rounded-2xl shadow-lg shadow-[#FDD649]/30 hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
-                  Назад
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="flex-1 bg-gradient-to-r from-[#FDD649] to-[#E85D26] hover:from-[#E85D26] hover:to-[#FDD649] text-[#1A254F] font-bold py-3.5 px-6 rounded-2xl shadow-lg shadow-[#FDD649]/30 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
-                >
-                  {loading ? (
-                    <div className="w-5 h-5 border-3 border-[#1A254F]/30 border-t-[#1A254F] rounded-full animate-spin" />
+                  {verificationStatus === 'checking' ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      Проверка...
+                    </>
                   ) : (
-                    'Регистрация'
+                    'Провери в системата'
                   )}
                 </button>
+
+                {verificationStatus === 'not_found' && (
+                  <div className="flex items-center gap-3 p-4 bg-red-500/20 border border-red-500/30 rounded-2xl">
+                    <XCircle className="w-5 h-5 text-red-400 flex-shrink-0" />
+                    <span className="text-white font-medium">
+                      Не сте в системата. Обърнете се към училището.
+                    </span>
+                  </div>
+                )}
               </div>
-            </form>
-          )}
+            )}
 
-          {/* Login Link */}
-          <div className="mt-8 text-center text-sm text-white/70">
-            Вече имате профил?{' '}
-            <Link to="/login/parent" className="text-[#FDD649] hover:text-[#E85D26] font-bold hover:underline transition-all">
-              Влезте
-            </Link>
+            {/* Step 2: Registration Form (only if verified) */}
+            {verificationStatus === 'found' && (
+              <form onSubmit={handleEmailRegister} className="space-y-5">
+                <div className="flex items-center gap-3 p-4 bg-green-500/20 border border-green-500/30 rounded-2xl mb-6">
+                  <CheckCircle className="w-5 h-5 text-green-400 flex-shrink-0" />
+                  <span className="text-white font-medium">Намерен! Създайте акаунт.</span>
+                </div>
+
+                <div className="flex items-center gap-2 mb-4">
+                  <span className="w-6 h-6 bg-green-500 text-white rounded-full flex items-center justify-center text-sm font-bold">
+                    2
+                  </span>
+                  <span className="text-white font-semibold">Създайте вашия акаунт</span>
+                </div>
+
+                <div className="group">
+                  <label className="block text-sm font-medium text-white/80 mb-1.5 ml-1">Име</label>
+                  <div className="relative">
+                    <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/50 group-focus-within:text-[#FDD649] transition-colors" />
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Вашето име"
+                      className="w-full bg-white/10 border border-white/20 rounded-2xl py-3.5 pl-12 pr-4 text-white placeholder-white/40 outline-none focus:border-[#FDD649] focus:ring-2 focus:ring-[#FDD649]/30 transition-all"
+                      disabled={loading}
+                      autoFocus
+                    />
+                  </div>
+                </div>
+
+                <div className="group">
+                  <label className="block text-sm font-medium text-white/80 mb-1.5 ml-1">
+                    Имейл
+                  </label>
+                  <div className="relative">
+                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/30" />
+                    <input
+                      type="email"
+                      value={email}
+                      disabled
+                      className="w-full bg-white/5 border border-white/10 rounded-2xl py-3.5 pl-12 pr-4 text-white/60 cursor-not-allowed"
+                    />
+                  </div>
+                  <p className="text-white/50 text-xs mt-1 ml-1">Имейлът от проверката</p>
+                </div>
+
+                <div className="group">
+                  <label className="block text-sm font-medium text-white/80 mb-1.5 ml-1">
+                    Парола
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/50 group-focus-within:text-[#FDD649] transition-colors" />
+                    <input
+                      type="password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••••"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck="false"
+                      className="w-full bg-white/10 border border-white/20 rounded-2xl py-3.5 pl-12 pr-4 text-white placeholder-white/40 outline-none focus:border-[#FDD649] focus:ring-2 focus:ring-[#FDD649]/30 transition-all"
+                      disabled={loading}
+                    />
+                  </div>
+                  <p className="text-white/50 text-xs mt-1 ml-1">Минимум 6 символа</p>
+                </div>
+
+                <div className="flex gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVerificationStatus('idle')
+                      setFoundParentId(null)
+                      setFoundParentData(null)
+                      setName('')
+                      setPassword('')
+                    }}
+                    className="flex-1 py-3.5 bg-white/10 text-white/80 rounded-2xl font-semibold hover:bg-white/20 transition"
+                  >
+                    Назад
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="flex-1 bg-gradient-to-r from-[#FDD649] to-[#E85D26] hover:from-[#E85D26] hover:to-[#FDD649] text-[#1A254F] font-bold py-3.5 px-6 rounded-2xl shadow-lg shadow-[#FDD649]/30 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                  >
+                    {loading ? (
+                      <div className="w-5 h-5 border-3 border-[#1A254F]/30 border-t-[#1A254F] rounded-full animate-spin" />
+                    ) : (
+                      'Регистрация'
+                    )}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Login Link */}
+            <div className="mt-8 text-center text-sm text-white/70">
+              Вече имате профил?{' '}
+              <Link
+                to="/login/parent"
+                className="text-[#FDD649] hover:text-[#E85D26] font-bold hover:underline transition-all"
+              >
+                Влезте
+              </Link>
+            </div>
           </div>
-        </div>
 
-        {/* Footer */}
-        <p className="text-center text-xs text-white/40 mt-8">
-          Светлинки CRM &bull; Родителски Портал
-        </p>
+          {/* Footer */}
+          <p className="text-center text-xs text-white/40 mt-8">
+            Светлинки CRM &bull; Родителски Портал
+          </p>
+        </div>
       </div>
     </div>
   )

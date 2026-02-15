@@ -626,7 +626,7 @@ export default function Layout() {
       </aside>
 
       {/* Main content */}
-      <div className="lg:pl-64">
+      <div className="lg:pl-64 lg:h-screen lg:flex lg:flex-col">
         {/* Mobile header */}
         <header className="lg:hidden h-14 bg-white border-b border-cream-400 flex items-center px-4 sticky top-0 z-30 safe-area-inset-top">
           <button
@@ -657,7 +657,10 @@ export default function Layout() {
         </header>
 
         {/* Page content */}
-        <main id="main-content" className="min-h-[calc(100dvh-3.5rem)] lg:min-h-screen">
+        <main
+          id="main-content"
+          className="min-h-[calc(100dvh-3.5rem-4rem)] lg:flex-1 lg:overflow-y-auto lg:min-h-0"
+        >
           {/* View As Switcher (only for admins) */}
           {actualRole === 'admin' && (
             <div className="p-4 bg-cream-100 border-b border-cream-400">
