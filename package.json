@@ -48,7 +48,7 @@
     "firebase": "^12.7.0",
     "framer-motion": "^12.23.26",
     "html2canvas": "^1.4.1",
-    "html2pdf.js": "^0.13.0",
+    "html2pdf.js": "^0.14.0",
     "jspdf": "^3.0.3",
     "jspdf-autotable": "^5.0.2",
     "lucide-react": "^0.294.0",
@@ -60,7 +60,7 @@
     "react-chartjs-2": "^5.3.1",
     "react-dom": "^18.2.0",
     "react-hot-toast": "^2.4.1",
-    "react-router-dom": "^6.20.1",
+    "react-router-dom": "^6.30.3",
     "tailwind-merge": "^3.4.0",
     "use-sound": "^5.0.0",
     "zustand": "^4.4.7"
