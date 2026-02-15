@@ -25,8 +25,6 @@ import {
   Trash2,
   Plus,
   Save,
-  Shield,
-  Key,
 } from 'lucide-react'
 import {
   collection,
@@ -45,23 +43,6 @@ import { db } from '@/lib/firebase'
 import { COLLECTIONS } from '@/lib/collections'
 import { useAuth } from '@/hooks/useAuth'
 import toast from 'react-hot-toast'
-
-// Hash function using Web Crypto API
-async function hashPassword(password: string): Promise<string> {
-  const encoder = new TextEncoder()
-  const data = encoder.encode(password + 'svetlinki-salt-2024')
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data)
-  const hashArray = Array.from(new Uint8Array(hashBuffer))
-  return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('')
-}
-
-// Verify password against stored hash
-async function verifyPassword(password: string): Promise<boolean> {
-  const hash = await hashPassword(password)
-  // Compare with valid hash (SHA-256 of password + salt)
-  const validHash = 'REDACTED_HASH'
-  return hash === validHash
-}
 
 // Collection metadata for display
 const COLLECTION_META: Record<string, { name: string; icon: string; description: string }> = {
@@ -167,12 +148,8 @@ export default function DataExplorerTab() {
   const [pageSize] = useState(20)
   const [currentPage, setCurrentPage] = useState(0)
 
-  // Developer mode state
+  // Developer mode state - only available in dev environment for admin users
   const [devMode, setDevMode] = useState(false)
-  const [showPasswordModal, setShowPasswordModal] = useState(false)
-  const [password, setPassword] = useState('')
-  const [passwordError, setPasswordError] = useState('')
-  const [verifying, setVerifying] = useState(false)
 
   // Edit state
   const [editingDoc, setEditingDoc] = useState<Record<string, unknown> | null>(null)
@@ -207,13 +184,20 @@ export default function DataExplorerTab() {
     })
   }, [allCollections, searchTerm])
 
-  // Check session storage for dev mode on mount
+  // Dev mode is only available in development environment for admin users
+  const canUseDevMode = import.meta.env.DEV && userData?.role === 'admin'
+
+  // Check session storage for dev mode on mount (only in DEV)
   useEffect(() => {
+    if (!canUseDevMode) {
+      setDevMode(false)
+      return
+    }
     const stored = sessionStorage.getItem('devModeUnlocked')
     if (stored === 'true') {
       setDevMode(true)
     }
-  }, [])
+  }, [canUseDevMode])
 
   // Load collection counts on mount
   useEffect(() => {
@@ -315,34 +299,20 @@ export default function DataExplorerTab() {
     )
   }
 
-  // Handle password verification
-  const handleUnlock = async () => {
-    setVerifying(true)
-    setPasswordError('')
-
-    try {
-      const isValid = await verifyPassword(password)
-      if (isValid) {
-        setDevMode(true)
-        sessionStorage.setItem('devModeUnlocked', 'true')
-        setShowPasswordModal(false)
-        setPassword('')
-        toast.success('Developer Mode активиран!')
-      } else {
-        setPasswordError('Грешна парола')
-      }
-    } catch {
-      setPasswordError('Грешка при проверка')
+  // Toggle developer mode (no password needed — protected by DEV env + admin role)
+  const handleToggleDevMode = () => {
+    if (!canUseDevMode) {
+      return
     }
-
-    setVerifying(false)
-  }
-
-  // Lock developer mode
-  const handleLock = () => {
-    setDevMode(false)
-    sessionStorage.removeItem('devModeUnlocked')
-    toast.success('Developer Mode деактивиран')
+    if (devMode) {
+      setDevMode(false)
+      sessionStorage.removeItem('devModeUnlocked')
+      toast.success('Developer Mode деактивиран')
+    } else {
+      setDevMode(true)
+      sessionStorage.setItem('devModeUnlocked', 'true')
+      toast.success('Developer Mode активиран!')
+    }
   }
 
   // Start editing a document
@@ -485,26 +455,30 @@ export default function DataExplorerTab() {
           </div>
         </div>
 
-        {/* Mode toggle */}
-        <div className="flex items-center">
-          {devMode ? (
+        {/* Mode toggle — only visible in DEV environment for admin users */}
+        {canUseDevMode && (
+          <div className="flex items-center">
             <button
-              onClick={handleLock}
-              className="flex items-center gap-2 px-3 py-2 bg-red-100 text-red-700 rounded-full text-xs sm:text-sm font-medium hover:bg-red-200 transition"
+              onClick={handleToggleDevMode}
+              className={`flex items-center gap-2 px-3 py-2 rounded-full text-xs sm:text-sm font-medium transition ${
+                devMode
+                  ? 'bg-red-100 text-red-700 hover:bg-red-200'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
             >
-              <Unlock className="w-4 h-4" />
-              <span className="hidden sm:inline">Developer Mode</span> (Заключи)
+              {devMode ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+              {devMode ? (
+                <>
+                  <span className="hidden sm:inline">Developer Mode</span> (Заключи)
+                </>
+              ) : (
+                <>
+                  <span className="hidden sm:inline">Отключи</span> Dev Mode
+                </>
+              )}
             </button>
-          ) : (
-            <button
-              onClick={() => setShowPasswordModal(true)}
-              className="flex items-center gap-2 px-3 py-2 bg-gray-100 text-gray-700 rounded-full text-xs sm:text-sm font-medium hover:bg-gray-200 transition"
-            >
-              <Lock className="w-4 h-4" />
-              <span className="hidden sm:inline">Отключи</span> Dev Mode
-            </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Warning */}
@@ -788,68 +762,6 @@ export default function DataExplorerTab() {
           )}
         </div>
       </div>
-
-      {/* Password Modal */}
-      {showPasswordModal && (
-        <div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-3 sm:p-4"
-          role="presentation"
-        >
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-4 sm:p-6">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-12 h-12 bg-gradient-to-br from-red-500 to-orange-500 rounded-xl flex items-center justify-center">
-                <Shield className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold text-gray-900">Developer Mode</h3>
-                <p className="text-sm text-gray-600">Въведете паролата за достъп</p>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Парола</label>
-                <div className="relative">
-                  <Key className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value)
-                      setPasswordError('')
-                    }}
-                    onKeyDown={(e) => e.key === 'Enter' && handleUnlock()}
-                    placeholder="••••••••"
-                    className={`input pl-11 ${passwordError ? 'border-red-500' : ''}`}
-                    autoFocus
-                  />
-                </div>
-                {passwordError && <p className="text-sm text-red-600 mt-1">{passwordError}</p>}
-              </div>
-
-              <div className="flex gap-3">
-                <button
-                  onClick={() => {
-                    setShowPasswordModal(false)
-                    setPassword('')
-                    setPasswordError('')
-                  }}
-                  className="btn btn-secondary flex-1"
-                >
-                  Отказ
-                </button>
-                <button
-                  onClick={handleUnlock}
-                  disabled={verifying || !password}
-                  className="btn btn-primary flex-1"
-                >
-                  {verifying ? <RefreshCw className="w-4 h-4 animate-spin" /> : 'Отключи'}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* View Document Modal */}
       {selectedDoc && (

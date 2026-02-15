@@ -26,6 +26,26 @@ service cloud.firestore {
       return isAdmin() || isTeacher();
     }
 
+    // --- DATA VALIDATION FUNCTIONS ---
+
+    // Validate student data on create
+    function isValidStudent() {
+      return request.resource.data.name is string &&
+             request.resource.data.name.size() > 0 &&
+             request.resource.data.createdBy is string &&
+             (request.resource.data.status == 'active' ||
+              request.resource.data.status == 'inactive' ||
+              request.resource.data.status == 'paused');
+    }
+
+    // Validate payment data on create
+    function isValidPayment() {
+      return request.resource.data.studentId is string &&
+             request.resource.data.amount is number &&
+             request.resource.data.amount > 0 &&
+             request.resource.data.createdBy is string;
+    }
+
     // Check if teacher has access to student's groups
     function teacherHasGroupAccess() {
       let teacherGroups = getUserData().assignedGroups;
@@ -72,7 +92,7 @@ service cloud.firestore {
       allow list: if isParent() &&
                      resource.data.parentIds != null &&
                      request.auth.uid in resource.data.parentIds;
-      allow create: if isAdmin(); // Only admins create students
+      allow create: if isAdmin() && isValidStudent(); // Only admins create students, with data validation
 
       // Soft Delete: Only admins can mark students as deleted/restored
       allow update: if isAdmin() &&
@@ -118,7 +138,7 @@ service cloud.firestore {
         (isAuthenticated() &&
          resource.data.studentId != null &&
          resource.data.studentId in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.studentIds);
-      allow create: if isAdminOrTeacher(); // Admins and teachers create payments
+      allow create: if isAdminOrTeacher() && isValidPayment(); // Admins and teachers create payments, with data validation
       allow update: if isAdminOrTeacher(); // Admins and teachers edit payments
       allow delete: if isAdmin(); // Only admins delete payments
     }
@@ -221,12 +241,12 @@ service cloud.firestore {
     }
 
     match /payment_plans/{planId} {
-      allow read: if isAuthenticated();
+      allow read: if isAdminOrTeacher(); // Parents must NOT see payment plans
       allow write: if isAdmin();
     }
 
     match /paymentItems/{itemId} {
-      allow read: if isAuthenticated();
+      allow read: if isAdminOrTeacher(); // Parents must NOT see payment items
       allow write: if isAdminOrTeacher();
     }
 
@@ -374,9 +394,7 @@ service cloud.firestore {
       allow write: if false; // Only Cloud Functions write
     }
 
-    // --- FALLBACK: Admin can access everything ---
-    match /{document=**} {
-      allow read, write: if isAdmin();
-    }
+    // IMPORTANT: Всяка нова колекция трябва да има explicit match правило.
+    // Wildcard fallback е премахнат за сигурност — нови колекции няма да са достъпни без правило.
   }
 }

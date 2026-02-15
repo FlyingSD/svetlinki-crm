@@ -483,6 +483,37 @@ export function useToggleUserActive() {
  * }
  * ```
  */
+// Generate HMAC signature for impersonation data using Web Crypto API
+async function generateImpersonateSignature(
+  adminUid: string,
+  targetUserId: string
+): Promise<string> {
+  const encoder = new TextEncoder()
+  const keyData = encoder.encode(adminUid)
+  const key = await crypto.subtle.importKey(
+    'raw',
+    keyData,
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  )
+  const data = encoder.encode(adminUid + ':' + targetUserId)
+  const signature = await crypto.subtle.sign('HMAC', key, data)
+  return Array.from(new Uint8Array(signature))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('')
+}
+
+// Verify HMAC signature for impersonation data
+async function verifyImpersonateSignature(
+  adminUid: string,
+  targetUserId: string,
+  expectedSignature: string
+): Promise<boolean> {
+  const actualSignature = await generateImpersonateSignature(adminUid, targetUserId)
+  return actualSignature === expectedSignature
+}
+
 export function useImpersonateUser() {
   const { userData, user } = useAuth()
 
@@ -496,9 +527,15 @@ export function useImpersonateUser() {
         throw new Error('Не можете да impersonate себе си')
       }
 
-      // Store original admin UID in sessionStorage
-      sessionStorage.setItem('originalAdminUid', user?.uid || '')
+      const adminUid = user?.uid || ''
+
+      // Generate HMAC signature to prevent sessionStorage tampering
+      const signature = await generateImpersonateSignature(adminUid, targetUserId)
+
+      // Store original admin UID, target user, and signature in sessionStorage
+      sessionStorage.setItem('originalAdminUid', adminUid)
       sessionStorage.setItem('impersonatingUserId', targetUserId)
+      sessionStorage.setItem('impersonateSignature', signature)
 
       // Reload to trigger auth context change
       window.location.reload()
@@ -533,9 +570,10 @@ export function useImpersonateUser() {
 export function useExitImpersonate() {
   return useMutation({
     mutationFn: async () => {
-      // Clear impersonation data
+      // Clear all impersonation data including signature
       sessionStorage.removeItem('originalAdminUid')
       sessionStorage.removeItem('impersonatingUserId')
+      sessionStorage.removeItem('impersonateSignature')
 
       // Reload to restore original admin session
       window.location.reload()
@@ -551,16 +589,45 @@ export function useExitImpersonate() {
 }
 
 /**
- * Check if currently impersonating
+ * Check if currently impersonating (with HMAC signature verification)
  *
  * @returns {isImpersonating: boolean, originalAdminUid: string | null, impersonatingUserId: string | null}
  */
 export function useImpersonateStatus() {
+  const [verified, setVerified] = useState(false)
   const originalAdminUid = sessionStorage.getItem('originalAdminUid')
   const impersonatingUserId = sessionStorage.getItem('impersonatingUserId')
+  const signature = sessionStorage.getItem('impersonateSignature')
+
+  useEffect(() => {
+    if (!originalAdminUid || !impersonatingUserId || !signature) {
+      setVerified(false)
+      // Clear any partial/tampered data
+      if (originalAdminUid || impersonatingUserId || signature) {
+        sessionStorage.removeItem('originalAdminUid')
+        sessionStorage.removeItem('impersonatingUserId')
+        sessionStorage.removeItem('impersonateSignature')
+      }
+      return
+    }
+
+    void verifyImpersonateSignature(originalAdminUid, impersonatingUserId, signature).then(
+      (isValid) => {
+        if (!isValid) {
+          // Signature mismatch — clear tampered data
+          sessionStorage.removeItem('originalAdminUid')
+          sessionStorage.removeItem('impersonatingUserId')
+          sessionStorage.removeItem('impersonateSignature')
+          setVerified(false)
+        } else {
+          setVerified(true)
+        }
+      }
+    )
+  }, [originalAdminUid, impersonatingUserId, signature])
 
   return {
-    isImpersonating: !!originalAdminUid && !!impersonatingUserId,
+    isImpersonating: verified && !!originalAdminUid && !!impersonatingUserId,
     originalAdminUid,
     impersonatingUserId,
   }

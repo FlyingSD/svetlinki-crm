@@ -179,38 +179,40 @@ export default function LoginPage() {
             </form>
 
             {/* Demo Credentials - Only shown if VITE_SHOW_DEMO_CREDENTIALS=true */}
-            {!isSignUp && import.meta.env.VITE_SHOW_DEMO_CREDENTIALS === 'true' && (
-              <div className="mt-8 p-5 bg-amber-50/50 rounded-2xl border border-amber-100/50 animate-fade-in">
-                <h3 className="text-sm font-bold text-amber-800/80 mb-3 flex items-center gap-2 uppercase tracking-wide">
-                  <span className="text-lg">🔐</span>
-                  Демо достъп
-                </h3>
-                <div className="space-y-2 bg-white/50 p-3 rounded-xl border border-amber-100/30">
-                  <div
-                    className="flex items-center justify-between text-sm group cursor-pointer hover:bg-white p-1.5 rounded-lg transition-colors"
-                    onClick={() =>
-                      navigator.clipboard.writeText(import.meta.env.VITE_DEMO_EMAIL || '')
-                    }
-                  >
-                    <span className="text-gray-500">Email:</span>
-                    <code className="bg-amber-100/50 px-2 py-0.5 rounded text-amber-900 font-mono font-medium group-hover:bg-amber-200/50 transition-colors">
-                      {import.meta.env.VITE_DEMO_EMAIL}
-                    </code>
-                  </div>
-                  <div
-                    className="flex items-center justify-between text-sm group cursor-pointer hover:bg-white p-1.5 rounded-lg transition-colors"
-                    onClick={() =>
-                      navigator.clipboard.writeText(import.meta.env.VITE_DEMO_PASSWORD || '')
-                    }
-                  >
-                    <span className="text-gray-500">Pass:</span>
-                    <code className="bg-amber-100/50 px-2 py-0.5 rounded text-amber-900 font-mono font-medium group-hover:bg-amber-200/50 transition-colors">
-                      {import.meta.env.VITE_DEMO_PASSWORD}
-                    </code>
+            {!isSignUp &&
+              import.meta.env.DEV &&
+              import.meta.env.VITE_SHOW_DEMO_CREDENTIALS === 'true' && (
+                <div className="mt-8 p-5 bg-amber-50/50 rounded-2xl border border-amber-100/50 animate-fade-in">
+                  <h3 className="text-sm font-bold text-amber-800/80 mb-3 flex items-center gap-2 uppercase tracking-wide">
+                    <span className="text-lg">🔐</span>
+                    Демо достъп
+                  </h3>
+                  <div className="space-y-2 bg-white/50 p-3 rounded-xl border border-amber-100/30">
+                    <div
+                      className="flex items-center justify-between text-sm group cursor-pointer hover:bg-white p-1.5 rounded-lg transition-colors"
+                      onClick={() =>
+                        navigator.clipboard.writeText(import.meta.env.VITE_DEMO_EMAIL || '')
+                      }
+                    >
+                      <span className="text-gray-500">Email:</span>
+                      <code className="bg-amber-100/50 px-2 py-0.5 rounded text-amber-900 font-mono font-medium group-hover:bg-amber-200/50 transition-colors">
+                        {import.meta.env.VITE_DEMO_EMAIL}
+                      </code>
+                    </div>
+                    <div
+                      className="flex items-center justify-between text-sm group cursor-pointer hover:bg-white p-1.5 rounded-lg transition-colors"
+                      onClick={() =>
+                        navigator.clipboard.writeText(import.meta.env.VITE_DEMO_PASSWORD || '')
+                      }
+                    >
+                      <span className="text-gray-500">Pass:</span>
+                      <code className="bg-amber-100/50 px-2 py-0.5 rounded text-amber-900 font-mono font-medium group-hover:bg-amber-200/50 transition-colors">
+                        {import.meta.env.VITE_DEMO_PASSWORD}
+                      </code>
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
           </div>
 
           {/* Footer */}
