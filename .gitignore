@@ -52,6 +52,8 @@ screenshots/
 # Temp files
 *.dot
 lint-*.txt
+tmpclaude*
+temp_main_*
 
 # Backups
 backups/
