@@ -13,6 +13,7 @@ import {
   onSnapshot,
   serverTimestamp,
   Timestamp,
+  QueryConstraint,
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { Homework, HomeworkFormValues } from '@/types'
@@ -109,27 +110,33 @@ export function useHomework(options?: { limit?: number }) {
       return () => unsubscribeHomework?.forEach((unsub) => unsub())
     }
 
-    // Real-time listener - apply limit only if specified
-    const q = pageSize
-      ? query(homeworkCollection, orderBy('dueDate', 'desc'), limit(pageSize))
-      : query(homeworkCollection, orderBy('dueDate', 'desc'))
+    // 🔒 SECURITY: Build query based on role
+    // - Admins: see all homework
+    // - Teachers: server-side filter by createdBy (prevents network data leak)
+    const constraints: QueryConstraint[] = []
+
+    if (isTeacher) {
+      constraints.push(where('createdBy', '==', userData?.id))
+    }
+
+    constraints.push(orderBy('dueDate', 'desc'))
+
+    if (pageSize) {
+      constraints.push(limit(pageSize))
+    }
+
+    const q = query(homeworkCollection, ...constraints)
 
     const unsubscribe = onSnapshot(
       q,
       (snapshot) => {
-        let homeworkData: Homework[] = []
+        const homeworkData: Homework[] = []
         snapshot?.forEach((doc) => {
           homeworkData?.push({
             id: doc?.id,
             ...doc?.data(),
           } as Homework)
         })
-
-        // 🔒 SECURITY: Filter for teachers - only show homework they created
-        if (isTeacher) {
-          homeworkData = homeworkData?.filter((hw) => hw.createdBy === userData?.id)
-        }
-        // Admins see all homework (no filtering)
 
         setHomework(homeworkData)
         setLoading(false)

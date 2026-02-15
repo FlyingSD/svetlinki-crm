@@ -12,6 +12,7 @@ import {
   onSnapshot,
   serverTimestamp,
   Timestamp,
+  QueryConstraint,
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { Attendance } from '@/types'
@@ -104,10 +105,22 @@ export function useAttendance(options?: { limit?: number }) {
       return () => unsubscribeAttendance?.forEach((unsub) => unsub())
     }
 
-    // 🔒 SECURITY: Admins and teachers see attendance records (with optional limit)
-    const q = pageSize
-      ? query(attendanceCollection, orderBy('date', 'desc'), limit(pageSize))
-      : query(attendanceCollection, orderBy('date', 'desc'))
+    // 🔒 SECURITY: Build query based on role
+    // - Admins: see all attendance records
+    // - Teachers: server-side filter by createdBy (prevents network data leak of other groups)
+    const constraints: QueryConstraint[] = []
+
+    if (isTeacher) {
+      constraints.push(where('createdBy', '==', userData?.id))
+    }
+
+    constraints.push(orderBy('date', 'desc'))
+
+    if (pageSize) {
+      constraints.push(limit(pageSize))
+    }
+
+    const q = query(attendanceCollection, ...constraints)
     const unsubscribe = onSnapshot(
       q,
       (snapshot) => {
