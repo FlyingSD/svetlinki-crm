@@ -1,20 +1,18 @@
-/**
- * Service Worker for Svetlinki CRM
- * Provides offline support, caching strategies, and FCM push notifications
- */
+/* eslint-disable */
+/* Svetlinki CRM Service Worker */
 
 // Import Firebase scripts for FCM (use compat version for service workers)
 importScripts('https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js')
 importScripts('https://www.gstatic.com/firebasejs/10.7.0/firebase-messaging-compat.js')
 
-// Initialize Firebase
+// Initialize Firebase with config injected at build time
 firebase.initializeApp({
-  apiKey: 'YOUR_FIREBASE_API_KEY',
-  authDomain: 'your-firebase-project.firebaseapp.com',
-  projectId: 'your-firebase-project',
-  storageBucket: 'your-firebase-project.firebasestorage.app',
-  messagingSenderId: 'YOUR_SENDER_ID',
-  appId: '1:YOUR_SENDER_ID:web:f87e811f9349414f69b4da',
+  apiKey: '__FIREBASE_API_KEY__',
+  authDomain: '__FIREBASE_AUTH_DOMAIN__',
+  projectId: '__FIREBASE_PROJECT_ID__',
+  storageBucket: '__FIREBASE_STORAGE_BUCKET__',
+  messagingSenderId: '__FIREBASE_MESSAGING_SENDER_ID__',
+  appId: '__FIREBASE_APP_ID__',
 })
 
 // Get Firebase Messaging instance
@@ -27,11 +25,7 @@ const DYNAMIC_CACHE = `dynamic-${CACHE_VERSION}`
 const IMAGE_CACHE = `images-${CACHE_VERSION}`
 
 // Static resources to cache immediately
-const STATIC_ASSETS = [
-  '/',
-  '/index.html',
-  '/manifest.json',
-]
+const STATIC_ASSETS = ['/', '/index.html', '/manifest.json']
 
 // Maximum cache sizes
 const MAX_DYNAMIC_CACHE_SIZE = 50
@@ -41,8 +35,8 @@ const MAX_IMAGE_CACHE_SIZE = 30
  * Limit cache size
  */
 const limitCacheSize = (cacheName, maxItems) => {
-  caches.open(cacheName).then(cache => {
-    cache.keys().then(keys => {
+  caches.open(cacheName).then((cache) => {
+    cache.keys().then((keys) => {
       if (keys.length > maxItems) {
         cache.delete(keys[0]).then(() => limitCacheSize(cacheName, maxItems))
       }
@@ -54,17 +48,13 @@ const limitCacheSize = (cacheName, maxItems) => {
  * Install event - cache static resources
  */
 self.addEventListener('install', (event) => {
-  console.log('[SW] Installing service worker...')
-
   event.waitUntil(
-    caches.open(STATIC_CACHE)
-      .then((cache) => {
-        console.log('[SW] Caching static assets')
-        return cache.addAll(STATIC_ASSETS)
-      })
-      // Note: We do NOT call self.skipWaiting() here!
-      // The new SW will wait until the user clicks "Update Now" in the modal,
-      // which sends a SKIP_WAITING message (handled in the message event listener)
+    caches.open(STATIC_CACHE).then((cache) => {
+      return cache.addAll(STATIC_ASSETS)
+    })
+    // Note: We do NOT call self.skipWaiting() here!
+    // The new SW will wait until the user clicks "Update Now" in the modal,
+    // which sends a SKIP_WAITING message (handled in the message event listener)
   )
 })
 
@@ -72,27 +62,28 @@ self.addEventListener('install', (event) => {
  * Activate event - clean old caches
  */
 self.addEventListener('activate', (event) => {
-  console.log('[SW] Activating service worker...')
-
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames
-          .filter(cacheName => {
-            // Delete old version caches
-            return cacheName !== STATIC_CACHE &&
-                   cacheName !== DYNAMIC_CACHE &&
-                   cacheName !== IMAGE_CACHE
-          })
-          .map(cacheName => {
-            console.log('[SW] Deleting old cache:', cacheName)
-            return caches.delete(cacheName)
-          })
-      )
-    }).then(() => {
-      console.log('[SW] Service worker activated')
-      return self.clients.claim()
-    })
+    caches
+      .keys()
+      .then((cacheNames) => {
+        return Promise.all(
+          cacheNames
+            .filter((cacheName) => {
+              // Delete old version caches
+              return (
+                cacheName !== STATIC_CACHE &&
+                cacheName !== DYNAMIC_CACHE &&
+                cacheName !== IMAGE_CACHE
+              )
+            })
+            .map((cacheName) => {
+              return caches.delete(cacheName)
+            })
+        )
+      })
+      .then(() => {
+        return self.clients.claim()
+      })
   )
 })
 
@@ -114,33 +105,37 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Skip Firebase API calls (always fresh)
-  if (url.hostname.includes('firebaseio.com') ||
-      url.hostname.includes('firestore.googleapis.com') ||
-      url.hostname.includes('googleapis.com') ||
-      url.hostname.includes('fcm.googleapis.com')) {
+  if (
+    url.hostname.includes('firebaseio.com') ||
+    url.hostname.includes('firestore.googleapis.com') ||
+    url.hostname.includes('googleapis.com') ||
+    url.hostname.includes('fcm.googleapis.com')
+  ) {
     return
   }
 
   // Images: Cache first, then network
   if (request.destination === 'image') {
     event.respondWith(
-      caches.match(request).then(cachedResponse => {
+      caches.match(request).then((cachedResponse) => {
         if (cachedResponse) {
           return cachedResponse
         }
 
-        return fetch(request).then(networkResponse => {
-          return caches.open(IMAGE_CACHE).then(cache => {
-            cache.put(request, networkResponse.clone())
-            limitCacheSize(IMAGE_CACHE, MAX_IMAGE_CACHE_SIZE)
-            return networkResponse
+        return fetch(request)
+          .then((networkResponse) => {
+            return caches.open(IMAGE_CACHE).then((cache) => {
+              cache.put(request, networkResponse.clone())
+              limitCacheSize(IMAGE_CACHE, MAX_IMAGE_CACHE_SIZE)
+              return networkResponse
+            })
           })
-        }).catch(() => {
-          // Return placeholder if offline
-          return new Response('Image not available offline', {
-            headers: { 'Content-Type': 'text/plain' }
+          .catch(() => {
+            // Return placeholder if offline
+            return new Response('Image not available offline', {
+              headers: { 'Content-Type': 'text/plain' },
+            })
           })
-        })
       })
     )
     return
@@ -149,13 +144,16 @@ self.addEventListener('fetch', (event) => {
   // Static assets: Cache first
   if (url.pathname.match(/\.(js|css|woff2?|ttf|eot)$/)) {
     event.respondWith(
-      caches.match(request).then(cachedResponse => {
-        return cachedResponse || fetch(request).then(networkResponse => {
-          return caches.open(STATIC_CACHE).then(cache => {
-            cache.put(request, networkResponse.clone())
-            return networkResponse
+      caches.match(request).then((cachedResponse) => {
+        return (
+          cachedResponse ||
+          fetch(request).then((networkResponse) => {
+            return caches.open(STATIC_CACHE).then((cache) => {
+              cache.put(request, networkResponse.clone())
+              return networkResponse
+            })
           })
-        })
+        )
       })
     )
     return
@@ -164,10 +162,10 @@ self.addEventListener('fetch', (event) => {
   // HTML pages & API: Network first, fallback to cache
   event.respondWith(
     fetch(request)
-      .then(networkResponse => {
+      .then((networkResponse) => {
         // Cache successful responses
         if (networkResponse.ok) {
-          return caches.open(DYNAMIC_CACHE).then(cache => {
+          return caches.open(DYNAMIC_CACHE).then((cache) => {
             cache.put(request, networkResponse.clone())
             limitCacheSize(DYNAMIC_CACHE, MAX_DYNAMIC_CACHE_SIZE)
             return networkResponse
@@ -177,26 +175,29 @@ self.addEventListener('fetch', (event) => {
       })
       .catch(() => {
         // Network failed, try cache
-        return caches.match(request).then(cachedResponse => {
+        return caches.match(request).then((cachedResponse) => {
           if (cachedResponse) {
             return cachedResponse
           }
 
           // If HTML page, return offline page
           if (request.headers.get('accept').includes('text/html')) {
-            return caches.match('/').then(response => {
-              return response || new Response('Offline - Please check your connection', {
-                status: 503,
-                statusText: 'Service Unavailable',
-                headers: { 'Content-Type': 'text/html' }
-              })
+            return caches.match('/').then((response) => {
+              return (
+                response ||
+                new Response('Offline - Please check your connection', {
+                  status: 503,
+                  statusText: 'Service Unavailable',
+                  headers: { 'Content-Type': 'text/html' },
+                })
+              )
             })
           }
 
           // For other resources, return error
           return new Response('Network error', {
             status: 408,
-            statusText: 'Request Timeout'
+            statusText: 'Request Timeout',
           })
         })
       })
@@ -220,8 +221,6 @@ self.addEventListener('message', (event) => {
  * FCM Background message handler
  */
 messaging.onBackgroundMessage((payload) => {
-  console.log('[SW] FCM Background message received:', payload)
-
   const { title, body, icon } = payload.notification || {}
   const { type, referenceType, referenceId, notificationId, priority } = payload.data || {}
 
@@ -305,8 +304,6 @@ function getNotificationActions(type) {
  * Notification click event
  */
 self.addEventListener('notificationclick', (event) => {
-  console.log('[SW] Notification clicked:', event.action)
-
   event.notification.close()
 
   if (event.action === 'dismiss') {
@@ -337,8 +334,6 @@ self.addEventListener('notificationclick', (event) => {
 /**
  * Push subscription change handler
  */
-self.addEventListener('pushsubscriptionchange', (event) => {
-  console.log('[SW] Push subscription changed')
+self.addEventListener('pushsubscriptionchange', () => {
+  // Subscription changed - app will re-register on next load
 })
-
-console.log('[SW] Service Worker with FCM loaded')
