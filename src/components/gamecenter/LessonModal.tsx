@@ -323,7 +323,7 @@ export default function LessonModal({
                 increment: option.progressIncrement, // +1 for new, +2 for skipped
               })
             } catch (err) {
-              console.warn(`No game profile for ${student.name}, skipping lesson progress`)
+              console.warn(`No game profile for student ${student.id}, skipping lesson progress`)
             }
           }
         }

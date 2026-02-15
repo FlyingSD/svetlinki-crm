@@ -12,7 +12,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
-    removeConsole(), // Removes console.* in production build
+    removeConsole({ includes: ['log', 'warn', 'error', 'info', 'debug'] }), // Removes ALL console.* in production build
     // visualizer({ open: true, filename: 'bundle-stats.html' }), // Bundle analyzer
   ],
   resolve: {

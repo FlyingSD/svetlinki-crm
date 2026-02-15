@@ -569,9 +569,9 @@ export function useAddStudent() {
 
       // 🔄 AUTO-SYNC: Increment group student count (only if student is active)
       if (result?.group && result?.status === 'active') {
-        incrementGroupCount(result.group).catch((err) =>
-          console.error('Failed to sync group count:', err)
-        )
+        incrementGroupCount(result.group).catch(() => {
+          // Silently handle group count sync failure
+        })
       }
     },
     onError: (error: Error) => {

@@ -460,7 +460,7 @@ export function useAddPayment() {
     },
     onError: (error: Error) => {
       console.error('Error adding payment:', error)
-      toast?.error(ERROR_MESSAGES?.ADD_PAYMENT_ERROR + ': ' + error?.message)
+      toast?.error(ERROR_MESSAGES?.ADD_PAYMENT_ERROR)
     },
   })
 }
@@ -801,7 +801,7 @@ export function useBulkAddPayments() {
     },
     onError: (error: Error) => {
       console.error('Error bulk adding payments:', error)
-      toast?.error(ERROR_MESSAGES?.ADD_PAYMENT_ERROR + ': ' + error?.message)
+      toast?.error(ERROR_MESSAGES?.ADD_PAYMENT_ERROR)
     },
   })
 }

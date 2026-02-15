@@ -80,7 +80,7 @@ export async function getFCMToken(): Promise<string | null> {
       console.error('[getFCMToken] VAPID key not configured')
       return null
     }
-    console.log('[getFCMToken] VAPID key present:', VAPID_KEY.substring(0, 10) + '...')
+    console.log('[getFCMToken] VAPID key present')
 
     console.log('[getFCMToken] Requesting token from Firebase...')
     const token = await getToken(messaging, {
@@ -89,7 +89,7 @@ export async function getFCMToken(): Promise<string | null> {
     })
 
     if (token) {
-      console.log('[getFCMToken] Token obtained successfully:', token.substring(0, 20) + '...')
+      console.log('[getFCMToken] Token obtained successfully')
       return token
     } else {
       console.warn('[getFCMToken] No FCM token returned from Firebase')
@@ -116,7 +116,7 @@ export async function subscribeToForegroundMessages(
     }
 
     const unsubscribe = onMessage(messaging, (payload) => {
-      console.log('Foreground message received:', payload)
+      console.log('Foreground message received')
       callback(payload)
     })
 
@@ -155,15 +155,23 @@ export function getDeviceInfo(): { device: 'web' | 'android' | 'ios'; browser: s
 
   // Detect browser
   let browser = 'unknown'
-  if (userAgent.includes('chrome')) {browser = 'chrome'}
-  else if (userAgent.includes('firefox')) {browser = 'firefox'}
-  else if (userAgent.includes('safari')) {browser = 'safari'}
-  else if (userAgent.includes('edge')) {browser = 'edge'}
+  if (userAgent.includes('chrome')) {
+    browser = 'chrome'
+  } else if (userAgent.includes('firefox')) {
+    browser = 'firefox'
+  } else if (userAgent.includes('safari')) {
+    browser = 'safari'
+  } else if (userAgent.includes('edge')) {
+    browser = 'edge'
+  }
 
   // Detect platform (for PWA installed on mobile)
   let device: 'web' | 'android' | 'ios' = 'web'
-  if (userAgent.includes('android')) {device = 'android'}
-  else if (userAgent.includes('iphone') || userAgent.includes('ipad')) {device = 'ios'}
+  if (userAgent.includes('android')) {
+    device = 'android'
+  } else if (userAgent.includes('iphone') || userAgent.includes('ipad')) {
+    device = 'ios'
+  }
 
   return { device, browser }
 }
@@ -200,10 +208,7 @@ export async function registerFCMServiceWorker(): Promise<ServiceWorkerRegistrat
 /**
  * Build notification link based on reference type
  */
-export function getNotificationLink(
-  referenceType?: string,
-  referenceId?: string
-): string {
+export function getNotificationLink(referenceType?: string, referenceId?: string): string {
   if (!referenceType || !referenceId) {
     return '/dashboard'
   }
@@ -242,17 +247,16 @@ export function formatReminderInterval(minutes: number): string {
  * Format reminder days for display
  */
 export function formatReminderDays(days: number): string {
-  if (days === 1) {return '1 ден'}
+  if (days === 1) {
+    return '1 ден'
+  }
   return `${days} дни`
 }
 
 /**
  * Check if current time is within quiet hours
  */
-export function isWithinQuietHours(
-  startHour: number,
-  endHour: number
-): boolean {
+export function isWithinQuietHours(startHour: number, endHour: number): boolean {
   const now = new Date()
   const currentHour = now.getHours()
 

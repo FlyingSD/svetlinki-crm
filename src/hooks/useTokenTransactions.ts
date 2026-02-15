@@ -482,7 +482,7 @@ export function useSpendTokens() {
     },
     onError: (error: Error) => {
       console.error('Error spending tokens:', error)
-      toast.error(error.message || ERROR_MESSAGES.ADD_TOKEN_TRANSACTION_ERROR)
+      toast.error(ERROR_MESSAGES.ADD_TOKEN_TRANSACTION_ERROR)
     },
   })
 }

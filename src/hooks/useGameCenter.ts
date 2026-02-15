@@ -397,7 +397,7 @@ export function usePurchaseReward() {
     },
     onError: (error: Error) => {
       console.error('Error purchasing reward:', error)
-      toast.error(error.message || ERROR_MESSAGES.PURCHASE_REWARD_ERROR)
+      toast.error(ERROR_MESSAGES.PURCHASE_REWARD_ERROR)
     },
   })
 }
@@ -491,7 +491,7 @@ export function useUpdateShopItem() {
     },
     onError: (error: Error) => {
       console.error('Error updating shop item:', error)
-      toast.error(error.message)
+      toast.error('Грешка при обновяване на награда. Моля, опитайте отново.')
     },
   })
 }

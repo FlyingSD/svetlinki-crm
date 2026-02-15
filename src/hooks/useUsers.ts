@@ -157,7 +157,7 @@ export function useCreateUser() {
     },
     onError: (error: Error) => {
       console.error('Error creating user:', error)
-      toast.error('Грешка при създаване: ' + error.message)
+      toast.error('Грешка при създаване на потребител. Моля, опитайте отново.')
     },
   })
 }
@@ -207,7 +207,7 @@ export function useUpdateUser() {
     },
     onError: (error: Error) => {
       console.error('Error updating user:', error)
-      toast.error('Грешка при обновяване: ' + error.message)
+      toast.error('Грешка при обновяване на потребител. Моля, опитайте отново.')
     },
   })
 }
@@ -262,10 +262,7 @@ export function useDeleteUser() {
         if (targetUserData.role === 'teacher' && targetUserData.assignedGroups?.length > 0) {
           const groupIds = targetUserData.assignedGroups.slice(0, 10) // Firestore limit
           const existingGroups = await getDocs(
-            query(
-              collection(db, COLLECTIONS.GROUPS),
-              where(documentId(), 'in', groupIds)
-            )
+            query(collection(db, COLLECTIONS.GROUPS), where(documentId(), 'in', groupIds))
           )
           if (!existingGroups.empty) {
             throw new Error(
@@ -278,15 +275,10 @@ export function useDeleteUser() {
         if (targetUserData.role === 'parent' && targetUserData.studentIds?.length > 0) {
           const studentIds = targetUserData.studentIds.slice(0, 10) // Firestore limit
           const studentsSnap = await getDocs(
-            query(
-              collection(db, COLLECTIONS.STUDENTS),
-              where(documentId(), 'in', studentIds)
-            )
+            query(collection(db, COLLECTIONS.STUDENTS), where(documentId(), 'in', studentIds))
           )
           // Filter out soft-deleted students in JS (Firestore doesn't allow != with documentId)
-          const activeStudents = studentsSnap.docs.filter(
-            (doc) => doc.data().isDeleted !== true
-          )
+          const activeStudents = studentsSnap.docs.filter((doc) => doc.data().isDeleted !== true)
           if (activeStudents.length > 0) {
             throw new Error(
               `Не можете да изтриете родител с ${activeStudents.length} активни деца. Първо премахнете връзката.`
@@ -308,7 +300,7 @@ export function useDeleteUser() {
     },
     onError: (error: Error) => {
       console.error('Error deleting user:', error)
-      toast.error('Грешка при изтриване: ' + error.message)
+      toast.error('Грешка при изтриване на потребител. Моля, опитайте отново.')
     },
   })
 }
@@ -351,7 +343,7 @@ export function useResetPassword() {
     },
     onError: (error: Error) => {
       console.error('Error sending password reset:', error)
-      toast.error('Грешка при изпращане: ' + error.message)
+      toast.error('Грешка при изпращане на имейл. Моля, опитайте отново.')
     },
   })
 }
@@ -415,7 +407,7 @@ export function useChangeRole() {
     },
     onError: (error: Error) => {
       console.error('Error changing role:', error)
-      toast.error('Грешка при промяна на роля: ' + error.message)
+      toast.error('Грешка при промяна на роля. Моля, опитайте отново.')
     },
   })
 }
@@ -464,7 +456,7 @@ export function useToggleUserActive() {
     },
     onError: (error: Error) => {
       console.error('Error toggling user active:', error)
-      toast.error('Грешка: ' + error.message)
+      toast.error('Грешка при промяна на статус. Моля, опитайте отново.')
     },
   })
 }
@@ -513,7 +505,7 @@ export function useImpersonateUser() {
     },
     onError: (error: Error) => {
       console.error('Error impersonating user:', error)
-      toast.error('Грешка при impersonate: ' + error.message)
+      toast.error('Грешка при impersonate. Моля, опитайте отново.')
     },
   })
 }
@@ -553,7 +545,7 @@ export function useExitImpersonate() {
     },
     onError: (error: Error) => {
       console.error('Error exiting impersonate:', error)
-      toast.error('Грешка: ' + error.message)
+      toast.error('Грешка при излизане от impersonate. Моля, опитайте отново.')
     },
   })
 }

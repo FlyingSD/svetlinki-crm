@@ -154,10 +154,7 @@ export function useFCM(): UseFCMReturn {
       // Get FCM token
       console.log('[useFCM] Getting FCM token...')
       const fcmToken = await getFCMToken()
-      console.log(
-        '[useFCM] FCM token result:',
-        fcmToken ? `${fcmToken.substring(0, 20)}...` : 'null'
-      )
+      console.log('[useFCM] FCM token result:', fcmToken ? 'obtained' : 'null')
 
       if (!fcmToken) {
         console.error('[useFCM] Failed to get FCM token')

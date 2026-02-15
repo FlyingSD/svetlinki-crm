@@ -193,7 +193,7 @@ export function useInitGameProfile() {
     },
     onError: (error: Error) => {
       console.error('Error initializing game profile:', error)
-      toast.error(error.message)
+      toast.error('Грешка при създаване на игрови профил. Моля, опитайте отново.')
     },
   })
 }
@@ -270,7 +270,7 @@ export function useUpdateLessonProgress() {
     },
     onError: (error: Error) => {
       console.error('Error updating lesson progress:', error)
-      toast.error(error.message)
+      toast.error('Грешка при обновяване на прогрес. Моля, опитайте отново.')
     },
   })
 }
@@ -349,7 +349,7 @@ export function useUpdateStreak() {
     },
     onError: (error: Error) => {
       console.error('Error updating streak:', error)
-      toast.error(error.message)
+      toast.error('Грешка при обновяване на поредица. Моля, опитайте отново.')
     },
   })
 }
@@ -539,7 +539,7 @@ export function useParentLogHomework() {
     // =========================================================================
     onError: (error: Error, variables, context) => {
       console.error('Error logging homework:', error)
-      toast.error(error.message)
+      toast.error('Грешка при записване на домашно. Моля, опитайте отново.')
 
       // Rollback to previous state if we have context
       if (context?.previousProgress) {

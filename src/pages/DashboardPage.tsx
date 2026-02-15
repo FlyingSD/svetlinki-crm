@@ -474,7 +474,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Right Side - Stats + Overdue + Upcoming */}
-        <div className="lg:col-span-1 order-2 space-y-4">
+        <div className="lg:col-span-1 order-2 space-y-4 lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100vh-120px)] lg:overflow-y-auto lg:scrollbar-thin">
           {/* Stats - 2x2 Grid */}
           {isAdmin ? (
             <div className="grid grid-cols-2 gap-2 sm:gap-3 overflow-hidden">

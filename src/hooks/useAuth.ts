@@ -104,7 +104,7 @@ export function useAuth() {
       } else if (err.code === 'auth/too-many-requests') {
         toast?.error('Твърде много опити. Опитайте по-късно')
       } else {
-        toast?.error('Грешка при влизане: ' + (err?.message || 'Неизвестна грешка'))
+        toast?.error('Грешка при влизане. Моля, опитайте отново.')
       }
 
       throw error
@@ -150,7 +150,7 @@ export function useAuth() {
       } else if (err.code === 'auth/popup-blocked') {
         toast?.error('Popup прозорецът беше блокиран от браузъра')
       } else {
-        toast?.error('Грешка при влизане с Google: ' + (err?.message || 'Неизвестна грешка'))
+        toast?.error('Грешка при влизане с Google. Моля, опитайте отново.')
       }
 
       throw error
@@ -217,7 +217,7 @@ export function useAuth() {
       } else if (err.code === 'auth/invalid-email') {
         toast?.error('Невалиден имейл адрес')
       } else {
-        toast?.error('Грешка при регистрация: ' + (err?.message || 'Неизвестна грешка'))
+        toast?.error('Грешка при регистрация. Моля, опитайте отново.')
       }
 
       throw error
@@ -239,7 +239,7 @@ export function useAuth() {
       } else if (err.code === 'auth/invalid-email') {
         toast?.error('Невалиден имейл адрес')
       } else {
-        toast?.error('Грешка при изпращане на имейл: ' + (err?.message || 'Неизвестна грешка'))
+        toast?.error('Грешка при изпращане на имейл. Моля, опитайте отново.')
       }
 
       throw error
@@ -270,7 +270,7 @@ export function useAuth() {
       } else if (err.code === 'auth/requires-recent-login') {
         toast?.error('Моля, излезте и влезте отново преди смяна на паролата')
       } else {
-        toast?.error('Грешка при смяна на парола: ' + (err?.message || 'Неизвестна грешка'))
+        toast?.error('Грешка при смяна на парола. Моля, опитайте отново.')
       }
 
       throw error
@@ -322,7 +322,7 @@ export function useAuth() {
       } else if (err.code === 'auth/requires-recent-login') {
         toast?.error('Моля, излезте и влезте отново преди изтриване на акаунта')
       } else {
-        toast?.error('Грешка при изтриване на акаунт: ' + (err?.message || 'Неизвестна грешка'))
+        toast?.error('Грешка при изтриване на акаунт. Моля, опитайте отново.')
       }
 
       throw error

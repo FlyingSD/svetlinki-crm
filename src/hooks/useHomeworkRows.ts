@@ -182,7 +182,7 @@ export function useCreateHomeworkRows() {
     },
     onError: (error: Error) => {
       console.error('Error creating homework rows:', error)
-      toast.error(error.message)
+      toast.error('Грешка при създаване на редове за домашно. Моля, опитайте отново.')
     },
   })
 }
@@ -249,7 +249,7 @@ export function useMarkRowCompleted() {
     },
     onError: (error: Error) => {
       console.error('Error marking row as completed:', error)
-      toast.error(error.message)
+      toast.error('Грешка при отбелязване на ред. Моля, опитайте отново.')
     },
   })
 }

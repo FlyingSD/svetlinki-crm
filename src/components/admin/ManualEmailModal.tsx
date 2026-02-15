@@ -81,7 +81,9 @@ export default function ManualEmailModal({ isOpen, onClose }: ManualEmailModalPr
 
   // Filter users for selection
   const filteredUsers = useMemo(() => {
-    if (!users || !searchQuery) return []
+    if (!users || !searchQuery) {
+      return []
+    }
     return users
       .filter(
         (u) =>
@@ -94,7 +96,9 @@ export default function ManualEmailModal({ isOpen, onClose }: ManualEmailModalPr
 
   // Get selected users
   const selectedUsers = useMemo(() => {
-    if (!users) return []
+    if (!users) {
+      return []
+    }
     return users.filter((u) => selectedUserIds.includes(u.id))
   }, [users, selectedUserIds])
 
@@ -104,12 +108,16 @@ export default function ManualEmailModal({ isOpen, onClose }: ManualEmailModalPr
       case 'users':
         return selectedUserIds.length
       case 'group': {
-        if (!selectedGroupId || !students || !users) return 0
+        if (!selectedGroupId || !students || !users) {
+          return 0
+        }
         // Get student IDs who belong to this group
         const studentIdsInGroup = students
           .filter((s) => s.groups?.includes(selectedGroupId) && !s.isDeleted)
           .map((s) => s.id)
-        if (studentIdsInGroup.length === 0) return 0
+        if (studentIdsInGroup.length === 0) {
+          return 0
+        }
         // Count parents of students in group
         return users.filter(
           (u) =>
@@ -119,7 +127,9 @@ export default function ManualEmailModal({ isOpen, onClose }: ManualEmailModalPr
         ).length
       }
       case 'role':
-        if (!users) return 0
+        if (!users) {
+          return 0
+        }
         if (selectedRole === 'all') {
           return users.filter((u) => u.email && (u.role === 'parent' || u.role === 'teacher'))
             .length
@@ -134,7 +144,9 @@ export default function ManualEmailModal({ isOpen, onClose }: ManualEmailModalPr
 
   // Get selected template
   const selectedTemplate = useMemo(() => {
-    if (!selectedTemplateKey) return null
+    if (!selectedTemplateKey) {
+      return null
+    }
     return templates.notificationTemplates[selectedTemplateKey]
   }, [templates.notificationTemplates, selectedTemplateKey])
 
@@ -168,7 +180,9 @@ export default function ManualEmailModal({ isOpen, onClose }: ManualEmailModalPr
 
   const handleAddManualEmail = () => {
     const email = newManualEmail.trim().toLowerCase()
-    if (!email) return
+    if (!email) {
+      return
+    }
 
     // Simple email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -226,13 +240,15 @@ export default function ManualEmailModal({ isOpen, onClose }: ManualEmailModalPr
       onClose()
     } catch (error: any) {
       console.error('Error sending manual email:', error)
-      toast.error(error.message || 'Грешка при изпращане на имейли')
+      toast.error('Грешка при изпращане на имейли. Моля, опитайте отново.')
     } finally {
       setSending(false)
     }
   }
 
-  if (!isOpen) return null
+  if (!isOpen) {
+    return null
+  }
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
@@ -382,7 +398,9 @@ export default function ManualEmailModal({ isOpen, onClose }: ManualEmailModalPr
                     placeholder="example@email.com"
                     value={newManualEmail}
                     onChange={(e) => setNewManualEmail(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddManualEmail())}
+                    onKeyDown={(e) =>
+                      e.key === 'Enter' && (e.preventDefault(), handleAddManualEmail())
+                    }
                   />
                   <button onClick={handleAddManualEmail} className="btn btn-secondary">
                     <Plus className="w-4 h-4" />
@@ -468,7 +486,8 @@ export default function ManualEmailModal({ isOpen, onClose }: ManualEmailModalPr
                 {emailTemplates.length === 0 && (
                   <p className="text-sm text-amber-600 mt-2">
                     <AlertCircle className="w-4 h-4 inline mr-1" />
-                    Няма шаблони с активиран Email канал. Редактирайте шаблоните, за да включите Email.
+                    Няма шаблони с активиран Email канал. Редактирайте шаблоните, за да включите
+                    Email.
                   </p>
                 )}
               </div>
@@ -493,8 +512,8 @@ export default function ManualEmailModal({ isOpen, onClose }: ManualEmailModalPr
                     placeholder="Текст на имейла. Можете да използвате {placeholder} за динамични стойности."
                   />
                   <p className="text-xs text-gray-500 mt-1">
-                    Налични placeholders: {'{'}studentName{'}'}, {'{'}groupName{'}'}, {'{'}time{'}'},{' '}
-                    {'{'}amount{'}'}, {'{'}schoolName{'}'}
+                    Налични placeholders: {'{'}studentName{'}'}, {'{'}groupName{'}'}, {'{'}time{'}'}
+                    , {'{'}amount{'}'}, {'{'}schoolName{'}'}
                   </p>
                 </div>
               </div>
@@ -510,7 +529,11 @@ export default function ManualEmailModal({ isOpen, onClose }: ManualEmailModalPr
               >
                 <Eye className="w-4 h-4" />
                 {showPreview ? 'Скрий преглед' : 'Покажи преглед'}
-                {showPreview ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                {showPreview ? (
+                  <ChevronUp className="w-4 h-4" />
+                ) : (
+                  <ChevronDown className="w-4 h-4" />
+                )}
               </button>
 
               {showPreview && (
@@ -520,7 +543,9 @@ export default function ManualEmailModal({ isOpen, onClose }: ManualEmailModalPr
                     <p className="font-medium text-gray-900">{previewContent.subject || '—'}</p>
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-gray-500 uppercase">Съдържание</label>
+                    <label className="text-xs font-medium text-gray-500 uppercase">
+                      Съдържание
+                    </label>
                     <div className="p-3 bg-white rounded border whitespace-pre-wrap text-gray-700">
                       {previewContent.body || '—'}
                     </div>
