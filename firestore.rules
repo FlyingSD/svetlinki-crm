@@ -205,7 +205,8 @@ service cloud.firestore {
 
     match /activity_logs/{logId} {
       allow read: if isAdmin(); // Only admins see audit logs
-      allow write: if isAuthenticated(); // All authenticated users can create logs
+      allow create: if isAuthenticated(); // All authenticated users can create logs
+      allow update, delete: if isAdmin(); // Only admins can modify or delete logs
     }
 
     // --- SYSTEM CONFIGURATION (Admin Only) ---
@@ -379,7 +380,8 @@ service cloud.firestore {
     // --- ERROR LOGGING ---
     match /errorLog/{logId} {
       allow read: if isAdmin(); // Only admins see errors
-      allow write: if isAuthenticated(); // All authenticated users can log errors
+      allow create: if isAuthenticated(); // All authenticated users can log errors
+      allow update, delete: if isAdmin(); // Only admins can modify or delete error logs
     }
 
     // --- LESSON OVERRIDES (Calendar exceptions) ---

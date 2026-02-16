@@ -47,7 +47,7 @@ export function useAuth() {
           // Prefetch parent portal data during auth loading (parallel with logo screen)
           if (data?.role === 'parent' && data?.studentIds?.length) {
             preloadParentChunks()
-            void prefetchChildrenData(data.studentIds) // Fire and forget - don't block auth
+            void prefetchChildrenData(firebaseUser.uid) // Fire and forget - don't block auth
           }
         } else {
           // Create user document if it doesn't exist

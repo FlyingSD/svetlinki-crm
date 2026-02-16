@@ -32,7 +32,7 @@
 | -------------------- | ------ | ------------------- |
 | **React**            | 18.2.0 | UI framework        |
 | **React DOM**        | 18.2.0 | DOM rendering       |
-| **React Router DOM** | 6.20.1 | Client-side routing |
+| **React Router DOM** | 6.30.3 | Client-side routing |
 | **TypeScript**       | 5.9.3  | Type safety         |
 
 ### State Management
@@ -89,7 +89,7 @@
 | -------------- | ------ | ----------------- |
 | **date-fns**   | 3.0.6  | Работа с дати     |
 | **ExcelJS**    | 4.4.0  | Excel export      |
-| **jsPDF**      | 3.0.3  | PDF генериране    |
+| **jsPDF**      | 4.1.0  | PDF генериране    |
 | **PapaParse**  | 5.5.3  | CSV parsing       |
 | **QRCode**     | 1.5.4  | QR код генериране |
 | **qr-scanner** | 1.4.2  | QR код сканиране  |
@@ -256,7 +256,7 @@ import type { Student } from '@/types'
 import { formatCurrency } from '@/utils/formatters'
 
 // 6. External libs
-import { toast } from 'sonner'
+import { toast } from 'react-hot-toast'
 ```
 
 ### Component структура
@@ -595,13 +595,16 @@ useEffect(() => {
 
 ## Cloud Functions
 
-Локация: `functions/src/`
+Локация: `functions/lib/`
 
 | Функция                   | Trigger          | Описание                         |
 | ------------------------- | ---------------- | -------------------------------- |
 | `onStudentHomeworkUpdate` | Firestore update | Известие при проверка на домашно |
 | `onTokenTransaction`      | Firestore create | Известие при награда с токени    |
 | `onParentNoteAdded`       | Firestore update | Известие при нова бележка        |
+| `parentNotifications`     | Various          | Известия за родители             |
+| `rateLimiter`             | Callable         | Rate limiting за API calls       |
+| `templateHelper`          | Utility          | Шаблони за email/push известия   |
 
 ### Deploy на функции
 

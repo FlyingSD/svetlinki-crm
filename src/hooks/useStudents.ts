@@ -124,7 +124,7 @@ function migrateStudentData(data: any): Student {
  * @param options.limit - Optional limit for pagination (admin only). If not specified, fetches all.
  */
 export function useStudents(options?: { limit?: number }) {
-  const { userData, isAdmin, isTeacher, isParent } = useAuth()
+  const { user, userData, isAdmin, isTeacher, isParent } = useAuth()
   const pageSize = options?.limit
   const [students, setStudents] = useState<Student[]>([])
   const [loading, setLoading] = useState(true)
@@ -140,7 +140,7 @@ export function useStudents(options?: { limit?: number }) {
     // 🔒 SECURITY: Parents can ONLY see THEIR children (based on userData?.studentIds)
     // This prevents parents from accessing other students even if they know the IDs
     if (isParent) {
-      if (!userData?.studentIds || userData.studentIds.length === 0) {
+      if (!user?.uid) {
         setStudents([])
         setLoading(false)
         return
@@ -156,61 +156,39 @@ export function useStudents(options?: { limit?: number }) {
         setLoading(true)
       }
 
-      // 🔒 SECURITY: Query students WHERE id IN userData?.studentIds
-      // Firestore 'in' query limit is 10, so we need to batch if more studentIds exist
-      const studentIdBatches: string[][] = []
-      for (let i = 0; i < userData?.studentIds.length; i += 10) {
-        studentIdBatches?.push(userData?.studentIds.slice(i, i + 10))
-      }
+      // 🔒 SECURITY: Query students WHERE parentIds array-contains current user UID
+      // This matches the Firestore security rule: resource.data.parentIds contains request.auth.uid
+      const q = query(studentsCollection, where('parentIds', 'array-contains', user.uid))
 
-      const unsubscribes: (() => void)[] = []
-      const allStudents: Student[] = []
+      const unsubscribe = onSnapshot(
+        q,
+        (snapshot) => {
+          const updatedStudents: Student[] = []
+          snapshot?.forEach((doc) => {
+            const student = migrateStudentData({ id: doc?.id, ...doc?.data() })
 
-      studentIdBatches?.forEach((batch) => {
-        const q = query(studentsCollection, where(documentId(), 'in', batch))
+            // 🆕 SOFT DELETE: Filter out deleted students
+            if (student?.isDeleted) {
+              return
+            }
 
-        const unsubscribe = onSnapshot(
-          q,
-          (snapshot) => {
-            // Collect students from this batch
-            snapshot?.forEach((doc) => {
-              // 🆕 ПРИОРИТЕТ 2.3: Apply auto-migration
-              const student = migrateStudentData({ id: doc?.id, ...doc?.data() })
+            updatedStudents.push(student)
+          })
 
-              // 🆕 SOFT DELETE: Filter out deleted students
-              if (student?.isDeleted) {
-                return
-              }
+          setStudents(updatedStudents)
+          updateChildrenCache(updatedStudents) // Keep cache in sync
+          setLoading(false)
+          setError(null)
+        },
+        (err) => {
+          console.error('Error fetching students for parent:', err)
+          setError(err as Error)
+          setLoading(false)
+          toast?.error(ERROR_MESSAGES?.LOAD_STUDENTS_ERROR)
+        }
+      )
 
-              // Check if already in array (avoid duplicates across batches)
-              const existingIndex = allStudents?.findIndex((s) => s.id === student?.id)
-              if (existingIndex >= 0) {
-                allStudents[existingIndex] = student
-              } else {
-                allStudents?.push(student)
-              }
-            })
-
-            const updatedStudents = [...allStudents]
-            setStudents(updatedStudents)
-            updateChildrenCache(updatedStudents) // Keep cache in sync
-            setLoading(false)
-            setError(null)
-          },
-          (err) => {
-            console.error('Error fetching students for parent:', err)
-            setError(err as Error)
-            setLoading(false)
-            toast?.error(ERROR_MESSAGES?.LOAD_STUDENTS_ERROR)
-          }
-        )
-
-        unsubscribes?.push(unsubscribe)
-      })
-
-      return () => {
-        unsubscribes?.forEach((unsub) => unsub())
-      }
+      return () => unsubscribe()
     }
 
     // 🔓 UPDATED: Teachers now see ALL students (for visibility/substitution)

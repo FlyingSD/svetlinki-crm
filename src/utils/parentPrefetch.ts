@@ -7,7 +7,7 @@
  * @module parentPrefetch
  */
 
-import { collection, getDocs, query, where, documentId } from 'firebase/firestore'
+import { collection, getDocs, query, where } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { COLLECTIONS } from '@/lib/collections'
 import { Student } from '@/types'
@@ -30,55 +30,40 @@ export function preloadParentChunks(): void {
 /**
  * Prefetch children data for parent user
  * Uses getDocs (one-time fetch) instead of onSnapshot for prefetch
+ * Queries by parentIds to match Firestore security rules
  *
- * @param studentIds - Array of student IDs from userData.studentIds
+ * @param uid - The parent user's UID
  * @returns Promise<Student[]> - Fetched and cached students
  */
-export async function prefetchChildrenData(studentIds: string[]): Promise<Student[]> {
-  if (!studentIds?.length) {
+export async function prefetchChildrenData(uid: string): Promise<Student[]> {
+  if (!uid) {
     return []
   }
 
   try {
-    // Batch query (Firestore 'in' limit = 10)
-    const batches: string[][] = []
-    for (let i = 0; i < studentIds.length; i += 10) {
-      batches.push(studentIds.slice(i, i + 10))
-    }
-
+    const q = query(collection(db, COLLECTIONS.STUDENTS), where('parentIds', 'array-contains', uid))
+    const snapshot = await getDocs(q)
     const allStudents: Student[] = []
 
-    // Fetch all batches in parallel for speed
-    const batchPromises = batches.map(async (batch) => {
-      const q = query(collection(db, COLLECTIONS.STUDENTS), where(documentId(), 'in', batch))
-      const snapshot = await getDocs(q)
-      const students: Student[] = []
+    snapshot.forEach((doc) => {
+      const data = doc.data()
+      // Filter out soft-deleted students
+      if (!data?.isDeleted) {
+        // Handle groups migration (same as useStudents.ts)
+        const groups =
+          data.groups && Array.isArray(data.groups) && data.groups.length > 0
+            ? data.groups
+            : data.group && typeof data.group === 'string'
+              ? [data.group]
+              : []
 
-      snapshot.forEach((doc) => {
-        const data = doc.data()
-        // Filter out soft-deleted students
-        if (!data?.isDeleted) {
-          // Handle groups migration (same as useStudents.ts)
-          const groups =
-            data.groups && Array.isArray(data.groups) && data.groups.length > 0
-              ? data.groups
-              : data.group && typeof data.group === 'string'
-                ? [data.group]
-                : []
-
-          students.push({
-            id: doc.id,
-            ...data,
-            groups,
-          } as Student)
-        }
-      })
-
-      return students
+        allStudents.push({
+          id: doc.id,
+          ...data,
+          groups,
+        } as Student)
+      }
     })
-
-    const batchResults = await Promise.all(batchPromises)
-    batchResults.forEach((students) => allStudents.push(...students))
 
     // Store in cache
     cachedChildren = allStudents

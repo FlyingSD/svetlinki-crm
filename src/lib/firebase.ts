@@ -1,4 +1,5 @@
 import { initializeApp } from 'firebase/app'
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check'
 import { getAuth, GoogleAuthProvider } from 'firebase/auth'
 import { getFirestore, enableIndexedDbPersistence } from 'firebase/firestore'
 import { getStorage } from 'firebase/storage'
@@ -17,6 +18,23 @@ const firebaseConfig = {
 
 // Initialize Firebase
 export const app = initializeApp(firebaseConfig)
+
+// App Check debug token for localhost (dev only — tree-shaken from production builds)
+if (import.meta.env.DEV) {
+  const debugToken = import.meta.env.VITE_APPCHECK_DEBUG_TOKEN
+  if (debugToken) {
+    ;(self as any).FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken
+  }
+}
+
+// Initialize App Check (protection against API abuse)
+const recaptchaSiteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY
+if (recaptchaSiteKey) {
+  initializeAppCheck(app, {
+    provider: new ReCaptchaV3Provider(recaptchaSiteKey),
+    isTokenAutoRefreshEnabled: true,
+  })
+}
 
 // Initialize Firebase services
 export const auth = getAuth(app)
