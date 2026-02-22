@@ -13,12 +13,13 @@ import {
 import { useAuth } from '@/hooks/useAuth'
 import { usePayments } from '@/hooks/usePayments'
 import { useExpenses } from '@/hooks/useExpenses'
-import { formatCurrency } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 
 export default function ReportsPage() {
-  const { userData, loading } = useAuth()
+  const { userData, loading, isAdmin } = useAuth()
   const { payments } = usePayments()
   const { expenses } = useExpenses()
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
 
   const currentYear = new Date().getFullYear()
   const [selectedYear, setSelectedYear] = useState(currentYear)
@@ -36,7 +37,8 @@ export default function ReportsPage() {
   }
 
   // 🔒 SECURITY: Only admins can view financial reports and statistics
-  if (userData?.role !== 'admin') {
+  // Uses isAdmin which respects "View As" mode
+  if (!isAdmin) {
     return <Navigate to="/" replace />
   }
 
@@ -68,8 +70,9 @@ export default function ReportsPage() {
       return date?.getFullYear() === selectedYear && date?.getMonth() === month
     })
 
-    const revenue = monthPayments?.reduce((sum, p) => sum + p?.amount, 0)
-    const expense = monthExpenses?.reduce((sum, e) => sum + e?.amount, 0)
+    // Use BGN amounts directly (amount field stores BGN values)
+    const revenue = monthPayments?.reduce((sum, p) => sum + (p?.amount ?? 0), 0)
+    const expense = monthExpenses?.reduce((sum, e) => sum + (e?.amount ?? 0), 0)
     const profit = revenue - expense
 
     monthlyData?.push({
@@ -90,7 +93,10 @@ export default function ReportsPage() {
   const profitMargin = yearlyRevenue > 0 ? ((yearlyProfit / yearlyRevenue) * 100).toFixed(1) : '0'
 
   // Find best month
-  const bestMonth = monthlyData?.reduce((max, m) => (m?.profit > max?.profit ? m : max), monthlyData[0])
+  const bestMonth = monthlyData?.reduce(
+    (max, m) => (m?.profit > max?.profit ? m : max),
+    monthlyData[0]
+  )
 
   // Available years
   const years = [currentYear - 2, currentYear - 1, currentYear, currentYear + 1]
@@ -131,10 +137,14 @@ export default function ReportsPage() {
             <p className="text-sm font-medium text-green-100">Годишни приходи</p>
             <p className="mt-2 text-3xl font-bold">{formatCurrency(yearlyRevenue)}</p>
             <p className="mt-1 text-sm text-green-100">
-              от {payments?.filter((p) => {
-                const date = p?.date instanceof Date ? p?.date : p?.date.toDate()
-                return date?.getFullYear() === selectedYear
-              }).length} плащания
+              от{' '}
+              {
+                payments?.filter((p) => {
+                  const date = p?.date instanceof Date ? p?.date : p?.date.toDate()
+                  return date?.getFullYear() === selectedYear
+                }).length
+              }{' '}
+              плащания
             </p>
           </div>
         </div>
@@ -147,28 +157,38 @@ export default function ReportsPage() {
             <p className="text-sm font-medium text-red-100">Годишни разходи</p>
             <p className="mt-2 text-3xl font-bold">{formatCurrency(yearlyExpense)}</p>
             <p className="mt-1 text-sm text-red-100">
-              от {expenses?.filter((e) => {
-                const date = e?.date instanceof Date ? e?.date : e?.date.toDate()
-                return date?.getFullYear() === selectedYear
-              }).length} записа
+              от{' '}
+              {
+                expenses?.filter((e) => {
+                  const date = e?.date instanceof Date ? e?.date : e?.date.toDate()
+                  return date?.getFullYear() === selectedYear
+                }).length
+              }{' '}
+              записа
             </p>
           </div>
         </div>
 
         {/* Profit */}
-        <div className={`relative overflow-hidden rounded-2xl p-6 text-white shadow-lg ${
-          yearlyProfit >= 0
-            ? 'bg-gradient-to-br from-blue-500 to-indigo-600 shadow-blue-500/20'
-            : 'bg-gradient-to-br from-orange-500 to-amber-600 shadow-orange-500/20'
-        }`}>
+        <div
+          className={`relative overflow-hidden rounded-2xl p-6 text-white shadow-lg ${
+            yearlyProfit >= 0
+              ? 'bg-gradient-to-br from-blue-500 to-indigo-600 shadow-blue-500/20'
+              : 'bg-gradient-to-br from-orange-500 to-amber-600 shadow-orange-500/20'
+          }`}
+        >
           <div className="absolute top-0 right-0 -mt-4 -mr-4 h-24 w-24 rounded-full bg-white/10" />
           <Target className="absolute right-4 top-4 h-8 w-8 text-white/20" />
           <div className="relative">
-            <p className={`text-sm font-medium ${yearlyProfit >= 0 ? 'text-blue-100' : 'text-orange-100'}`}>
+            <p
+              className={`text-sm font-medium ${yearlyProfit >= 0 ? 'text-blue-100' : 'text-orange-100'}`}
+            >
               Годишна печалба
             </p>
             <p className="mt-2 text-3xl font-bold">{formatCurrency(yearlyProfit)}</p>
-            <p className={`mt-1 text-sm ${yearlyProfit >= 0 ? 'text-blue-100' : 'text-orange-100'}`}>
+            <p
+              className={`mt-1 text-sm ${yearlyProfit >= 0 ? 'text-blue-100' : 'text-orange-100'}`}
+            >
               {yearlyProfit >= 0 ? 'нетна печалба' : 'загуба'}
             </p>
           </div>
@@ -185,7 +205,9 @@ export default function ReportsPage() {
             </div>
             <div>
               <p className="text-sm text-gray-500">Ср. месечен приход</p>
-              <p className="text-lg font-bold text-gray-900">{formatCurrency(yearlyRevenue / 12)}</p>
+              <p className="text-lg font-bold text-gray-900">
+                {formatCurrency(yearlyRevenue / 12)}
+              </p>
             </div>
           </div>
         </div>
@@ -198,7 +220,9 @@ export default function ReportsPage() {
             </div>
             <div>
               <p className="text-sm text-gray-500">Ср. месечен разход</p>
-              <p className="text-lg font-bold text-gray-900">{formatCurrency(yearlyExpense / 12)}</p>
+              <p className="text-lg font-bold text-gray-900">
+                {formatCurrency(yearlyExpense / 12)}
+              </p>
             </div>
           </div>
         </div>
@@ -224,7 +248,9 @@ export default function ReportsPage() {
             </div>
             <div>
               <p className="text-sm text-gray-500">Profit margin</p>
-              <p className={`text-lg font-bold ${Number(profitMargin) >= 0 ? 'text-blue-600' : 'text-red-600'}`}>
+              <p
+                className={`text-lg font-bold ${Number(profitMargin) >= 0 ? 'text-blue-600' : 'text-red-600'}`}
+              >
                 {profitMargin}%
               </p>
             </div>
@@ -257,7 +283,8 @@ export default function ReportsPage() {
             </thead>
             <tbody>
               {monthlyData?.map((data) => {
-                const isCurrentMonth = data?.monthIndex === currentMonth && selectedYear === currentYear
+                const isCurrentMonth =
+                  data?.monthIndex === currentMonth && selectedYear === currentYear
 
                 return (
                   <tr
@@ -269,7 +296,9 @@ export default function ReportsPage() {
                     <td className="p-4">
                       <div className="flex items-center gap-2">
                         <Calendar className="w-4 h-4 text-gray-400" />
-                        <span className={`font-medium ${isCurrentMonth ? 'text-primary' : 'text-gray-900'}`}>
+                        <span
+                          className={`font-medium ${isCurrentMonth ? 'text-primary' : 'text-gray-900'}`}
+                        >
                           {data?.month}
                         </span>
                         {isCurrentMonth && (
@@ -311,17 +340,21 @@ export default function ReportsPage() {
                 <td className="p-4 text-gray-900">ОБЩО</td>
                 <td className="p-4 text-green-600">{formatCurrency(yearlyRevenue)}</td>
                 <td className="p-4 text-gray-600">
-                  {payments?.filter((p) => {
-                    const date = p?.date instanceof Date ? p?.date : p?.date.toDate()
-                    return date?.getFullYear() === selectedYear
-                  }).length}
+                  {
+                    payments?.filter((p) => {
+                      const date = p?.date instanceof Date ? p?.date : p?.date.toDate()
+                      return date?.getFullYear() === selectedYear
+                    }).length
+                  }
                 </td>
                 <td className="p-4 text-red-600">{formatCurrency(yearlyExpense)}</td>
                 <td className="p-4 text-gray-600">
-                  {expenses?.filter((e) => {
-                    const date = e?.date instanceof Date ? e?.date : e?.date.toDate()
-                    return date?.getFullYear() === selectedYear
-                  }).length}
+                  {
+                    expenses?.filter((e) => {
+                      const date = e?.date instanceof Date ? e?.date : e?.date.toDate()
+                      return date?.getFullYear() === selectedYear
+                    }).length
+                  }
                 </td>
                 <td className={`p-4 ${yearlyProfit >= 0 ? 'text-blue-600' : 'text-red-600'}`}>
                   {formatCurrency(yearlyProfit)}

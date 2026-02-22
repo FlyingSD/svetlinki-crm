@@ -7,6 +7,7 @@ import './styles/index.css'
 import { initEmailJS } from './utils/emailService'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { colors } from './styles/colors'
+import { useUpdateStore } from './stores/updateStore'
 
 // Configure React Query
 const queryClient = new QueryClient({
@@ -30,12 +31,23 @@ if ('serviceWorker' in navigator) {
       .then((registration) => {
         console.log('✅ SW registered:', registration)
 
-        // Check for updates every hour
+        // Check for updates immediately on page load
+        void registration?.update()
+
+        // Check if there's already a waiting worker (update ready from before)
+        if (registration?.waiting) {
+          console.log('🔄 Update already waiting!')
+          const updateStore = useUpdateStore.getState()
+          updateStore.setWaitingWorker(registration.waiting)
+          updateStore.showUpdateModal()
+        }
+
+        // Check for updates every 30 minutes
         setInterval(
           () => {
-            registration?.update()
+            void registration?.update()
           },
-          1000 * 60 * 60
+          1000 * 60 * 30
         )
 
         // Handle service worker updates
@@ -47,11 +59,10 @@ if ('serviceWorker' in navigator) {
                 // New service worker available
                 console.log('🔄 New version available! Refresh to update.')
 
-                // Notify user about update
-                if (confirm('Налична е нова версия на приложението. Обновете сега?')) {
-                  newWorker?.postMessage({ type: 'SKIP_WAITING' })
-                  window.location.reload()
-                }
+                // Store the waiting worker and show update modal
+                const updateStore = useUpdateStore.getState()
+                updateStore.setWaitingWorker(newWorker)
+                updateStore.showUpdateModal()
               }
             })
           }

@@ -48,7 +48,8 @@ export function useTeachers() {
       try {
         setLoading(true)
         const usersRef = collection(db, COLLECTIONS?.USERS)
-        const q = query(usersRef, where('role', '==', 'teacher'))
+        // Include both teachers AND admins (admins can also be assigned as teachers)
+        const q = query(usersRef, where('role', 'in', ['teacher', 'admin']))
         const snapshot = await getDocs(q)
 
         const teachersList: Teacher[] = []
@@ -71,7 +72,7 @@ export function useTeachers() {
       }
     }
 
-    fetchTeachers()
+    void fetchTeachers()
   }, [])
 
   return { teachers, loading, error }

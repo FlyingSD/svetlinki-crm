@@ -15,7 +15,13 @@ import {
 import { doc, getDoc, setDoc, serverTimestamp, deleteDoc } from 'firebase/firestore'
 import { auth, db, googleProvider } from '@/lib/firebase'
 import { User, UserRole } from '@/types'
+import { useViewAs } from './useViewAs'
 import toast from 'react-hot-toast'
+import {
+  preloadParentChunks,
+  prefetchChildrenData,
+  clearChildrenCache,
+} from '@/utils/parentPrefetch'
 
 export function useAuth() {
   const [user, setUser] = useState<FirebaseUser | null>(null)
@@ -35,7 +41,14 @@ export function useAuth() {
         const userDoc = await getDoc(userDocRef)
 
         if (userDoc?.exists()) {
-          setUserData(userDoc?.data() as User)
+          const data = userDoc.data() as User
+          setUserData(data)
+
+          // Prefetch parent portal data during auth loading (parallel with logo screen)
+          if (data?.role === 'parent' && data?.studentIds?.length) {
+            preloadParentChunks()
+            void prefetchChildrenData(firebaseUser.uid) // Fire and forget - don't block auth
+          }
         } else {
           // Create user document if it doesn't exist
           // 🔧 FIX: Build user object WITHOUT undefined fields
@@ -91,7 +104,7 @@ export function useAuth() {
       } else if (err.code === 'auth/too-many-requests') {
         toast?.error('Твърде много опити. Опитайте по-късно')
       } else {
-        toast?.error('Грешка при влизане: ' + (err?.message || 'Неизвестна грешка'))
+        toast?.error('Грешка при влизане. Моля, опитайте отново.')
       }
 
       throw error
@@ -137,7 +150,7 @@ export function useAuth() {
       } else if (err.code === 'auth/popup-blocked') {
         toast?.error('Popup прозорецът беше блокиран от браузъра')
       } else {
-        toast?.error('Грешка при влизане с Google: ' + (err?.message || 'Неизвестна грешка'))
+        toast?.error('Грешка при влизане с Google. Моля, опитайте отново.')
       }
 
       throw error
@@ -204,7 +217,7 @@ export function useAuth() {
       } else if (err.code === 'auth/invalid-email') {
         toast?.error('Невалиден имейл адрес')
       } else {
-        toast?.error('Грешка при регистрация: ' + (err?.message || 'Неизвестна грешка'))
+        toast?.error('Грешка при регистрация. Моля, опитайте отново.')
       }
 
       throw error
@@ -226,7 +239,7 @@ export function useAuth() {
       } else if (err.code === 'auth/invalid-email') {
         toast?.error('Невалиден имейл адрес')
       } else {
-        toast?.error('Грешка при изпращане на имейл: ' + (err?.message || 'Неизвестна грешка'))
+        toast?.error('Грешка при изпращане на имейл. Моля, опитайте отново.')
       }
 
       throw error
@@ -257,7 +270,7 @@ export function useAuth() {
       } else if (err.code === 'auth/requires-recent-login') {
         toast?.error('Моля, излезте и влезте отново преди смяна на паролата')
       } else {
-        toast?.error('Грешка при смяна на парола: ' + (err?.message || 'Неизвестна грешка'))
+        toast?.error('Грешка при смяна на парола. Моля, опитайте отново.')
       }
 
       throw error
@@ -274,8 +287,26 @@ export function useAuth() {
       const credential = EmailAuthProvider.credential(user.email!, password)
       await reauthenticateWithCredential(user, credential)
 
-      // Delete user document from Firestore
+      // Get user data before deleting (to get parentId)
       const userDocRef = doc(db, 'users', user.uid)
+      const userDocSnap = await getDoc(userDocRef)
+      const userDataToDelete = userDocSnap.exists() ? userDocSnap.data() : null
+
+      // If user has parentId, clear userId and hasAccount from parents document
+      // This allows the parent to re-register if needed
+      if (userDataToDelete?.parentId) {
+        const parentDocRef = doc(db, 'parents', userDataToDelete.parentId)
+        await setDoc(
+          parentDocRef,
+          {
+            userId: null,
+            hasAccount: false,
+          },
+          { merge: true }
+        )
+      }
+
+      // Delete user document from Firestore
       await deleteDoc(userDocRef)
 
       // Delete Firebase Auth user
@@ -291,7 +322,7 @@ export function useAuth() {
       } else if (err.code === 'auth/requires-recent-login') {
         toast?.error('Моля, излезте и влезте отново преди изтриване на акаунта')
       } else {
-        toast?.error('Грешка при изтриване на акаунт: ' + (err?.message || 'Неизвестна грешка'))
+        toast?.error('Грешка при изтриване на акаунт. Моля, опитайте отново.')
       }
 
       throw error
@@ -300,6 +331,8 @@ export function useAuth() {
 
   const signOut = async () => {
     try {
+      // Clear parent portal cache before logout
+      clearChildrenCache()
       await firebaseSignOut(auth)
       toast?.success('Излязохте успешно')
     } catch (error: unknown) {
@@ -344,12 +377,16 @@ export function useAuth() {
     }
   }
 
+  // Get "View As" functionality for role simulation
+  const { getEffectiveRole } = useViewAs()
+
   // Helper functions for role checking
-  // IMPORTANT: Be explicit about role checks to avoid confusion
-  const isAdmin = userData?.role === 'admin'
-  const isTeacher = userData?.role === 'teacher' // Teacher ONLY (not admin)
-  const isTeacherOrAbove = userData?.role === 'teacher' || userData?.role === 'admin'
-  const isParent = userData?.role === 'parent'
+  // IMPORTANT: Uses effective role to support "View As" feature
+  const effectiveRole = userData?.role ? getEffectiveRole(userData.role) : null
+  const isAdmin = effectiveRole === 'admin'
+  const isTeacher = effectiveRole === 'teacher' // Teacher ONLY (not admin viewing as teacher)
+  const isTeacherOrAbove = effectiveRole === 'teacher' || effectiveRole === 'admin'
+  const isParent = effectiveRole === 'parent'
 
   return {
     user,

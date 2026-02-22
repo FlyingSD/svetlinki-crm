@@ -49,19 +49,17 @@ describe('ParentModal Component', () => {
 
   describe('Modal Display', () => {
     it('should render parent modal', () => {
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       expect(screen.getByText(/Добави родител/i)).toBeInTheDocument()
     })
 
     it('should show all form fields', () => {
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       expect(screen.getByTestId('parent-name-input')).toBeInTheDocument()
       expect(screen.getByTestId('parent-phone-input')).toBeInTheDocument()
@@ -69,10 +67,9 @@ describe('ParentModal Component', () => {
     })
 
     it('should display close button', () => {
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       const closeButton = screen.getByRole('button', { name: /Отказ/i })
       expect(closeButton).toBeInTheDocument()
@@ -83,10 +80,9 @@ describe('ParentModal Component', () => {
     it('should allow typing in name field', async () => {
       const user = userEvent.setup()
 
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       const nameInput = screen.getByTestId('parent-name-input') as HTMLInputElement
       await user.type(nameInput, 'John Doe')
@@ -97,10 +93,9 @@ describe('ParentModal Component', () => {
     it('should allow typing in phone field', async () => {
       const user = userEvent.setup()
 
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       const phoneInput = screen.getByTestId('parent-phone-input') as HTMLInputElement
       await user.type(phoneInput, '+359888123456')
@@ -111,10 +106,9 @@ describe('ParentModal Component', () => {
     it('should allow typing in email field if present', async () => {
       const user = userEvent.setup()
 
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       // Check if email field exists
       const emailField = screen.queryByPlaceholderText(/email/i)
@@ -127,10 +121,9 @@ describe('ParentModal Component', () => {
     it('should allow typing in address field if present', async () => {
       const user = userEvent.setup()
 
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       // Check if address field exists
       const addressField = screen.queryByPlaceholderText(/адрес/i)
@@ -143,10 +136,9 @@ describe('ParentModal Component', () => {
     it('should allow typing in notes field if present', async () => {
       const user = userEvent.setup()
 
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       // Check if notes field exists
       const notesField = screen.queryByPlaceholderText(/бележки/i)
@@ -159,10 +151,9 @@ describe('ParentModal Component', () => {
 
   describe('Student Linking', () => {
     it('should display available students for linking', () => {
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       // ParentModal focuses on parent info only
       // Student linking is handled separately after parent creation
@@ -172,10 +163,9 @@ describe('ParentModal Component', () => {
     it('should allow selecting multiple students', async () => {
       const user = userEvent.setup()
 
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       // Look for student selection mechanism (select, checkboxes, etc.)
       const studentSelects = screen.queryAllByRole('option')
@@ -183,20 +173,18 @@ describe('ParentModal Component', () => {
     })
 
     it('should display selected students', async () => {
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       // Should display selected students visually
       expect(screen.getByTestId('parent-name-input')).toBeInTheDocument()
     })
 
     it('should allow removing linked students', async () => {
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       // Should have remove buttons for linked students
       expect(screen.getByTestId('parent-submit-button')).toBeInTheDocument()
@@ -207,10 +195,9 @@ describe('ParentModal Component', () => {
     it('should show error for empty name', async () => {
       const user = userEvent.setup()
 
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       const submitButton = screen.getByTestId('parent-submit-button')
       await user.click(submitButton)
@@ -224,10 +211,9 @@ describe('ParentModal Component', () => {
     it('should show error for empty phone', async () => {
       const user = userEvent.setup()
 
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       const nameInput = screen.getByTestId('parent-name-input')
       await user.type(nameInput, 'Test Parent')
@@ -244,10 +230,9 @@ describe('ParentModal Component', () => {
     it('should validate phone number format', async () => {
       const user = userEvent.setup()
 
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       const phoneInput = screen.getByTestId('parent-phone-input')
       await user.type(phoneInput, 'invalid-phone')
@@ -264,10 +249,9 @@ describe('ParentModal Component', () => {
     it('should validate email format if provided', async () => {
       const user = userEvent.setup()
 
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       const emailField = screen.queryByPlaceholderText(/email/i)
       if (emailField) {
@@ -296,10 +280,9 @@ describe('ParentModal Component', () => {
         isPending: false,
       } as any)
 
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       const nameInput = screen.getByTestId('parent-name-input')
       const phoneInput = screen.getByTestId('parent-phone-input')
@@ -324,10 +307,9 @@ describe('ParentModal Component', () => {
         isPending: true, // Simulating loading state
       } as any)
 
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       const submitButton = screen.getByTestId('parent-submit-button')
       expect(submitButton).toBeDisabled()
@@ -341,10 +323,9 @@ describe('ParentModal Component', () => {
         isPending: true,
       } as any)
 
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       // Should show loading indicator
       expect(screen.getByTestId('parent-submit-button')).toBeDisabled()
@@ -413,10 +394,9 @@ describe('ParentModal Component', () => {
     it('should call onClose when cancel button clicked', async () => {
       const user = userEvent.setup()
 
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       const cancelButton = screen.getByRole('button', { name: /Отказ/i })
       await user.click(cancelButton)
@@ -427,10 +407,9 @@ describe('ParentModal Component', () => {
     it('should call onClose when clicking overlay', async () => {
       const user = userEvent.setup()
 
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       // Click outside modal (on overlay)
       const overlay = screen.getByRole('dialog').parentElement
@@ -443,10 +422,9 @@ describe('ParentModal Component', () => {
     it('should call onClose when pressing Escape key', async () => {
       const user = userEvent.setup()
 
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       await user.keyboard('{Escape}')
 
@@ -456,20 +434,18 @@ describe('ParentModal Component', () => {
 
   describe('Accessibility', () => {
     it('should have proper ARIA labels', () => {
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       // Check for dialog role
       expect(screen.getByRole('dialog')).toBeInTheDocument()
     })
 
     it('should have focusable elements in correct tab order', () => {
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       const nameInput = screen.getByTestId('parent-name-input')
       const phoneInput = screen.getByTestId('parent-phone-input')
@@ -481,10 +457,9 @@ describe('ParentModal Component', () => {
     })
 
     it('should trap focus within modal', () => {
-      render(
-        <ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />,
-        { wrapper: createWrapper() }
-      )
+      render(<ParentModal onClose={mockOnClose} onParentCreated={mockOnParentCreated} />, {
+        wrapper: createWrapper(),
+      })
 
       // Modal should contain all interactive elements
       const dialog = screen.getByRole('dialog')

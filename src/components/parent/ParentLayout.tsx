@@ -8,11 +8,10 @@
  * - FAB button for quick actions
  */
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, Suspense } from 'react'
 import { Outlet, useNavigate, useLocation, useOutletContext } from 'react-router-dom'
 import {
   Home,
-  Book,
   Plus,
   MessageSquare,
   User,
@@ -41,8 +40,10 @@ import { usePaymentsByStudent } from '@/hooks/usePayments'
 import { useTokenTransactions } from '@/hooks/useTokenTransactions'
 import { useEventsByGroup } from '@/hooks/useEvents'
 import { useNotificationCenter } from '@/hooks/useNotificationCenter'
-import { formatCurrency, formatDate } from '@/utils/formatters'
+import { formatDate } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import SvetlinkiBackground from './SvetlinkiBackground'
+import { ParentHomeSkeleton } from '@/components/ui/Skeleton'
 import { NotesSheet } from './ui'
 import ParentSettingsSheet from './ParentSettingsSheet'
 import { doc, updateDoc, serverTimestamp } from 'firebase/firestore'
@@ -110,10 +111,34 @@ export function useChildContext() {
 
 // Character colors for Svetlinki theming (matching NotesSheet)
 const characterColors = [
-  { name: 'Искрица', color: '#FFD832', border: '#FFE566', glow: 'rgba(255, 216, 50, 0.3)', symbol: '★' },
-  { name: 'Жара', color: '#FF8C00', border: '#FFA033', glow: 'rgba(255, 140, 0, 0.3)', symbol: '◆' },
-  { name: 'Лъчко', color: '#00CDB8', border: '#33D9C7', glow: 'rgba(0, 205, 184, 0.3)', symbol: '○' },
-  { name: 'Сияна', color: '#6E8EF0', border: '#8BA5F5', glow: 'rgba(110, 142, 240, 0.3)', symbol: '△' },
+  {
+    name: 'Искрица',
+    color: '#FFD832',
+    border: '#FFE566',
+    glow: 'rgba(255, 216, 50, 0.3)',
+    symbol: '★',
+  },
+  {
+    name: 'Жара',
+    color: '#FF8C00',
+    border: '#FFA033',
+    glow: 'rgba(255, 140, 0, 0.3)',
+    symbol: '◆',
+  },
+  {
+    name: 'Лъчко',
+    color: '#00CDB8',
+    border: '#33D9C7',
+    glow: 'rgba(0, 205, 184, 0.3)',
+    symbol: '○',
+  },
+  {
+    name: 'Сияна',
+    color: '#6E8EF0',
+    border: '#8BA5F5',
+    glow: 'rgba(110, 142, 240, 0.3)',
+    symbol: '△',
+  },
 ]
 
 const mathDoodles = ['∞', 'π', '√', '∑', '△', '○', '÷', '×', '≈', '≠']
@@ -141,14 +166,16 @@ function ChildSwitcherItem({
     <button
       onClick={onSelect}
       className={`w-full flex items-center gap-3 p-3 rounded-xl transition-all ${
-        isSelected
-          ? 'glass-panel'
-          : 'hover:bg-white/5 opacity-70 hover:opacity-100'
+        isSelected ? 'glass-panel' : 'hover:bg-white/5 opacity-70 hover:opacity-100'
       }`}
-      style={isSelected ? {
-        borderLeft: `3px solid ${colorTheme.color}`,
-        boxShadow: `0 4px 16px rgba(0, 0, 0, 0.2), 0 0 0 1px ${colorTheme.glow} inset`,
-      } : {}}
+      style={
+        isSelected
+          ? {
+              borderLeft: `3px solid ${colorTheme.color}`,
+              boxShadow: `0 4px 16px rgba(0, 0, 0, 0.2), 0 0 0 1px ${colorTheme.glow} inset`,
+            }
+          : {}
+      }
     >
       <div
         className="w-11 h-11 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0"
@@ -176,7 +203,9 @@ function ChildSwitcherItem({
           }}
         >
           {profile ? (
-            <>Ниво {profile.currentLevel} • {profile.tokens} токена</>
+            <>
+              Ниво {profile.currentLevel} • {profile.tokens} токена
+            </>
           ) : (
             <span className="text-white/40">Няма профил</span>
           )}
@@ -193,12 +222,10 @@ export default function ParentLayout() {
   const navigate = useNavigate()
   const location = useLocation()
   const { user, userData } = useAuth() // Get user data for tracking read notes
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
 
   // Fetch real children data - useStudents automatically filters by parent's studentIds
   const { students: children, loading: childrenLoading } = useStudents()
-
-  // Fetch all groups (cached by TanStack Query)
-  const { groups } = useGroups()
 
   const [showChildSwitcher, setShowChildSwitcher] = useState(false)
   const [showNotifications, setShowNotifications] = useState(false)
@@ -206,16 +233,39 @@ export default function ParentLayout() {
   const [showPayments, setShowPayments] = useState(false)
   const [showProfile, setShowProfile] = useState(false)
   const [showNotes, setShowNotes] = useState(false) // 📬 Notes sheet state
-  const [selectedChildId, setSelectedChildId] = useState<string | null>(null)
+  const [selectedChildId, setSelectedChildId] = useState<string | null>(() => {
+    // Restore last selected child from localStorage
+    return localStorage.getItem('parentPortal_selectedChildId')
+  })
   const [historyTab, setHistoryTab] = useState<'payments' | 'tokens'>('payments')
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null)
+  const [notesMarkedAsRead, setNotesMarkedAsRead] = useState(false) // Optimistic UI for notes badge
 
   // Set initial selected child when data loads
   useEffect(() => {
-    if (children.length > 0 && !selectedChildId) {
-      setSelectedChildId(children[0].id)
+    // Wait for children to finish loading before validating
+    if (childrenLoading) {
+      return
     }
-  }, [children, selectedChildId])
+
+    if (children.length > 0 && !selectedChildId) {
+      // No saved selection - use first child
+      setSelectedChildId(children[0].id)
+    } else if (children.length > 0 && selectedChildId) {
+      // Validate saved selection exists in children list
+      const savedChildExists = children.some((c) => c.id === selectedChildId)
+      if (!savedChildExists) {
+        setSelectedChildId(children[0].id)
+      }
+    }
+  }, [children, selectedChildId, childrenLoading])
+
+  // Persist selected child to localStorage
+  useEffect(() => {
+    if (selectedChildId) {
+      localStorage.setItem('parentPortal_selectedChildId', selectedChildId)
+    }
+  }, [selectedChildId])
 
   // Get game profile for selected child
   const { profile: gameProfile } = useStudentGameProfile(selectedChildId || '')
@@ -225,12 +275,27 @@ export default function ParentLayout() {
 
   // Get token transactions for selected child
   const { transactions: tokenTransactions, loading: tokensLoading } = useTokenTransactions({
-    studentId: selectedChildId || ''
+    studentId: selectedChildId || '',
   })
 
   // Get notifications from Firestore
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { notifications, unreadCount, markAsRead, refresh: refreshNotifications } = useNotificationCenter()
+  const {
+    notifications,
+    unreadCount,
+    markAsRead,
+    markAllAsRead,
+    refresh: refreshNotifications,
+  } = useNotificationCenter()
+
+  // Auto-mark notifications as read after 1.5s when sheet is open
+  useEffect(() => {
+    if (showNotifications && unreadCount > 0) {
+      const timer = setTimeout(() => {
+        void markAllAsRead()
+      }, 1500)
+      return () => clearTimeout(timer)
+    }
+  }, [showNotifications, unreadCount, markAllAsRead])
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { signOut } = useAuth()
@@ -238,21 +303,29 @@ export default function ParentLayout() {
   // Find selected child from real data (used for events and notifications)
   const selectedChildForEvents = children.find((c) => c.id === selectedChildId) || children[0]
 
+  // Fetch group for selected child (for schedule display)
+  const { groups } = useGroups({ groupName: selectedChildForEvents?.group })
+
   // Get events for selected child's group
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { events: groupEvents } = useEventsByGroup(selectedChildForEvents?.group || '')
 
   // Check if homework was logged today (for FAB pulsing)
   const loggedTodayForFab = useMemo(() => {
-    if (!gameProfile?.lastHomeworkDate) {return false}
+    if (!gameProfile?.lastHomeworkDate) {
+      return false
+    }
 
-    const lastDate = gameProfile.lastHomeworkDate instanceof Date
-      ? gameProfile.lastHomeworkDate
-      : 'toDate' in gameProfile.lastHomeworkDate
-        ? gameProfile.lastHomeworkDate.toDate()
-        : null
+    const lastDate =
+      gameProfile.lastHomeworkDate instanceof Date
+        ? gameProfile.lastHomeworkDate
+        : 'toDate' in gameProfile.lastHomeworkDate
+          ? gameProfile.lastHomeworkDate.toDate()
+          : null
 
-    if (!lastDate) {return false}
+    if (!lastDate) {
+      return false
+    }
 
     const today = new Date()
     return (
@@ -264,8 +337,10 @@ export default function ParentLayout() {
 
   // Check if there's active homework (for FAB pulsing logic)
   const hasActiveHomework = useMemo(() => {
-    return selectedChildForEvents?.activeHomework !== null &&
-           selectedChildForEvents?.activeHomework !== undefined
+    return (
+      selectedChildForEvents?.activeHomework !== null &&
+      selectedChildForEvents?.activeHomework !== undefined
+    )
   }, [selectedChildForEvents?.activeHomework])
 
   // Should FAB pulse? Only if there's active homework and not logged today
@@ -273,23 +348,31 @@ export default function ParentLayout() {
 
   // Find group schedule for selected child (by group name)
   const groupSchedule = useMemo(() => {
-    if (!selectedChildForEvents?.group || !groups) {return null}
-    const group = groups.find(g => g.name === selectedChildForEvents.group)
+    if (!selectedChildForEvents?.group || !groups) {
+      return null
+    }
+    const group = groups.find((g) => g.name === selectedChildForEvents.group)
     return group?.schedule || null
   }, [selectedChildForEvents?.group, groups])
 
   // Group payments by month
   const paymentsByMonth = useMemo(() => {
-    if (!payments || payments.length === 0) {return []}
+    if (!payments || payments.length === 0) {
+      return []
+    }
 
-    const months: Record<string, { key: string; label: string; total: number; payments: typeof payments }> = {}
+    const months: Record<
+      string,
+      { key: string; label: string; total: number; payments: typeof payments }
+    > = {}
 
-    payments.forEach(payment => {
-      const date = payment.date instanceof Date
-        ? payment.date
-        : 'toDate' in payment.date
-          ? payment.date.toDate()
-          : new Date()
+    payments.forEach((payment) => {
+      const date =
+        payment.date instanceof Date
+          ? payment.date
+          : 'toDate' in payment.date
+            ? payment.date.toDate()
+            : new Date()
 
       const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
       const monthLabel = date.toLocaleDateString('bg-BG', { month: 'long', year: 'numeric' })
@@ -307,45 +390,74 @@ export default function ParentLayout() {
 
   // Get selected month's payments
   const selectedMonthData = useMemo(() => {
-    if (!selectedMonth) {return null}
-    return paymentsByMonth.find(m => m.key === selectedMonth) || null
+    if (!selectedMonth) {
+      return null
+    }
+    return paymentsByMonth.find((m) => m.key === selectedMonth) || null
   }, [selectedMonth, paymentsByMonth])
 
   // Calculate pending payment for current month
   const pendingPayment = useMemo(() => {
-    if (!selectedChildForEvents?.fee) {return { amount: 0, isOverdue: false }}
+    if (!selectedChildForEvents?.fee) {
+      return { amount: 0, isOverdue: false, isPaid: true, isDueSoon: false }
+    }
 
     const now = new Date()
+    now.setHours(0, 0, 0, 0) // Normalize to start of day
     const thisMonth = now.getMonth()
     const thisYear = now.getFullYear()
 
-    const thisMonthPayments = payments?.filter(p => {
-      const paymentDate = p.date instanceof Date ? p.date : p.date.toDate()
-      return paymentDate.getMonth() === thisMonth && paymentDate.getFullYear() === thisYear
-    }).reduce((sum, p) => sum + p.amount, 0) || 0
+    const thisMonthPayments =
+      payments
+        ?.filter((p) => {
+          const paymentDate = p.date instanceof Date ? p.date : p.date.toDate()
+          return paymentDate.getMonth() === thisMonth && paymentDate.getFullYear() === thisYear
+        })
+        .reduce((sum, p) => sum + p.amount, 0) || 0
 
+    // Calculate due date - handle both Timestamp and number (day of month)
     let dueDate: Date
-    if (selectedChildForEvents.dueDate instanceof Date) {
-      dueDate = selectedChildForEvents.dueDate
-    } else if (selectedChildForEvents.dueDate && 'toDate' in selectedChildForEvents.dueDate) {
-      dueDate = selectedChildForEvents.dueDate.toDate()
+    const rawDueDate = selectedChildForEvents.dueDate
+    if (rawDueDate instanceof Date) {
+      dueDate = new Date(rawDueDate)
+    } else if (rawDueDate && typeof rawDueDate === 'object' && 'toDate' in rawDueDate) {
+      dueDate = rawDueDate.toDate()
+    } else if (typeof rawDueDate === 'number') {
+      // Legacy: dueDate is day of month
+      dueDate = new Date(thisYear, thisMonth, rawDueDate)
     } else {
-      dueDate = new Date()
+      // No due date set - default to end of month (never overdue)
+      dueDate = new Date(thisYear, thisMonth + 1, 0)
     }
+    dueDate.setHours(0, 0, 0, 0) // Normalize to start of day
 
     const isPaid = thisMonthPayments >= selectedChildForEvents.fee
     const isOverdue = dueDate < now && !isPaid
     const amountDue = isPaid ? 0 : selectedChildForEvents.fee - thisMonthPayments
 
-    return { amount: amountDue, isOverdue, isPaid }
+    // Check if due within 1 day
+    const msPerDay = 24 * 60 * 60 * 1000
+    const daysUntilDue = Math.ceil((dueDate.getTime() - now.getTime()) / msPerDay)
+    const isDueSoon = !isPaid && !isOverdue && daysUntilDue <= 1 && daysUntilDue >= 0
+
+    return { amount: amountDue, isOverdue, isPaid, isDueSoon }
   }, [selectedChildForEvents, payments])
+
+  // Show badge on payment button when attention needed
+  const hasPaymentAlert = pendingPayment.isOverdue || pendingPayment.isDueSoon
 
   // Determine active nav item from route
   const getActiveNav = (): NavItem => {
     const path = location.pathname
-    if (path.includes('/history')) {return 'history'}
-    if (path.includes('/chat')) {return 'chat'}
-    if (path.includes('/profile')) {return 'profile'}
+    if (path.includes('/history')) {
+      return 'history'
+    }
+    if (path.includes('/chat')) {
+      return 'chat'
+    }
+    if (path.includes('/profile')) {
+      return 'profile'
+    }
     return 'home'
   }
 
@@ -355,28 +467,35 @@ export default function ParentLayout() {
   const selectedChild = children.find((c) => c.id === selectedChildId) || children[0]
 
   // Enrich selected child with game profile data AND student info
-  const enrichedChild = selectedChild ? {
-    id: selectedChild.id,
-    name: selectedChild.name,
-    // Student info for display
-    group: selectedChild.group,
-    // Note: Student doesn't have groupId, use group name for lookup
-    studyType: selectedChild.studyType,
-    fee: selectedChild.fee,
-    dueDate: selectedChild.dueDate,
-    status: selectedChild.status,
-    // Game profile data
-    level: gameProfile?.currentLevel || 1,
-    tokens: gameProfile?.tokens || 0,
-    streak: gameProfile?.currentStreak || 0,
-    pendingTokens: gameProfile?.pendingTokens || 0,
-    // Active homework (from Student document)
-    activeHomework: selectedChild.activeHomework || null,
-  } : null
+  const enrichedChild = selectedChild
+    ? {
+        id: selectedChild.id,
+        name: selectedChild.name,
+        // Student info for display
+        group: selectedChild.group,
+        // Note: Student doesn't have groupId, use group name for lookup
+        studyType: selectedChild.studyType,
+        fee: selectedChild.fee,
+        dueDate: selectedChild.dueDate,
+        status: selectedChild.status,
+        // Game profile data
+        level: gameProfile?.currentLevel || 1,
+        tokens: gameProfile?.tokens || 0,
+        streak: gameProfile?.currentStreak || 0,
+        pendingTokens: gameProfile?.pendingTokens || 0,
+        // Active homework (from Student document)
+        activeHomework: selectedChild.activeHomework || null,
+      }
+    : null
 
   // Mark notes as read for current child
   const markNotesAsRead = async () => {
-    if (!user || !selectedChildId) {return}
+    if (!user || !selectedChildId) {
+      return
+    }
+
+    // Optimistic UI update - immediately hide the badge
+    setNotesMarkedAsRead(true)
 
     try {
       const userRef = doc(db, COLLECTIONS.USERS, user.uid)
@@ -385,11 +504,18 @@ export default function ParentLayout() {
       })
     } catch (error) {
       console.error('Error marking notes as read:', error)
+      // Revert optimistic update on error
+      setNotesMarkedAsRead(false)
     }
   }
 
   // Calculate unread notes count
   const unreadNotesCount = useMemo(() => {
+    // Optimistic: if notes were marked as read, return 0 immediately
+    if (notesMarkedAsRead) {
+      return 0
+    }
+
     if (!selectedChildForEvents?.parentNotes || selectedChildForEvents.parentNotes.length === 0) {
       return 0
     }
@@ -405,18 +531,39 @@ export default function ParentLayout() {
     const lastViewedDate = 'toDate' in lastViewed ? lastViewed.toDate() : lastViewed
 
     // Count notes created after last viewed time
-    const unreadCount = selectedChildForEvents.parentNotes.filter(note => {
-      const noteDate = note.createdAt instanceof Date
-        ? note.createdAt
-        : 'toDate' in note.createdAt
-          ? note.createdAt.toDate()
-          : new Date(0)
+    const unreadCount = selectedChildForEvents.parentNotes.filter((note) => {
+      const noteDate =
+        note.createdAt instanceof Date
+          ? note.createdAt
+          : 'toDate' in note.createdAt
+            ? note.createdAt.toDate()
+            : new Date(0)
 
       return noteDate > lastViewedDate
     }).length
 
     return unreadCount
-  }, [selectedChildForEvents?.parentNotes, userData?.lastNotesViewedAt, selectedChildId])
+  }, [
+    selectedChildForEvents?.parentNotes,
+    userData?.lastNotesViewedAt,
+    selectedChildId,
+    notesMarkedAsRead,
+  ])
+
+  // Reset optimistic flag when child changes (new child may have unread notes)
+  useEffect(() => {
+    setNotesMarkedAsRead(false)
+  }, [selectedChildId])
+
+  // Auto-mark notes as read after 1.5s when sheet is open
+  useEffect(() => {
+    if (showNotes && unreadNotesCount > 0) {
+      const timer = setTimeout(() => {
+        void markNotesAsRead()
+      }, 1500)
+      return () => clearTimeout(timer)
+    }
+  }, [showNotes, unreadNotesCount])
 
   const handleNavClick = (nav: NavItem) => {
     switch (nav) {
@@ -436,9 +583,8 @@ export default function ParentLayout() {
     }
   }
 
-  
   return (
-    <div className="min-h-screen max-h-screen flex flex-col select-none overflow-hidden">
+    <div className="min-h-screen max-h-screen flex flex-col select-none overflow-hidden dark-theme-inputs">
       {/* Animated Background */}
       <SvetlinkiBackground />
 
@@ -486,9 +632,7 @@ export default function ParentLayout() {
       {/* Main Content */}
       <main className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar px-4 pt-4 pb-28 z-10 relative">
         {childrenLoading ? (
-          <div className="flex items-center justify-center h-full">
-            <div className="w-10 h-10 border-4 border-[#FDD649] border-t-transparent rounded-full animate-spin" />
-          </div>
+          <ParentHomeSkeleton />
         ) : children.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center text-white/60 gap-4">
             <UserPlus className="w-16 h-16 opacity-40" />
@@ -501,7 +645,16 @@ export default function ParentLayout() {
             </button>
           </div>
         ) : (
-          <Outlet context={{ selectedChildId, selectedChild: enrichedChild, gameProfile, groupSchedule }} />
+          <Suspense fallback={<ParentHomeSkeleton />}>
+            <Outlet
+              context={{
+                selectedChildId,
+                selectedChild: enrichedChild,
+                gameProfile,
+                groupSchedule,
+              }}
+            />
+          </Suspense>
         )}
       </main>
 
@@ -518,14 +671,21 @@ export default function ParentLayout() {
             <Home className="w-5 h-5" />
           </button>
 
-          {/* History */}
+          {/* History / Payments */}
           <button
             onClick={() => handleNavClick('history')}
-            className={`flex flex-col items-center gap-1 transition-all active:scale-95 w-12 ${
+            className={`flex flex-col items-center gap-1 transition-all active:scale-95 w-12 relative ${
               activeNav === 'history' ? 'text-[#FDD649]' : 'text-white/40'
             }`}
           >
-            <Book className="w-5 h-5" />
+            <CreditCard className="w-5 h-5" />
+            {hasPaymentAlert && (
+              <span
+                className={`absolute -top-1 -right-1 w-3 h-3 rounded-full animate-pulse ${
+                  pendingPayment.isOverdue ? 'bg-red-500' : 'bg-orange-400'
+                }`}
+              />
+            )}
           </button>
 
           {/* FAB Button */}
@@ -765,7 +925,7 @@ export default function ParentLayout() {
                       key={notif.id}
                       onClick={() => {
                         if (!notif.isRead) {
-                          markAsRead(notif.id)
+                          void markAsRead(notif.id)
                         }
                       }}
                       className={`relative glass-panel p-4 rounded-2xl overflow-hidden w-full text-left transition-all ${
@@ -780,7 +940,10 @@ export default function ParentLayout() {
                       {!notif.isRead && (
                         <div
                           className="absolute top-3 right-3 w-2 h-2 rounded-full"
-                          style={{ background: colorTheme.color, boxShadow: `0 0 8px ${colorTheme.color}` }}
+                          style={{
+                            background: colorTheme.color,
+                            boxShadow: `0 0 8px ${colorTheme.color}`,
+                          }}
                         />
                       )}
 
@@ -871,7 +1034,7 @@ export default function ParentLayout() {
                     boxShadow: '0 0 20px rgba(0, 205, 184, 0.4)',
                   }}
                 >
-                  <Book className="w-5 h-5 text-white" strokeWidth={2.5} />
+                  <CreditCard className="w-5 h-5 text-white" strokeWidth={2.5} />
                 </div>
                 История
               </h2>
@@ -954,26 +1117,28 @@ export default function ParentLayout() {
                           <span>Падеж</span>
                         </div>
                         <div className="text-xl font-bold text-white">
-                          {enrichedChild.dueDate ? (
-                            formatDate(
-                              enrichedChild.dueDate instanceof Date
-                                ? enrichedChild.dueDate
-                                : 'toDate' in enrichedChild.dueDate
-                                  ? enrichedChild.dueDate.toDate()
-                                  : new Date()
-                            )
-                          ) : '—'}
+                          {enrichedChild.dueDate
+                            ? formatDate(
+                                enrichedChild.dueDate instanceof Date
+                                  ? enrichedChild.dueDate
+                                  : 'toDate' in enrichedChild.dueDate
+                                    ? enrichedChild.dueDate.toDate()
+                                    : new Date()
+                              )
+                            : '—'}
                         </div>
                       </div>
                     </div>
                     {/* Payment Status */}
-                    <div className={`flex items-center gap-2 p-2.5 rounded-xl ${
-                      pendingPayment.isPaid
-                        ? 'bg-green-500/20 border border-green-500/30'
-                        : pendingPayment.isOverdue
-                          ? 'bg-red-500/20 border border-red-500/30'
-                          : 'bg-orange-500/20 border border-orange-500/30'
-                    }`}>
+                    <div
+                      className={`flex items-center gap-2 p-2.5 rounded-xl ${
+                        pendingPayment.isPaid
+                          ? 'bg-green-500/20 border border-green-500/30'
+                          : pendingPayment.isOverdue
+                            ? 'bg-red-500/20 border border-red-500/30'
+                            : 'bg-orange-500/20 border border-orange-500/30'
+                      }`}
+                    >
                       {pendingPayment.isPaid ? (
                         <>
                           <Check className="w-5 h-5 text-green-400" />
@@ -981,8 +1146,12 @@ export default function ParentLayout() {
                         </>
                       ) : (
                         <>
-                          <AlertCircle className={`w-5 h-5 ${pendingPayment.isOverdue ? 'text-red-400' : 'text-orange-400'}`} />
-                          <span className={`font-bold ${pendingPayment.isOverdue ? 'text-red-400' : 'text-orange-400'}`}>
+                          <AlertCircle
+                            className={`w-5 h-5 ${pendingPayment.isOverdue ? 'text-red-400' : 'text-orange-400'}`}
+                          />
+                          <span
+                            className={`font-bold ${pendingPayment.isOverdue ? 'text-red-400' : 'text-orange-400'}`}
+                          >
                             {pendingPayment.isOverdue ? 'Просрочено: ' : 'Дължимо: '}
                             {formatCurrency(pendingPayment.amount)}
                           </span>
@@ -1008,11 +1177,10 @@ export default function ParentLayout() {
                           <Calendar className="w-6 h-6" />
                         </div>
                         <div className="flex-1 text-left">
-                          <div className="font-bold text-white capitalize">
-                            {month.label}
-                          </div>
+                          <div className="font-bold text-white capitalize">{month.label}</div>
                           <div className="text-sm text-white/50">
-                            {month.payments.length} {month.payments.length === 1 ? 'плащане' : 'плащания'}
+                            {month.payments.length}{' '}
+                            {month.payments.length === 1 ? 'плащане' : 'плащания'}
                           </div>
                         </div>
                         <div className="text-right">
@@ -1059,9 +1227,13 @@ export default function ParentLayout() {
                         key={tx.id}
                         className="flex items-center gap-4 p-4 bg-white/5 rounded-2xl border border-white/5"
                       >
-                        <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                          tx.amount > 0 ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'
-                        }`}>
+                        <div
+                          className={`w-12 h-12 rounded-full flex items-center justify-center ${
+                            tx.amount > 0
+                              ? 'bg-green-500/20 text-green-400'
+                              : 'bg-red-500/20 text-red-400'
+                          }`}
+                        >
                           {tx.amount > 0 ? (
                             <TrendingUp className="w-6 h-6" />
                           ) : (
@@ -1074,22 +1246,24 @@ export default function ParentLayout() {
                           </div>
                           <div className="text-xs text-white/60 flex items-center gap-2">
                             <Calendar className="w-3 h-3" />
-                            {tx.createdAt && formatDate(
-                              tx.createdAt instanceof Date
-                                ? tx.createdAt
-                                : 'toDate' in tx.createdAt
-                                  ? tx.createdAt.toDate()
-                                  : new Date()
-                            )}
+                            {tx.createdAt &&
+                              formatDate(
+                                tx.createdAt instanceof Date
+                                  ? tx.createdAt
+                                  : 'toDate' in tx.createdAt
+                                    ? tx.createdAt.toDate()
+                                    : new Date()
+                              )}
                           </div>
                         </div>
                         <div className="text-right">
-                          <div className={`font-bold text-lg ${tx.amount > 0 ? 'text-green-400' : 'text-red-400'}`}>
-                            {tx.amount > 0 ? '+' : ''}{tx.amount} 🪙
+                          <div
+                            className={`font-bold text-lg ${tx.amount > 0 ? 'text-green-400' : 'text-red-400'}`}
+                          >
+                            {tx.amount > 0 ? '+' : ''}
+                            {tx.amount} 🪙
                           </div>
-                          <div className="text-xs text-white/40">
-                            Баланс: {tx.balance}
-                          </div>
+                          <div className="text-xs text-white/40">Баланс: {tx.balance}</div>
                         </div>
                       </div>
                     ))
@@ -1142,7 +1316,8 @@ export default function ParentLayout() {
                   {selectedMonthData.label}
                 </h3>
                 <p className="text-sm text-white/50">
-                  {selectedMonthData.payments.length} {selectedMonthData.payments.length === 1 ? 'плащане' : 'плащания'}
+                  {selectedMonthData.payments.length}{' '}
+                  {selectedMonthData.payments.length === 1 ? 'плащане' : 'плащания'}
                 </p>
               </div>
               <button
@@ -1174,9 +1349,7 @@ export default function ParentLayout() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="font-bold text-green-400">
-                      {formatCurrency(payment.amount)}
-                    </div>
+                    <div className="font-bold text-green-400">{formatCurrency(payment.amount)}</div>
                     {payment.amountEUR && (
                       <div className="text-[10px] text-white/40">
                         {formatCurrency(payment.amountEUR, 'EUR')}

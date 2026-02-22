@@ -22,7 +22,7 @@ function ExpenseModal({ expense, onClose }: ExpenseModalProps) {
   const { primaryCurrency, showBothCurrencies, toEur, toBgn } = useCurrencyFormatter()
 
   const [formData, setFormData] = useState<ExpenseFormValues>({
-    category: (config.expenseCategories[0] || 'Материали'),
+    category: config.expenseCategories[0] || 'Материали',
     amount: 0,
     amountEUR: 0,
     description: '',
@@ -109,10 +109,7 @@ function ExpenseModal({ expense, onClose }: ExpenseModalProps) {
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-white/20 rounded-xl transition-colors"
-          >
+          <button onClick={onClose} className="p-2 hover:bg-white/20 rounded-xl transition-colors">
             <X className="w-6 h-6 text-white" />
           </button>
         </div>
@@ -122,7 +119,6 @@ function ExpenseModal({ expense, onClose }: ExpenseModalProps) {
           <div className="p-6 space-y-4">
             {/* Bento Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-
               {/* Category Section */}
               <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
                 <div className="flex items-center gap-2 mb-4">
@@ -143,7 +139,9 @@ function ExpenseModal({ expense, onClose }: ExpenseModalProps) {
                   }
                 >
                   {config.expenseCategories.map((cat) => (
-                    <option key={cat} value={cat}>{cat}</option>
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -245,9 +243,21 @@ function ExpenseModal({ expense, onClose }: ExpenseModalProps) {
                   required
                   className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all bg-gray-50"
                   value={
-                    formData?.date instanceof Date ? formData?.date.toISOString().split('T')[0] : ''
+                    formData?.date instanceof Date && !isNaN(formData?.date.getTime())
+                      ? formData?.date.toISOString().split('T')[0]
+                      : ''
                   }
-                  onChange={(e) => setFormData({ ...formData, date: new Date(e?.target.value) })}
+                  onChange={(e) => {
+                    const dateValue = e?.target.value
+                    if (!dateValue) {
+                      return
+                    }
+                    const newDate = new Date(dateValue)
+                    if (isNaN(newDate.getTime())) {
+                      return
+                    }
+                    setFormData({ ...formData, date: newDate })
+                  }}
                 />
               </div>
 

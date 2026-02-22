@@ -162,7 +162,9 @@ function StatusBadge({
   const { icon: Icon, className } = config[status]
 
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${className}`}>
+    <span
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${className}`}
+    >
       <Icon className={`w-3.5 h-3.5 ${status === 'loading' ? 'animate-spin' : ''}`} />
       {label}
     </span>
@@ -229,7 +231,9 @@ export default function SystemHealthTab() {
 
       // Navigation timing
       if (performance.getEntriesByType) {
-        const navEntries = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+        const navEntries = performance.getEntriesByType(
+          'navigation'
+        ) as PerformanceNavigationTiming[]
         if (navEntries.length > 0) {
           const nav = navEntries[0]
           metrics.pageLoadTime = Math.round(nav.loadEventEnd - nav.startTime)
@@ -296,7 +300,7 @@ export default function SystemHealthTab() {
   }
 
   useEffect(() => {
-    fetchCollectionStats()
+    void fetchCollectionStats()
   }, [])
 
   // Calculate totals
@@ -312,8 +316,12 @@ export default function SystemHealthTab() {
 
   // Overall health status
   const overallHealth = useMemo(() => {
-    if (!isOnline) {return 'error'}
-    if (collectionStats.some((c) => c.error)) {return 'warning'}
+    if (!isOnline) {
+      return 'error'
+    }
+    if (collectionStats.some((c) => c.error)) {
+      return 'warning'
+    }
     return 'healthy'
   }, [isOnline, collectionStats])
 
@@ -334,7 +342,13 @@ export default function SystemHealthTab() {
         <div className="flex items-center gap-3">
           <StatusBadge
             status={overallHealth}
-            label={overallHealth === 'healthy' ? 'Здрава' : overallHealth === 'warning' ? 'Внимание' : 'Проблем'}
+            label={
+              overallHealth === 'healthy'
+                ? 'Здрава'
+                : overallHealth === 'warning'
+                  ? 'Внимание'
+                  : 'Проблем'
+            }
           />
           <button
             onClick={fetchCollectionStats}
@@ -432,7 +446,9 @@ export default function SystemHealthTab() {
             </div>
             <div className="flex justify-between items-center py-2 border-b border-gray-100">
               <span className="text-gray-600">Верифициран email</span>
-              <span className={`font-medium ${authStatus.emailVerified ? 'text-green-600' : 'text-yellow-600'}`}>
+              <span
+                className={`font-medium ${authStatus.emailVerified ? 'text-green-600' : 'text-yellow-600'}`}
+              >
                 {authStatus.emailVerified ? 'Да' : 'Не'}
               </span>
             </div>
@@ -486,7 +502,9 @@ export default function SystemHealthTab() {
                           ? 'bg-yellow-500'
                           : 'bg-red-500'
                     }`}
-                    style={{ width: `${Math.min((performanceMetrics.pageLoadTime / 5000) * 100, 100)}%` }}
+                    style={{
+                      width: `${Math.min((performanceMetrics.pageLoadTime / 5000) * 100, 100)}%`,
+                    }}
                   />
                 </div>
               )}
@@ -515,7 +533,9 @@ export default function SystemHealthTab() {
                           ? 'bg-yellow-500'
                           : 'bg-red-500'
                     }`}
-                    style={{ width: `${Math.min((performanceMetrics.domContentLoaded / 3000) * 100, 100)}%` }}
+                    style={{
+                      width: `${Math.min((performanceMetrics.domContentLoaded / 3000) * 100, 100)}%`,
+                    }}
                   />
                 </div>
               )}
@@ -597,7 +617,9 @@ export default function SystemHealthTab() {
                 <tr className="border-b border-gray-200">
                   <th className="text-left py-3 px-4 font-semibold text-gray-700">Колекция</th>
                   <th className="text-right py-3 px-4 font-semibold text-gray-700">Документи</th>
-                  <th className="text-right py-3 px-4 font-semibold text-gray-700">Прибл. размер</th>
+                  <th className="text-right py-3 px-4 font-semibold text-gray-700">
+                    Прибл. размер
+                  </th>
                   <th className="text-center py-3 px-4 font-semibold text-gray-700">Статус</th>
                   <th className="py-3 px-4 font-semibold text-gray-700">Разпределение</th>
                 </tr>
@@ -648,7 +670,9 @@ export default function SystemHealthTab() {
               <tfoot>
                 <tr className="bg-gray-50 font-semibold">
                   <td className="py-3 px-4 text-gray-900">Общо</td>
-                  <td className="py-3 px-4 text-right text-gray-900">{totalDocuments.toLocaleString()}</td>
+                  <td className="py-3 px-4 text-right text-gray-900">
+                    {totalDocuments.toLocaleString()}
+                  </td>
                   <td className="py-3 px-4 text-right text-gray-900">{totalEstimatedSize}</td>
                   <td className="py-3 px-4 text-center">
                     <StatusBadge
@@ -678,7 +702,9 @@ export default function SystemHealthTab() {
             <TrendingUp className="w-6 h-6 text-orange-600" />
           </div>
           <div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">Firebase Quotas (Spark Plan)</h3>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              Firebase Quotas (Spark Plan)
+            </h3>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
               <div>
                 <div className="text-gray-600">Firestore Reads</div>

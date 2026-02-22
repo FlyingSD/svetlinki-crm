@@ -40,8 +40,8 @@ import { isFCMSupported, getDeviceInfo, VAPID_KEY } from '@/lib/fcm'
 import type { NotificationType, NotificationPriority } from '@/types/notifications'
 import toast from 'react-hot-toast'
 
-// Initialize Firebase Functions
-const functions = getFunctions(app, 'us-central1')
+// Initialize Firebase Functions - must match deployed region
+const functions = getFunctions(app, 'europe-west1')
 
 // Test notification templates
 const testNotifications: Array<{
@@ -196,7 +196,9 @@ export default function NotificationTestPage() {
       const result = await refreshCustomClaims({})
 
       if (result.data.success) {
-        toast.success(`Claims обновени! Role: ${result.data.claims.role}. Моля, излезте и влезте отново.`)
+        toast.success(
+          `Claims обновени! Role: ${result.data.claims.role}. Моля, излезте и влезте отново.`
+        )
       }
     } catch (error: unknown) {
       console.error('Error refreshing claims:', error)
@@ -219,7 +221,11 @@ export default function NotificationTestPage() {
     try {
       const triggerReminders = httpsCallable<
         Record<string, never>,
-        { success: boolean; message: string; stats: { lessons: number; payments: number; homework: number; errors: number } }
+        {
+          success: boolean
+          message: string
+          stats: { lessons: number; payments: number; homework: number; errors: number }
+        }
       >(functions, 'triggerRemindersManually')
 
       const result = await triggerReminders({})
@@ -287,15 +293,7 @@ export default function NotificationTestPage() {
   }
 
   // Status indicator component
-  const StatusIndicator = ({
-    ok,
-    label,
-    value,
-  }: {
-    ok: boolean
-    label: string
-    value: string
-  }) => (
+  const StatusIndicator = ({ ok, label, value }: { ok: boolean; label: string; value: string }) => (
     <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
       {ok ? (
         <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />
@@ -321,12 +319,8 @@ export default function NotificationTestPage() {
               <Bell className="w-6 h-6 text-primary" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">
-                Тест на Нотификации
-              </h1>
-              <p className="text-gray-500">
-                Проверка на FCM и системата за известия
-              </p>
+              <h1 className="text-2xl font-bold text-gray-900">Тест на Нотификации</h1>
+              <p className="text-gray-500">Проверка на FCM и системата за известия</p>
             </div>
           </div>
           <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg">
@@ -362,8 +356,8 @@ export default function NotificationTestPage() {
                 permission === 'granted'
                   ? 'Разрешено'
                   : permission === 'denied'
-                  ? 'Отказано'
-                  : 'Не е поискано'
+                    ? 'Отказано'
+                    : 'Не е поискано'
               }
             />
             <StatusIndicator
@@ -418,7 +412,8 @@ export default function NotificationTestPage() {
               <p className="text-sm text-violet-700 mb-3">
                 Изпратете реално push известие чрез Cloud Functions.
                 <br />
-                <strong>Съвет:</strong> Минимизирайте браузъра за да видите известието в системния tray.
+                <strong>Съвет:</strong> Минимизирайте браузъра за да видите известието в системния
+                tray.
               </p>
               <button
                 onClick={sendRealPushNotification}
@@ -513,9 +508,7 @@ export default function NotificationTestPage() {
               title="Обнови списъка"
             >
               <RefreshCw
-                className={`w-5 h-5 text-gray-500 ${
-                  notificationsLoading ? 'animate-spin' : ''
-                }`}
+                className={`w-5 h-5 text-gray-500 ${notificationsLoading ? 'animate-spin' : ''}`}
               />
             </button>
           </div>
@@ -543,20 +536,16 @@ export default function NotificationTestPage() {
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-medium text-gray-900 text-sm">
-                      {template.type}
-                    </p>
-                    <p className="text-xs text-gray-500 truncate">
-                      {template.title}
-                    </p>
+                    <p className="font-medium text-gray-900 text-sm">{template.type}</p>
+                    <p className="text-xs text-gray-500 truncate">{template.title}</p>
                   </div>
                   <span
                     className={`text-xs px-2 py-1 rounded-full ${
                       template.priority === 'critical'
                         ? 'bg-red-100 text-red-700'
                         : template.priority === 'high'
-                        ? 'bg-amber-100 text-amber-700'
-                        : 'bg-gray-100 text-gray-600'
+                          ? 'bg-amber-100 text-amber-700'
+                          : 'bg-gray-100 text-gray-600'
                     }`}
                   >
                     {template.priority}
@@ -588,9 +577,7 @@ export default function NotificationTestPage() {
             <div className="text-center py-8">
               <Bell className="w-12 h-12 text-gray-300 mx-auto mb-3" />
               <p className="text-gray-500">Няма нотификации</p>
-              <p className="text-sm text-gray-400 mt-1">
-                Изпратете тестова нотификация горе
-              </p>
+              <p className="text-sm text-gray-400 mt-1">Изпратете тестова нотификация горе</p>
             </div>
           ) : (
             <div className="space-y-2 max-h-96 overflow-y-auto">
@@ -598,31 +585,25 @@ export default function NotificationTestPage() {
                 <div
                   key={n.id}
                   className={`p-3 rounded-lg border ${
-                    n.isRead
-                      ? 'bg-white border-gray-200'
-                      : 'bg-blue-50 border-blue-200'
+                    n.isRead ? 'bg-white border-gray-200' : 'bg-blue-50 border-blue-200'
                   }`}
                 >
                   <div className="flex items-start gap-3">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs bg-gray-100 px-2 py-0.5 rounded">
-                          {n.type}
-                        </span>
+                        <span className="text-xs bg-gray-100 px-2 py-0.5 rounded">{n.type}</span>
                         <span
                           className={`text-xs px-2 py-0.5 rounded ${
                             n.priority === 'critical'
                               ? 'bg-red-100 text-red-700'
                               : n.priority === 'high'
-                              ? 'bg-amber-100 text-amber-700'
-                              : 'bg-gray-100 text-gray-600'
+                                ? 'bg-amber-100 text-amber-700'
+                                : 'bg-gray-100 text-gray-600'
                           }`}
                         >
                           {n.priority}
                         </span>
-                        {!n.isRead && (
-                          <span className="w-2 h-2 bg-blue-500 rounded-full" />
-                        )}
+                        {!n.isRead && <span className="w-2 h-2 bg-blue-500 rounded-full" />}
                       </div>
                       <p className="font-medium text-gray-900 mt-1">{n.title}</p>
                       <p className="text-sm text-gray-600">{n.body}</p>
@@ -641,20 +622,13 @@ export default function NotificationTestPage() {
         <div className="bg-white rounded-xl shadow-sm p-6">
           <h2 className="text-lg font-semibold mb-4">Инструкции за тестване</h2>
           <ol className="list-decimal list-inside space-y-2 text-sm text-gray-600">
-            <li>
-              Проверете FCM статуса горе - всички индикатори трябва да са зелени
-            </li>
-            <li>
-              Ако Permission е "Не е поискано", натиснете бутона за разрешение
-            </li>
+            <li>Проверете FCM статуса горе - всички индикатори трябва да са зелени</li>
+            <li>Ако Permission е "Не е поискано", натиснете бутона за разрешение</li>
             <li>Изпратете тестова нотификация от секцията по-горе</li>
             <li>
-              Проверете дали се появява в{' '}
-              <strong>NotificationBell</strong> в header-а
+              Проверете дали се появява в <strong>NotificationBell</strong> в header-а
             </li>
-            <li>
-              Проверете дали badge-ът показва правилен брой непрочетени
-            </li>
+            <li>Проверете дали badge-ът показва правилен брой непрочетени</li>
             <li>Кликнете на нотификация за да я маркирате като прочетена</li>
           </ol>
         </div>

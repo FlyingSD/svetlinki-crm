@@ -114,7 +114,11 @@ export function useBackup() {
    */
   const exportFullBackup = async (): Promise<void> => {
     if (!user || !userData) {
-      toast.error('You must be logged in to create a backup')
+      toast.error('Трябва да сте влезли в системата')
+      return
+    }
+    if (userData.role !== 'admin') {
+      toast.error('Само администратори могат да създават backup')
       return
     }
 
@@ -175,7 +179,7 @@ export function useBackup() {
       toast.success(`Backup created successfully! (${(fileSize / 1024 / 1024).toFixed(2)} MB)`)
     } catch (error) {
       console.error('Error creating full backup:', error)
-      toast.error('Failed to create backup: ' + (error as Error).message)
+      toast.error('Грешка при създаване на backup. Моля, опитайте отново.')
     } finally {
       setProgress({
         current: 0,
@@ -191,7 +195,11 @@ export function useBackup() {
    */
   const exportSelectiveBackup = async (selectedCollections: string[]): Promise<void> => {
     if (!user || !userData) {
-      toast.error('You must be logged in to create a backup')
+      toast.error('Трябва да сте влезли в системата')
+      return
+    }
+    if (userData.role !== 'admin') {
+      toast.error('Само администратори могат да създават backup')
       return
     }
 
@@ -254,7 +262,7 @@ export function useBackup() {
       )
     } catch (error) {
       console.error('Error creating selective backup:', error)
-      toast.error('Failed to create selective backup: ' + (error as Error).message)
+      toast.error('Грешка при създаване на селективен backup. Моля, опитайте отново.')
     } finally {
       setProgress({
         current: 0,
@@ -271,7 +279,11 @@ export function useBackup() {
    */
   const exportToExcel = async (selectedCollections: string[]): Promise<void> => {
     if (!user || !userData) {
-      toast.error('You must be logged in to export')
+      toast.error('Трябва да сте влезли в системата')
+      return
+    }
+    if (userData.role !== 'admin') {
+      toast.error('Само администратори могат да експортират данни')
       return
     }
 
@@ -337,7 +349,7 @@ export function useBackup() {
       toast.success('Excel export completed successfully!')
     } catch (error) {
       console.error('Error exporting to Excel:', error)
-      toast.error('Failed to export to Excel: ' + (error as Error).message)
+      toast.error('Грешка при експорт към Excel. Моля, опитайте отново.')
     } finally {
       setProgress({
         current: 0,
@@ -353,7 +365,11 @@ export function useBackup() {
    */
   const exportToSQL = async (selectedCollections: string[]): Promise<void> => {
     if (!user || !userData) {
-      toast.error('You must be logged in to export')
+      toast.error('Трябва да сте влезли в системата')
+      return
+    }
+    if (userData.role !== 'admin') {
+      toast.error('Само администратори могат да експортират данни')
       return
     }
 
@@ -443,7 +459,7 @@ export function useBackup() {
       toast.success('SQL export completed successfully!')
     } catch (error) {
       console.error('Error exporting to SQL:', error)
-      toast.error('Failed to export to SQL: ' + (error as Error).message)
+      toast.error('Грешка при експорт към SQL. Моля, опитайте отново.')
     } finally {
       setProgress({
         current: 0,
@@ -489,7 +505,14 @@ export function useBackup() {
     if (!user || !userData) {
       return {
         success: false,
-        message: 'Трябва да сте влезли за да възстановите backup',
+        message: 'Трябва да сте влезли в системата',
+        restoredCount: 0,
+      }
+    }
+    if (userData.role !== 'admin') {
+      return {
+        success: false,
+        message: 'Само администратори могат да възстановяват backup',
         restoredCount: 0,
       }
     }
@@ -530,30 +553,22 @@ export function useBackup() {
           currentCollection: collectionName,
         }))
 
-        // In replace mode, delete existing documents first
+        const BATCH_SIZE = 400
+
+        // In replace mode, delete existing documents first (in batches of 400)
         if (mode === 'replace') {
           const existingDocs = await getDocs(collection(db, collectionName))
-          const deleteBatch = writeBatch(db)
-          let deleteCount = 0
+          const deleteRefs = existingDocs.docs.map((docSnapshot) => docSnapshot.ref)
 
-          existingDocs.forEach((docSnapshot) => {
-            deleteBatch.delete(docSnapshot.ref)
-            deleteCount++
-
-            // Firestore batch limit is 500 operations
-            if (deleteCount >= 400) {
-              // Leave room for safety
-              // Note: We'll commit in batches if needed
-            }
-          })
-
-          if (deleteCount > 0) {
+          for (let d = 0; d < deleteRefs.length; d += BATCH_SIZE) {
+            const deleteBatch = writeBatch(db)
+            const chunk = deleteRefs.slice(d, d + BATCH_SIZE)
+            chunk.forEach((ref) => deleteBatch.delete(ref))
             await deleteBatch.commit()
           }
         }
 
         // Restore documents in batches of 400 (to stay under 500 limit)
-        const BATCH_SIZE = 400
         for (let j = 0; j < documents.length; j += BATCH_SIZE) {
           const batch = writeBatch(db)
           const batchDocs = documents.slice(j, j + BATCH_SIZE)

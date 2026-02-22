@@ -67,16 +67,18 @@ export default function SvetlinkiBackground({
         <div
           key={`symbol-${i}`}
           className="academic-symbol"
-          style={{
-            // Core positioning (inline as fallback)
-            position: 'absolute',
-            left: s.left,
-            top: s.top,
-            fontSize: `${s.size}px`,
-            animationDelay: `${s.delay}s`,
-            '--base-opacity': s.opacity,
-            '--rotate': `${s.rotate}deg`,
-          } as React.CSSProperties}
+          style={
+            {
+              // Core positioning (inline as fallback)
+              position: 'absolute',
+              left: s.left,
+              top: s.top,
+              fontSize: `${s.size}px`,
+              animationDelay: `${s.delay}s`,
+              '--base-opacity': s.opacity,
+              '--rotate': `${s.rotate}deg`,
+            } as React.CSSProperties
+          }
         >
           {s.symbol}
         </div>

@@ -24,10 +24,34 @@ interface NotesSheetProps {
 
 // Character colors for cycling through notes
 const characterColors = [
-  { name: 'Искрица', color: '#FFD832', border: '#FFE566', glow: 'rgba(255, 216, 50, 0.3)', symbol: '✨' },
-  { name: 'Жара', color: '#FF8C00', border: '#FFA033', glow: 'rgba(255, 140, 0, 0.3)', symbol: '🔥' },
-  { name: 'Лъчко', color: '#00CDB8', border: '#33D9C7', glow: 'rgba(0, 205, 184, 0.3)', symbol: '💚' },
-  { name: 'Сияна', color: '#6E8EF0', border: '#8BA5F5', glow: 'rgba(110, 142, 240, 0.3)', symbol: '💙' },
+  {
+    name: 'Искрица',
+    color: '#FFD832',
+    border: '#FFE566',
+    glow: 'rgba(255, 216, 50, 0.3)',
+    symbol: '✨',
+  },
+  {
+    name: 'Жара',
+    color: '#FF8C00',
+    border: '#FFA033',
+    glow: 'rgba(255, 140, 0, 0.3)',
+    symbol: '🔥',
+  },
+  {
+    name: 'Лъчко',
+    color: '#00CDB8',
+    border: '#33D9C7',
+    glow: 'rgba(0, 205, 184, 0.3)',
+    symbol: '💚',
+  },
+  {
+    name: 'Сияна',
+    color: '#6E8EF0',
+    border: '#8BA5F5',
+    glow: 'rgba(110, 142, 240, 0.3)',
+    symbol: '💙',
+  },
 ]
 
 const mathDoodles = ['∞', 'π', '√', '∑', '△', '○', '÷', '×', '≈', '≠']
@@ -36,21 +60,25 @@ export function NotesSheet({ isOpen, onClose, notes, childName }: NotesSheetProp
   // Sort notes by date (newest first)
   const sortedNotes = useMemo(() => {
     return [...notes].sort((a, b) => {
-      const dateA = a.createdAt instanceof Date
-        ? a.createdAt
-        : 'toDate' in a.createdAt
-          ? a.createdAt.toDate()
-          : new Date()
-      const dateB = b.createdAt instanceof Date
-        ? b.createdAt
-        : 'toDate' in b.createdAt
-          ? b.createdAt.toDate()
-          : new Date()
+      const dateA =
+        a.createdAt instanceof Date
+          ? a.createdAt
+          : 'toDate' in a.createdAt
+            ? a.createdAt.toDate()
+            : new Date()
+      const dateB =
+        b.createdAt instanceof Date
+          ? b.createdAt
+          : 'toDate' in b.createdAt
+            ? b.createdAt.toDate()
+            : new Date()
       return dateB.getTime() - dateA.getTime() // Newest first
     })
   }, [notes])
 
-  if (!isOpen) {return null}
+  if (!isOpen) {
+    return null
+  }
 
   return (
     <AnimatePresence>
@@ -146,11 +174,12 @@ export function NotesSheet({ isOpen, onClose, notes, childName }: NotesSheetProp
                 /* Notebook Stack */
                 <div className="space-y-4 pb-4">
                   {sortedNotes.map((note, index) => {
-                    const noteDate = note.createdAt instanceof Date
-                      ? note.createdAt
-                      : 'toDate' in note.createdAt
-                        ? note.createdAt.toDate()
-                        : new Date()
+                    const noteDate =
+                      note.createdAt instanceof Date
+                        ? note.createdAt
+                        : 'toDate' in note.createdAt
+                          ? note.createdAt.toDate()
+                          : new Date()
 
                     const formattedDate = format(noteDate, 'd MMMM yyyy', { locale: bg })
                     const formattedTime = format(noteDate, 'HH:mm')

@@ -16,7 +16,9 @@ export function AnimatedNumber({ value, duration = 800 }: AnimatedNumberProps) {
   const prevValue = useRef(value)
 
   useEffect(() => {
-    if (prevValue.current === value) {return}
+    if (prevValue.current === value) {
+      return
+    }
 
     const startValue = prevValue.current
     const startTime = Date.now()

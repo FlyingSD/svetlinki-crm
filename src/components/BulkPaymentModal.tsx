@@ -1,6 +1,15 @@
 import { useState, useMemo, memo } from 'react'
 import { useModalAccessibility } from '@/hooks/useModalAccessibility'
-import { X, DollarSign, CheckCircle, Users, FileText, Calendar, CreditCard, Search } from 'lucide-react'
+import {
+  X,
+  DollarSign,
+  CheckCircle,
+  Users,
+  FileText,
+  Calendar,
+  CreditCard,
+  Search,
+} from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useStudents } from '@/hooks/useStudents'
 import { useBulkAddPayments } from '@/hooks/usePayments'
@@ -19,7 +28,13 @@ function BulkPaymentModal({ onClose }: BulkPaymentModalProps) {
   const { students } = useStudents()
   const bulkAddPayments = useBulkAddPayments()
   const { config: systemConfig } = useSystemConfig()
-  const { primaryCurrency, showBothCurrencies, toEur, toBgn, format: formatCurrency } = useCurrencyFormatter()
+  const {
+    primaryCurrency,
+    showBothCurrencies,
+    toEur,
+    toBgn,
+    format: formatCurrency,
+  } = useCurrencyFormatter()
 
   // PERFORMANCE FIX: Memoize activeStudents filter to prevent re-computation on every render
   const activeStudents = useMemo(
@@ -68,11 +83,12 @@ function BulkPaymentModal({ onClose }: BulkPaymentModalProps) {
 
   // Filter students by search query
   const filteredStudents = useMemo(() => {
-    if (!searchQuery.trim()) {return activeStudents}
+    if (!searchQuery.trim()) {
+      return activeStudents
+    }
     const query = searchQuery.toLowerCase()
-    return activeStudents.filter(s =>
-      s.name?.toLowerCase().includes(query) ||
-      s.group?.toLowerCase().includes(query)
+    return activeStudents.filter(
+      (s) => s.name?.toLowerCase().includes(query) || s.group?.toLowerCase().includes(query)
     )
   }, [activeStudents, searchQuery])
 
@@ -137,7 +153,9 @@ function BulkPaymentModal({ onClose }: BulkPaymentModalProps) {
                 <DollarSign className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h2 id="bulk-payment-modal-title" className="text-xl font-bold text-white">Групово плащане</h2>
+                <h2 id="bulk-payment-modal-title" className="text-xl font-bold text-white">
+                  Групово плащане
+                </h2>
                 <p className="text-emerald-100 text-sm">
                   Добавете плащане за множество ученици наведнъж
                 </p>
@@ -168,9 +186,7 @@ function BulkPaymentModal({ onClose }: BulkPaymentModalProps) {
             <div className="p-5">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Артикул *
-                  </label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Артикул *</label>
                   <input
                     type="text"
                     className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all"
@@ -190,7 +206,9 @@ function BulkPaymentModal({ onClose }: BulkPaymentModalProps) {
                     onChange={(e) => setMethod(e?.target.value)}
                   >
                     {systemConfig.paymentMethods?.map((m) => (
-                      <option key={m} value={m}>{m}</option>
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -243,9 +261,7 @@ function BulkPaymentModal({ onClose }: BulkPaymentModalProps) {
                 )}
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Дата
-                  </label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Дата</label>
                   <div className="relative">
                     <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                     <input

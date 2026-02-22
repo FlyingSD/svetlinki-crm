@@ -62,9 +62,10 @@ export default function EventProfileModal({
   const endTime = event.endTime instanceof Date ? event.endTime : event.endTime?.toDate?.()
 
   // Format times
-  const timeRange = startTime && endTime
-    ? `${format(startTime, 'HH:mm')} - ${format(endTime, 'HH:mm')}`
-    : 'Не е зададено'
+  const timeRange =
+    startTime && endTime
+      ? `${format(startTime, 'HH:mm')} - ${format(endTime, 'HH:mm')}`
+      : 'Не е зададено'
 
   const dateFormatted = startTime
     ? format(startTime, 'd MMMM yyyy, EEEE', { locale: bg })
@@ -72,7 +73,9 @@ export default function EventProfileModal({
 
   // Calculate duration
   const duration = useMemo(() => {
-    if (!startTime || !endTime) {return 'N/A'}
+    if (!startTime || !endTime) {
+      return 'N/A'
+    }
     const diff = endTime.getTime() - startTime.getTime()
     const minutes = Math.round(diff / 60000)
     if (minutes >= 60) {
@@ -85,8 +88,10 @@ export default function EventProfileModal({
 
   // Get selected students
   const selectedStudents = useMemo(() => {
-    if (!students || !event.studentIds || event.studentIds.length === 0) {return []}
-    return students.filter(s => event.studentIds?.includes(s.id))
+    if (!students || !event.studentIds || event.studentIds.length === 0) {
+      return []
+    }
+    return students.filter((s) => event.studentIds?.includes(s.id))
   }, [students, event.studentIds])
 
   // Handle delete
@@ -127,7 +132,11 @@ export default function EventProfileModal({
   }
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" role="presentation" onClick={onClose}>
+    <div
+      className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+      role="presentation"
+      onClick={onClose}
+    >
       <div
         ref={modalRef}
         role="dialog"
@@ -147,7 +156,9 @@ export default function EventProfileModal({
               <Calendar className="w-7 h-7 text-white" />
             </div>
             <div>
-              <h2 id="event-profile-modal-title" className="text-2xl font-bold text-white">{event.title}</h2>
+              <h2 id="event-profile-modal-title" className="text-2xl font-bold text-white">
+                {event.title}
+              </h2>
               <p className="text-white/80">{dateFormatted}</p>
             </div>
           </div>
@@ -184,28 +195,36 @@ export default function EventProfileModal({
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-6 -mt-4">
           <div className="bg-gradient-to-br from-violet-500 to-purple-600 rounded-2xl p-4 shadow-lg shadow-violet-500/20">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-violet-100 text-xs font-medium uppercase tracking-wider">Час</span>
+              <span className="text-violet-100 text-xs font-medium uppercase tracking-wider">
+                Час
+              </span>
               <Clock className="w-4 h-4 text-violet-200" />
             </div>
             <p className="text-white text-lg font-bold">{timeRange}</p>
           </div>
           <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-4 shadow-lg shadow-blue-500/20">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-blue-100 text-xs font-medium uppercase tracking-wider">Продължителност</span>
+              <span className="text-blue-100 text-xs font-medium uppercase tracking-wider">
+                Продължителност
+              </span>
               <Calendar className="w-4 h-4 text-blue-200" />
             </div>
             <p className="text-white text-xl font-bold">{duration}</p>
           </div>
           <div className="bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-2xl p-4 shadow-lg shadow-emerald-500/20">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-emerald-100 text-xs font-medium uppercase tracking-wider">Тип</span>
+              <span className="text-emerald-100 text-xs font-medium uppercase tracking-wider">
+                Тип
+              </span>
               <Tag className="w-4 h-4 text-emerald-200" />
             </div>
             <p className="text-white text-lg font-bold truncate">{event.type || 'Събитие'}</p>
           </div>
           <div className="bg-gradient-to-br from-amber-400 to-orange-500 rounded-2xl p-4 shadow-lg shadow-amber-500/20">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-amber-900/80 text-xs font-medium uppercase tracking-wider">Ученици</span>
+              <span className="text-amber-900/80 text-xs font-medium uppercase tracking-wider">
+                Ученици
+              </span>
               <Users className="w-4 h-4 text-amber-800" />
             </div>
             <p className="text-amber-900 text-xl font-bold">{selectedStudents.length}</p>
@@ -245,16 +264,15 @@ export default function EventProfileModal({
                 <div className="flex items-center gap-3 p-2 bg-gradient-to-r from-amber-50 to-orange-50 rounded-xl">
                   <Briefcase className="w-4 h-4 text-amber-600" />
                   <div>
-                    <p className="text-xs text-amber-600 uppercase tracking-wider">Бизнес описание</p>
+                    <p className="text-xs text-amber-600 uppercase tracking-wider">
+                      Бизнес описание
+                    </p>
                     <p className="font-medium text-gray-900">{event.businessDescription}</p>
                   </div>
                 </div>
               )}
               <div className="flex items-center gap-3 p-2 bg-gray-50 rounded-xl">
-                <div
-                  className="w-6 h-6 rounded-lg"
-                  style={{ backgroundColor: eventColor }}
-                />
+                <div className="w-6 h-6 rounded-lg" style={{ backgroundColor: eventColor }} />
                 <div>
                   <p className="text-xs text-gray-500 uppercase tracking-wider">Цвят</p>
                   <p className="font-medium text-gray-900">{eventColor}</p>
@@ -273,7 +291,7 @@ export default function EventProfileModal({
             </div>
             <div className="space-y-2 max-h-[200px] overflow-y-auto">
               {selectedStudents.length > 0 ? (
-                selectedStudents.map(student => (
+                selectedStudents.map((student) => (
                   <div
                     key={student.id}
                     onClick={() => onStudentClick?.(student)}
@@ -284,14 +302,14 @@ export default function EventProfileModal({
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-gray-900 truncate">{student.name}</p>
-                      <p className="text-xs text-gray-500">{student.group} • {student.studyType}</p>
+                      <p className="text-xs text-gray-500">
+                        {student.group} • {student.studyType}
+                      </p>
                     </div>
                   </div>
                 ))
               ) : (
-                <p className="text-gray-400 text-center py-4">
-                  Събитието е за всички ученици
-                </p>
+                <p className="text-gray-400 text-center py-4">Събитието е за всички ученици</p>
               )}
             </div>
           </div>

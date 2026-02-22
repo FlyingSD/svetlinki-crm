@@ -81,11 +81,15 @@ export const HAPTIC_PATTERNS = {
  */
 export function triggerHaptic(pattern: keyof typeof HAPTIC_PATTERNS | number[] = 'light'): void {
   // Check if vibration API is available
-  if (!navigator?.vibrate) {return}
+  if (!navigator?.vibrate) {
+    return
+  }
 
   // Check if user has interacted with the page (browser security requirement)
   // navigator.userActivation is supported in modern browsers
-  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) {return}
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) {
+    return
+  }
 
   const vibrationPattern = Array.isArray(pattern) ? pattern : HAPTIC_PATTERNS[pattern]
 
@@ -134,42 +138,58 @@ export function createSwipeHandlers(handlers: SwipeHandlers, config: SwipeConfig
   }
 
   const handleTouchEnd = () => {
-    if (!touchStart || !touchEnd) {return}
+    if (!touchStart || !touchEnd) {
+      return
+    }
 
     const xDiff = touchStart?.x - touchEnd?.x
     const yDiff = touchStart?.y - touchEnd?.y
     const timeDiff = touchEnd?.time - touchStart?.time
 
     // Check if swipe time is within limit
-    if (timeDiff > cfg?.maxTime) {return}
+    if (timeDiff > cfg?.maxTime) {
+      return
+    }
 
     // Determine primary direction (horizontal or vertical)
     const isHorizontal = Math?.abs(xDiff) > Math?.abs(yDiff)
 
     if (isHorizontal) {
       // Horizontal swipe
-      if (Math?.abs(xDiff) < cfg?.minDistance) {return}
+      if (Math?.abs(xDiff) < cfg?.minDistance) {
+        return
+      }
 
       if (xDiff > 0) {
         // Swipe left
-        if (cfg?.enableHaptic) {triggerHaptic('swipe')}
+        if (cfg?.enableHaptic) {
+          triggerHaptic('swipe')
+        }
         handlers?.onSwipeLeft?.()
       } else {
         // Swipe right
-        if (cfg?.enableHaptic) {triggerHaptic('swipe')}
+        if (cfg?.enableHaptic) {
+          triggerHaptic('swipe')
+        }
         handlers?.onSwipeRight?.()
       }
     } else {
       // Vertical swipe
-      if (Math?.abs(yDiff) < cfg?.minDistance) {return}
+      if (Math?.abs(yDiff) < cfg?.minDistance) {
+        return
+      }
 
       if (yDiff > 0) {
         // Swipe up
-        if (cfg?.enableHaptic) {triggerHaptic('swipe')}
+        if (cfg?.enableHaptic) {
+          triggerHaptic('swipe')
+        }
         handlers?.onSwipeUp?.()
       } else {
         // Swipe down
-        if (cfg?.enableHaptic) {triggerHaptic('swipe')}
+        if (cfg?.enableHaptic) {
+          triggerHaptic('swipe')
+        }
         handlers?.onSwipeDown?.()
       }
     }

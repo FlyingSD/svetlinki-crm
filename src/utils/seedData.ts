@@ -21,36 +21,91 @@ import {
   doc,
   Timestamp,
   getDocs,
-  deleteDoc
+  deleteDoc,
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 
 // Bulgarian first names
 const BULGARIAN_FIRST_NAMES_MALE = [
-  'Александър', 'Борис', 'Виктор', 'Георги', 'Димитър', 'Емил', 'Живко',
-  'Иван', 'Калоян', 'Лъчезар', 'Мартин', 'Николай', 'Петър', 'Радослав',
-  'Стефан', 'Тодор', 'Христо', 'Явор', 'Ангел', 'Васил'
+  'Александър',
+  'Борис',
+  'Виктор',
+  'Георги',
+  'Димитър',
+  'Емил',
+  'Живко',
+  'Иван',
+  'Калоян',
+  'Лъчезар',
+  'Мартин',
+  'Николай',
+  'Петър',
+  'Радослав',
+  'Стефан',
+  'Тодор',
+  'Христо',
+  'Явор',
+  'Ангел',
+  'Васил',
 ]
 
 const BULGARIAN_FIRST_NAMES_FEMALE = [
-  'Александра', 'Боряна', 'Виктория', 'Габриела', 'Дарина', 'Елена', 'Жана',
-  'Ивана', 'Калина', 'Лилия', 'Мария', 'Надежда', 'Петя', 'Радостина',
-  'Силвия', 'Теодора', 'Христина', 'Яна', 'Ана', 'Весела'
+  'Александра',
+  'Боряна',
+  'Виктория',
+  'Габриела',
+  'Дарина',
+  'Елена',
+  'Жана',
+  'Ивана',
+  'Калина',
+  'Лилия',
+  'Мария',
+  'Надежда',
+  'Петя',
+  'Радостина',
+  'Силвия',
+  'Теодора',
+  'Христина',
+  'Яна',
+  'Ана',
+  'Весела',
 ]
 
 const BULGARIAN_LAST_NAMES = [
-  'Иванов', 'Петров', 'Георгиев', 'Димитров', 'Тодоров', 'Николов', 'Христов',
-  'Стоянов', 'Ангелов', 'Василев', 'Атанасов', 'Колев', 'Попов', 'Митков',
-  'Радев', 'Костов', 'Йорданов', 'Маринов', 'Симеонов', 'Павлов'
+  'Иванов',
+  'Петров',
+  'Георгиев',
+  'Димитров',
+  'Тодоров',
+  'Николов',
+  'Христов',
+  'Стоянов',
+  'Ангелов',
+  'Василев',
+  'Атанасов',
+  'Колев',
+  'Попов',
+  'Митков',
+  'Радев',
+  'Костов',
+  'Йорданов',
+  'Маринов',
+  'Симеонов',
+  'Павлов',
 ]
 
-const BULGARIAN_CITIES = [
-  'София', 'Пловдив', 'Варна', 'Бургас', 'Русе', 'Стара Загора', 'Плевен'
-]
+const BULGARIAN_CITIES = ['София', 'Пловдив', 'Варна', 'Бургас', 'Русе', 'Стара Загора', 'Плевен']
 
 const STREETS = [
-  'ул. Витоша', 'бул. България', 'ул. Раковски', 'ул. Граф Игнатиев',
-  'ул. Славянска', 'бул. Черни връх', 'ул. Цар Борис III', 'ул. Патриарх Евтимий'
+  'ул. Витоша',
+  'бул. България',
+  'ул. Раковски',
+  'ул. Граф Игнатиев',
+  'ул. Славянска',
+  'бул. Черни връх',
+  'ул. Цар Борис III',
+  'ул. Патриарх Евтимий',
 ]
 
 // Group definitions
@@ -63,9 +118,9 @@ const GROUPS_CONFIG = [
     capacity: 8,
     schedule: [
       { dayOfWeek: 'Понеделник', startTime: '16:00', endTime: '17:00', location: 'Зала 1' },
-      { dayOfWeek: 'Сряда', startTime: '16:00', endTime: '17:00', location: 'Зала 1' }
+      { dayOfWeek: 'Сряда', startTime: '16:00', endTime: '17:00', location: 'Зала 1' },
     ],
-    color: '#3B82F6'
+    color: '#3B82F6',
   },
   {
     name: 'Абакус - Напреднали',
@@ -75,9 +130,9 @@ const GROUPS_CONFIG = [
     capacity: 10,
     schedule: [
       { dayOfWeek: 'Вторник', startTime: '17:00', endTime: '18:00', location: 'Зала 2' },
-      { dayOfWeek: 'Четвъртък', startTime: '17:00', endTime: '18:00', location: 'Зала 2' }
+      { dayOfWeek: 'Четвъртък', startTime: '17:00', endTime: '18:00', location: 'Зала 2' },
     ],
-    color: '#8B5CF6'
+    color: '#8B5CF6',
   },
   {
     name: 'Рисуване',
@@ -86,9 +141,9 @@ const GROUPS_CONFIG = [
     price: 90,
     capacity: 12,
     schedule: [
-      { dayOfWeek: 'Петък', startTime: '15:00', endTime: '16:30', location: 'Арт студио' }
+      { dayOfWeek: 'Петък', startTime: '15:00', endTime: '16:30', location: 'Арт студио' },
     ],
-    color: '#F97316'
+    color: '#F97316',
   },
   {
     name: 'Английски език',
@@ -98,9 +153,9 @@ const GROUPS_CONFIG = [
     capacity: 8,
     schedule: [
       { dayOfWeek: 'Понеделник', startTime: '18:00', endTime: '19:00', location: 'Зала 3' },
-      { dayOfWeek: 'Сряда', startTime: '18:00', endTime: '19:00', location: 'Зала 3' }
+      { dayOfWeek: 'Сряда', startTime: '18:00', endTime: '19:00', location: 'Зала 3' },
     ],
-    color: '#10B981'
+    color: '#10B981',
   },
   {
     name: 'Роботика',
@@ -109,10 +164,10 @@ const GROUPS_CONFIG = [
     price: 180,
     capacity: 6,
     schedule: [
-      { dayOfWeek: 'Събота', startTime: '10:00', endTime: '12:00', location: 'Лаборатория' }
+      { dayOfWeek: 'Събота', startTime: '10:00', endTime: '12:00', location: 'Лаборатория' },
     ],
-    color: '#EF4444'
-  }
+    color: '#EF4444',
+  },
 ]
 
 // Expense categories
@@ -123,52 +178,101 @@ const EXPENSE_CATEGORIES = [
   { category: 'Интернет', minAmount: 40, maxAmount: 60 },
   { category: 'Офис консумативи', minAmount: 50, maxAmount: 200 },
   { category: 'Почистване', minAmount: 150, maxAmount: 250 },
-  { category: 'Материали за уроци', minAmount: 100, maxAmount: 400 }
+  { category: 'Материали за уроци', minAmount: 100, maxAmount: 400 },
 ]
 
 // Inventory items
 const INVENTORY_ITEMS = [
-  { name: 'Абакус 13 реда', sku: 'ABA-001', category: 'Абакуси', purchasePrice: 25, salePrice: 45, stock: 20 },
-  { name: 'Абакус 17 реда', sku: 'ABA-002', category: 'Абакуси', purchasePrice: 35, salePrice: 60, stock: 15 },
-  { name: 'Учебник Абакус 1', sku: 'BOOK-001', category: 'Учебници', purchasePrice: 12, salePrice: 20, stock: 30 },
-  { name: 'Учебник Абакус 2', sku: 'BOOK-002', category: 'Учебници', purchasePrice: 14, salePrice: 22, stock: 25 },
-  { name: 'Комплект моливи', sku: 'ART-001', category: 'Арт материали', purchasePrice: 8, salePrice: 15, stock: 50 },
-  { name: 'Скицник A4', sku: 'ART-002', category: 'Арт материали', purchasePrice: 5, salePrice: 10, stock: 40 },
-  { name: 'Arduino Starter Kit', sku: 'ROB-001', category: 'Роботика', purchasePrice: 80, salePrice: 120, stock: 10 }
+  {
+    name: 'Абакус 13 реда',
+    sku: 'ABA-001',
+    category: 'Абакуси',
+    purchasePrice: 25,
+    salePrice: 45,
+    stock: 20,
+  },
+  {
+    name: 'Абакус 17 реда',
+    sku: 'ABA-002',
+    category: 'Абакуси',
+    purchasePrice: 35,
+    salePrice: 60,
+    stock: 15,
+  },
+  {
+    name: 'Учебник Абакус 1',
+    sku: 'BOOK-001',
+    category: 'Учебници',
+    purchasePrice: 12,
+    salePrice: 20,
+    stock: 30,
+  },
+  {
+    name: 'Учебник Абакус 2',
+    sku: 'BOOK-002',
+    category: 'Учебници',
+    purchasePrice: 14,
+    salePrice: 22,
+    stock: 25,
+  },
+  {
+    name: 'Комплект моливи',
+    sku: 'ART-001',
+    category: 'Арт материали',
+    purchasePrice: 8,
+    salePrice: 15,
+    stock: 50,
+  },
+  {
+    name: 'Скицник A4',
+    sku: 'ART-002',
+    category: 'Арт материали',
+    purchasePrice: 5,
+    salePrice: 10,
+    stock: 40,
+  },
+  {
+    name: 'Arduino Starter Kit',
+    sku: 'ROB-001',
+    category: 'Роботика',
+    purchasePrice: 80,
+    salePrice: 120,
+    stock: 10,
+  },
 ]
 
 // Homework titles by subject
 const HOMEWORK_TITLES: Record<string, string[]> = {
-  'Китара': [
+  Китара: [
     'Упражнение за акорди Am, Em, G',
     'Изсвирване на "Smoke on the Water"',
     'Практика на баре акорди',
-    'Упражнение за пръсти - хроматична гама'
+    'Упражнение за пръсти - хроматична гама',
   ],
-  'Абакус': [
+  Абакус: [
     'Събиране и изваждане до 100',
     'Умножение на едноцифрени числа',
     'Флаш карти - скорост',
-    'Ментална аритметика - ниво 2'
+    'Ментална аритметика - ниво 2',
   ],
-  'Рисуване': [
+  Рисуване: [
     'Скица на плодове',
     'Рисуване с акварел - пейзаж',
     'Портрет с молив',
-    'Цветова палитра - топли и студени цветове'
+    'Цветова палитра - топли и студени цветове',
   ],
-  'Английски': [
+  Английски: [
     'Упражнения от учебника - стр. 45-48',
     'Писане на есе "My Family"',
     'Изучаване на нови думи - Unit 5',
-    'Граматика - Present Simple упражнения'
+    'Граматика - Present Simple упражнения',
   ],
-  'Роботика': [
+  Роботика: [
     'Програмиране на LED индикатор',
     'Сглобяване на робот-кола',
     'Сензор за разстояние - проект',
-    'Scratch програмиране - игра'
-  ]
+    'Scratch програмиране - игра',
+  ],
 }
 
 // Helper functions
@@ -189,8 +293,12 @@ function generateStudentCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ' // No O, I
   const nums = '23456789' // No 0, 1
   let code = ''
-  for (let i = 0; i < 3; i++) {code += chars[randomInt(0, chars.length - 1)]}
-  for (let i = 0; i < 3; i++) {code += nums[randomInt(0, nums.length - 1)]}
+  for (let i = 0; i < 3; i++) {
+    code += chars[randomInt(0, chars.length - 1)]
+  }
+  for (let i = 0; i < 3; i++) {
+    code += nums[randomInt(0, nums.length - 1)]
+  }
   return code
 }
 
@@ -211,8 +319,13 @@ function addDays(date: Date, days: number): Date {
 
 function getWeekdayNumber(dayName: string): number {
   const days: Record<string, number> = {
-    'Неделя': 0, 'Понеделник': 1, 'Вторник': 2, 'Сряда': 3,
-    'Четвъртък': 4, 'Петък': 5, 'Събота': 6
+    Неделя: 0,
+    Понеделник: 1,
+    Вторник: 2,
+    Сряда: 3,
+    Четвъртък: 4,
+    Петък: 5,
+    Събота: 6,
   }
   return days[dayName] || 0
 }
@@ -239,7 +352,7 @@ function getLessonDates(
       lessons.push({
         date: new Date(current),
         startTime: slot.startTime,
-        endTime: slot.endTime
+        endTime: slot.endTime,
       })
       current.setDate(current.getDate() + 7)
     }
@@ -268,7 +381,7 @@ const DEFAULT_CONFIG: SeedConfig = {
   studentCount: 25,
   monthsToSimulate: 4,
   startDate: new Date('2024-09-01'),
-  clearExisting: false
+  clearExisting: false,
 }
 
 /**
@@ -284,12 +397,12 @@ async function clearCollections(
       step: 'clear',
       current: i + 1,
       total: collections.length,
-      message: `Изтриване на ${collName}...`
+      message: `Изтриване на ${collName}...`,
     })
 
     const snapshot = await getDocs(collection(db, collName))
     const batch = writeBatch(db)
-    snapshot.docs.forEach(docSnap => {
+    snapshot.docs.forEach((docSnap) => {
       batch.delete(docSnap.ref)
     })
     await batch.commit()
@@ -314,15 +427,32 @@ export async function seedDatabase(
     // Clear existing data if requested
     if (cfg.clearExisting) {
       onProgress?.({ step: 'clear', current: 0, total: 1, message: 'Подготовка за изтриване...' })
-      await clearCollections([
-        'students', 'parents', 'groups', 'events', 'attendance',
-        'payments', 'paymentItems', 'homework', 'expenses',
-        'inventory', 'stockTransactions', 'discounts'
-      ], onProgress)
+      await clearCollections(
+        [
+          'students',
+          'parents',
+          'groups',
+          'events',
+          'attendance',
+          'payments',
+          'paymentItems',
+          'homework',
+          'expenses',
+          'inventory',
+          'stockTransactions',
+          'discounts',
+        ],
+        onProgress
+      )
     }
 
     // ==================== 1. CREATE GROUPS ====================
-    onProgress?.({ step: 'groups', current: 0, total: GROUPS_CONFIG.length, message: 'Създаване на групи...' })
+    onProgress?.({
+      step: 'groups',
+      current: 0,
+      total: GROUPS_CONFIG.length,
+      message: 'Създаване на групи...',
+    })
 
     const groupIds: string[] = []
     const groupsRef = collection(db, 'groups')
@@ -342,15 +472,25 @@ export async function seedDatabase(
         status: 'active',
         startDate: Timestamp.fromDate(cfg.startDate),
         createdBy: userId,
-        createdAt: Timestamp.now()
+        createdAt: Timestamp.now(),
       })
       groupIds.push(groupDoc.id)
-      onProgress?.({ step: 'groups', current: i + 1, total: GROUPS_CONFIG.length, message: `Създадена група: ${g.name}` })
+      onProgress?.({
+        step: 'groups',
+        current: i + 1,
+        total: GROUPS_CONFIG.length,
+        message: `Създадена група: ${g.name}`,
+      })
     }
     stats.groups = groupIds.length
 
     // ==================== 2. CREATE STUDENTS ====================
-    onProgress?.({ step: 'students', current: 0, total: cfg.studentCount, message: 'Създаване на ученици...' })
+    onProgress?.({
+      step: 'students',
+      current: 0,
+      total: cfg.studentCount,
+      message: 'Създаване на ученици...',
+    })
 
     const studentsRef = collection(db, 'students')
     const studentData: Array<{ id: string; name: string; groups: string[]; fee: number }> = []
@@ -393,28 +533,40 @@ export async function seedDatabase(
         baseFee: fee,
         fee,
         feeEUR: Math.round(fee / 1.96),
-        dueDate: Timestamp.fromDate(new Date(cfg.startDate.getFullYear(), cfg.startDate.getMonth(), 5)),
+        dueDate: Timestamp.fromDate(
+          new Date(cfg.startDate.getFullYear(), cfg.startDate.getMonth(), 5)
+        ),
         status: 'active',
         studyType: assignedGroups.length > 1 ? 'Групово' : 'Индивидуално',
         parentIds: [],
         notes: '',
         createdBy: userId,
-        createdAt: Timestamp.now()
+        createdAt: Timestamp.now(),
       })
 
       studentData.push({
         id: studentDoc.id,
         name,
         groups: assignedGroups,
-        fee
+        fee,
       })
 
-      onProgress?.({ step: 'students', current: i + 1, total: cfg.studentCount, message: `Създаден ученик: ${name}` })
+      onProgress?.({
+        step: 'students',
+        current: i + 1,
+        total: cfg.studentCount,
+        message: `Създаден ученик: ${name}`,
+      })
     }
     stats.students = studentData.length
 
     // ==================== 3. CREATE PARENTS ====================
-    onProgress?.({ step: 'parents', current: 0, total: cfg.studentCount, message: 'Създаване на родители...' })
+    onProgress?.({
+      step: 'parents',
+      current: 0,
+      total: cfg.studentCount,
+      message: 'Създаване на родители...',
+    })
 
     const parentsRef = collection(db, 'parents')
     const parentData: Array<{ id: string; studentIds: string[] }> = []
@@ -431,7 +583,9 @@ export async function seedDatabase(
         currentFamily = []
       }
     }
-    if (currentFamily.length > 0) {families.push(currentFamily)}
+    if (currentFamily.length > 0) {
+      families.push(currentFamily)
+    }
 
     for (let i = 0; i < families.length; i++) {
       const family = families[i]
@@ -450,7 +604,7 @@ export async function seedDatabase(
         relationship: 'Майка',
         paymentMethod: randomElement(['Кеш', 'ПОС', 'Банков път']),
         notes: '',
-        createdAt: Timestamp.now()
+        createdAt: Timestamp.now(),
       })
       parentData.push({ id: motherDoc.id, studentIds: family })
 
@@ -467,28 +621,35 @@ export async function seedDatabase(
           relationship: 'Баща',
           paymentMethod: randomElement(['Кеш', 'ПОС', 'Банков път']),
           // 30% chance of company payer
-          ...(Math.random() > 0.7 ? {
-            companyName: `${lastName} ЕООД`,
-            companyVAT: generateVAT(),
-            companyAddress: `${randomElement(STREETS)} ${randomInt(1, 50)}, офис ${randomInt(1, 10)}`
-          } : {}),
-          createdAt: Timestamp.now()
+          ...(Math.random() > 0.7
+            ? {
+                companyName: `${lastName} ЕООД`,
+                companyVAT: generateVAT(),
+                companyAddress: `${randomElement(STREETS)} ${randomInt(1, 50)}, офис ${randomInt(1, 10)}`,
+              }
+            : {}),
+          createdAt: Timestamp.now(),
         })
         parentData.push({ id: fatherDoc.id, studentIds: family })
       }
 
       // Update students with parent IDs
       const batch = writeBatch(db)
-      const familyParentIds = parentData.filter(p =>
-        p.studentIds.some(sid => family.includes(sid))
-      ).map(p => p.id)
+      const familyParentIds = parentData
+        .filter((p) => p.studentIds.some((sid) => family.includes(sid)))
+        .map((p) => p.id)
 
       for (const studentId of family) {
         batch.update(doc(db, 'students', studentId), { parentIds: familyParentIds })
       }
       await batch.commit()
 
-      onProgress?.({ step: 'parents', current: i + 1, total: families.length, message: `Създадено семейство ${i + 1}/${families.length}` })
+      onProgress?.({
+        step: 'parents',
+        current: i + 1,
+        total: families.length,
+        message: `Създадено семейство ${i + 1}/${families.length}`,
+      })
     }
     stats.parents = parentData.length
 
@@ -522,12 +683,17 @@ export async function seedDatabase(
           location: g.schedule[0].location,
           color: g.color,
           createdBy: userId,
-          createdAt: Timestamp.now()
+          createdAt: Timestamp.now(),
         })
         eventCount++
       }
 
-      onProgress?.({ step: 'events', current: gIdx + 1, total: GROUPS_CONFIG.length, message: `Създадени уроци за ${g.name}` })
+      onProgress?.({
+        step: 'events',
+        current: gIdx + 1,
+        total: GROUPS_CONFIG.length,
+        message: `Създадени уроци за ${g.name}`,
+      })
     }
 
     // Add some special events
@@ -535,7 +701,7 @@ export async function seedDatabase(
       { title: 'Ден на отворените врати', type: 'Събитие', daysFromStart: 14 },
       { title: 'Коледно тържество', type: 'Събитие', daysFromStart: 90 },
       { title: 'Есенна ваканция', type: 'Ваканция', daysFromStart: 45 },
-      { title: 'Концерт на учениците', type: 'Събитие', daysFromStart: 60 }
+      { title: 'Концерт на учениците', type: 'Събитие', daysFromStart: 60 },
     ]
 
     for (const evt of specialEvents) {
@@ -547,21 +713,26 @@ export async function seedDatabase(
         endTime: Timestamp.fromDate(addDays(evtDate, evt.type === 'Ваканция' ? 7 : 0)),
         color: evt.type === 'Ваканция' ? '#9CA3AF' : '#8B5CF6',
         createdBy: userId,
-        createdAt: Timestamp.now()
+        createdAt: Timestamp.now(),
       })
       eventCount++
     }
     stats.events = eventCount
 
     // ==================== 5. CREATE ATTENDANCE ====================
-    onProgress?.({ step: 'attendance', current: 0, total: 1, message: 'Създаване на присъствия...' })
+    onProgress?.({
+      step: 'attendance',
+      current: 0,
+      total: 1,
+      message: 'Създаване на присъствия...',
+    })
 
     const attendanceRef = collection(db, 'attendance')
     let attendanceCount = 0
 
     // Get all lessons from events
     const eventsSnapshot = await getDocs(eventsRef)
-    const lessonEvents = eventsSnapshot.docs.filter(d => d.data().type === 'Урок')
+    const lessonEvents = eventsSnapshot.docs.filter((d) => d.data().type === 'Урок')
 
     for (let i = 0; i < lessonEvents.length; i++) {
       const lessonDoc = lessonEvents[i]
@@ -569,13 +740,14 @@ export async function seedDatabase(
       const groupId = lesson.group
 
       // Get students in this group
-      const groupStudents = studentData.filter(s => s.groups.includes(groupId))
+      const groupStudents = studentData.filter((s) => s.groups.includes(groupId))
 
       const batch = writeBatch(db)
       for (const student of groupStudents) {
         // 85% present, 8% absent, 5% late, 2% excused
         const rand = Math.random()
-        const status = rand < 0.85 ? 'present' : rand < 0.93 ? 'absent' : rand < 0.98 ? 'late' : 'excused'
+        const status =
+          rand < 0.85 ? 'present' : rand < 0.93 ? 'absent' : rand < 0.98 ? 'late' : 'excused'
 
         const attRef = doc(attendanceRef)
         batch.set(attRef, {
@@ -586,14 +758,19 @@ export async function seedDatabase(
           status,
           notes: status === 'excused' ? 'Болен' : '',
           createdBy: userId,
-          createdAt: Timestamp.now()
+          createdAt: Timestamp.now(),
         })
         attendanceCount++
       }
       await batch.commit()
 
       if (i % 20 === 0) {
-        onProgress?.({ step: 'attendance', current: i, total: lessonEvents.length, message: `Обработени ${i}/${lessonEvents.length} урока` })
+        onProgress?.({
+          step: 'attendance',
+          current: i,
+          total: lessonEvents.length,
+          message: `Обработени ${i}/${lessonEvents.length} урока`,
+        })
       }
     }
     stats.attendance = attendanceCount
@@ -627,14 +804,19 @@ export async function seedDatabase(
             notes: `Такса за ${paymentDate.toLocaleDateString('bg-BG', { month: 'long', year: 'numeric' })}`,
             receiptNumber: `R${Date.now()}-${randomInt(1000, 9999)}`,
             createdBy: userId,
-            createdAt: Timestamp.now()
+            createdAt: Timestamp.now(),
           })
           paymentCount++
         }
       }
       await batch.commit()
 
-      onProgress?.({ step: 'payments', current: month + 1, total: cfg.monthsToSimulate, message: `Плащания за месец ${month + 1}` })
+      onProgress?.({
+        step: 'payments',
+        current: month + 1,
+        total: cfg.monthsToSimulate,
+        message: `Плащания за месец ${month + 1}`,
+      })
     }
     stats.payments = paymentCount
 
@@ -648,7 +830,7 @@ export async function seedDatabase(
     for (const gIdx of groupIds.keys()) {
       const g = GROUPS_CONFIG[gIdx]
       const groupId = groupIds[gIdx]
-      const groupStudents = studentData.filter(s => s.groups.includes(groupId))
+      const groupStudents = studentData.filter((s) => s.groups.includes(groupId))
       const titles = HOMEWORK_TITLES[g.subject] || ['Домашна работа']
 
       for (let month = 0; month < cfg.monthsToSimulate; month++) {
@@ -677,10 +859,12 @@ export async function seedDatabase(
               assignedDate: Timestamp.fromDate(assignDate),
               dueDate: Timestamp.fromDate(dueDate),
               status: isCompleted ? 'completed' : isPastDue ? 'overdue' : 'assigned',
-              completedDate: isCompleted ? Timestamp.fromDate(addDays(dueDate, randomInt(-3, 0))) : undefined,
+              completedDate: isCompleted
+                ? Timestamp.fromDate(addDays(dueDate, randomInt(-3, 0)))
+                : undefined,
               grade: isCompleted ? randomInt(4, 6) : undefined,
               createdBy: userId,
-              createdAt: Timestamp.now()
+              createdAt: Timestamp.now(),
             })
             homeworkCount++
           }
@@ -689,7 +873,12 @@ export async function seedDatabase(
       }
     }
     stats.homework = homeworkCount
-    onProgress?.({ step: 'homework', current: 1, total: 1, message: `Създадени ${homeworkCount} домашни` })
+    onProgress?.({
+      step: 'homework',
+      current: 1,
+      total: 1,
+      message: `Създадени ${homeworkCount} домашни`,
+    })
 
     // ==================== 8. CREATE EXPENSES ====================
     onProgress?.({ step: 'expenses', current: 0, total: 1, message: 'Създаване на разходи...' })
@@ -702,7 +891,9 @@ export async function seedDatabase(
 
       for (const cat of EXPENSE_CATEGORIES) {
         // Most expenses are monthly
-        if (cat.category === 'Материали за уроци' && Math.random() > 0.5) {continue}
+        if (cat.category === 'Материали за уроци' && Math.random() > 0.5) {
+          continue
+        }
 
         const expDate = new Date(cfg.startDate)
         expDate.setMonth(expDate.getMonth() + month)
@@ -719,17 +910,27 @@ export async function seedDatabase(
           date: Timestamp.fromDate(expDate),
           receiptNumber: `EXP-${Date.now()}-${randomInt(100, 999)}`,
           createdBy: userId,
-          createdAt: Timestamp.now()
+          createdAt: Timestamp.now(),
         })
         expenseCount++
       }
       await batch.commit()
     }
     stats.expenses = expenseCount
-    onProgress?.({ step: 'expenses', current: 1, total: 1, message: `Създадени ${expenseCount} разхода` })
+    onProgress?.({
+      step: 'expenses',
+      current: 1,
+      total: 1,
+      message: `Създадени ${expenseCount} разхода`,
+    })
 
     // ==================== 9. CREATE INVENTORY ====================
-    onProgress?.({ step: 'inventory', current: 0, total: INVENTORY_ITEMS.length, message: 'Създаване на инвентар...' })
+    onProgress?.({
+      step: 'inventory',
+      current: 0,
+      total: INVENTORY_ITEMS.length,
+      message: 'Създаване на инвентар...',
+    })
 
     const inventoryRef = collection(db, 'inventory')
     const stockRef = collection(db, 'stockTransactions')
@@ -748,7 +949,7 @@ export async function seedDatabase(
         minimumStock: 5,
         isActive: true,
         createdBy: userId,
-        createdAt: Timestamp.now()
+        createdAt: Timestamp.now(),
       })
 
       // Create initial stock transaction
@@ -761,10 +962,15 @@ export async function seedDatabase(
         totalPrice: item.stock * item.purchasePrice,
         reason: 'Начално зареждане',
         createdBy: userId,
-        createdAt: Timestamp.now()
+        createdAt: Timestamp.now(),
       })
 
-      onProgress?.({ step: 'inventory', current: i + 1, total: INVENTORY_ITEMS.length, message: `Добавен: ${item.name}` })
+      onProgress?.({
+        step: 'inventory',
+        current: i + 1,
+        total: INVENTORY_ITEMS.length,
+        message: `Добавен: ${item.name}`,
+      })
     }
     stats.inventory = INVENTORY_ITEMS.length
 
@@ -774,15 +980,14 @@ export async function seedDatabase(
     return {
       success: true,
       message: `Успешно създадени данни за ${cfg.monthsToSimulate} месеца`,
-      stats
+      stats,
     }
-
   } catch (error) {
     console.error('Seed error:', error)
     return {
       success: false,
       message: `Грешка: ${error instanceof Error ? error.message : 'Неизвестна грешка'}`,
-      stats
+      stats,
     }
   }
 }

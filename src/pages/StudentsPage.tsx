@@ -20,17 +20,18 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useStudents, useDeleteStudent } from '@/hooks/useStudents'
+import { usePayments } from '@/hooks/usePayments'
 import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import PullToRefreshIndicator from '@/components/PullToRefresh'
 import { useParents } from '@/hooks/useParents'
 import { useDiscounts } from '@/hooks/useDiscounts'
-import { formatDate, formatCurrency, getStatusText, isOverdue } from '@/utils/formatters'
+import { formatDate, getStatusText, isOverdue } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { exportStudentsToExcel } from '@/utils/excelExport'
 import { usePagination } from '@/hooks/usePagination'
 import StudentModal from '@/components/StudentModal'
 import StudentProfileModal from '@/components/StudentProfileModal'
 import CSVImportModal from '@/components/CSVImportModal'
-import HomeworkModal from '@/components/HomeworkModal'
 import PaymentModal from '@/components/PaymentModal'
 import Pagination from '@/components/Pagination'
 import { Student } from '@/types'
@@ -39,9 +40,11 @@ import { generateQRCodeDataUrl, downloadQRCode } from '@/utils/qrCode'
 export default function StudentsPage() {
   // 🔒 IMPORTANT: ALL hooks MUST be at the top, before any conditional returns
   const { userData } = useAuth()
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
   const { students, loading } = useStudents({ limit: 50 })
   const { parents, loading: loadingParents } = useParents()
   const { discounts, loading: loadingDiscounts } = useDiscounts()
+  const { payments } = usePayments()
   const deleteStudent = useDeleteStudent()
   const location = useLocation()
   const navigate = useNavigate()
@@ -52,13 +55,11 @@ export default function StudentsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false) // 🆕 Profile modal (read-only view)
   const [isCSVModalOpen, setIsCSVModalOpen] = useState(false)
-  const [isHomeworkModalOpen, setIsHomeworkModalOpen] = useState(false)
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false) // 🆕 Direct payment modal
   const [studentIdForPayment, setStudentIdForPayment] = useState<string | null>(null) // 🆕 Student for direct payment
   const [openDropdownId, setOpenDropdownId] = useState<string | null>(null) // 🆕 For action dropdown
   const [editingStudent, setEditingStudent] = useState<Student | null>(null)
   const [viewingStudent, setViewingStudent] = useState<Student | null>(null)
-  const [selectedStudentForHomework, setSelectedStudentForHomework] = useState<string | null>(null)
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all')
   const [filterGroup, setFilterGroup] = useState<string>('all')
   const [shouldOpenModal, setShouldOpenModal] = useState(false)
@@ -149,11 +150,14 @@ export default function StudentsPage() {
   // 🚀 PERF: Memoize stats to prevent recalculation on every render
   const { activeCount, totalRevenue } = useMemo(() => {
     const active = students?.filter((s) => s.status === 'active')
+    // Calculate total from actual tuition payments (empty article = tuition, non-empty = materials)
+    // Use BGN amounts directly (amount field stores BGN values)
+    const tuitionPayments = payments?.filter((p) => !p.article || p.article === '') || []
     return {
       activeCount: active?.length || 0,
-      totalRevenue: active?.reduce((sum, s) => sum + (s?.fee || 0), 0) || 0,
+      totalRevenue: tuitionPayments.reduce((sum, p) => sum + (p?.amount ?? 0), 0),
     }
-  }, [students])
+  }, [students, payments])
 
   const handleEdit = (student: Student) => {
     setEditingStudent(student)
@@ -198,16 +202,6 @@ export default function StudentsPage() {
   const handleCloseProfileModal = () => {
     setIsProfileModalOpen(false)
     setViewingStudent(null)
-  }
-
-  const handleViewHomework = (studentId: string) => {
-    setSelectedStudentForHomework(studentId)
-    setIsHomeworkModalOpen(true)
-  }
-
-  const handleCloseHomeworkModal = () => {
-    setIsHomeworkModalOpen(false)
-    setSelectedStudentForHomework(null)
   }
 
   // QR Code handlers
@@ -619,18 +613,7 @@ export default function StudentsPage() {
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation()
-                                  handleViewHomework(student.id)
-                                  setOpenDropdownId(null)
-                                }}
-                                className="w-full px-4 py-3 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-                              >
-                                <BookOpen className="w-4 h-4 text-blue-600" />
-                                Домашни
-                              </button>
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  handleShowQR(student)
+                                  void handleShowQR(student)
                                   setOpenDropdownId(null)
                                 }}
                                 className="w-full px-4 py-3 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
@@ -653,7 +636,7 @@ export default function StudentsPage() {
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation()
-                                  handleDelete(student.id, student.name)
+                                  void handleDelete(student.id, student.name)
                                   setOpenDropdownId(null)
                                 }}
                                 className="w-full px-4 py-3 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
@@ -671,21 +654,15 @@ export default function StudentsPage() {
                     <div className="grid grid-cols-2 gap-3 mt-4">
                       <div className="bg-gray-50 rounded-xl p-2.5 border border-gray-100">
                         <span className="text-xs text-gray-500 block mb-0.5">Такса</span>
-                        <div className="flex items-center gap-1.5">
-                          {hasDiscount ? (
-                            <>
-                              <span className="text-xs text-gray-400 line-through decoration-red-400">
-                                {Number(student.baseFee).toFixed(0)}
-                              </span>
-                              <span className="font-bold text-gray-900">
-                                {Number(student.fee).toFixed(0)} лв
-                              </span>
-                            </>
-                          ) : (
-                            <span className="font-bold text-gray-900">
-                              {Number(student.fee).toFixed(0)} лв
+                        <div className="flex flex-col">
+                          {hasDiscount && (
+                            <span className="text-xs text-gray-400 line-through">
+                              {formatCurrency(student.baseFee ?? 0)}
                             </span>
                           )}
+                          <span className="font-bold text-gray-900">
+                            {formatCurrency(student.fee ?? 0)}
+                          </span>
                         </div>
                       </div>
                       <div
@@ -793,11 +770,6 @@ export default function StudentsPage() {
 
       {/* CSV Import Modal */}
       {isCSVModalOpen && <CSVImportModal onClose={() => setIsCSVModalOpen(false)} />}
-
-      {/* Homework Modal */}
-      {isHomeworkModalOpen && selectedStudentForHomework && (
-        <HomeworkModal studentId={selectedStudentForHomework} onClose={handleCloseHomeworkModal} />
-      )}
 
       {/* QR Code Modal */}
       {qrModalStudent && (

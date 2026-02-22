@@ -22,7 +22,8 @@ import { useStudentsByParent } from '@/hooks/useStudents'
 import { usePayments } from '@/hooks/usePayments'
 import { useHomeworkByStudent } from '@/hooks/useHomework'
 import { useAttendanceByStudent, useAttendanceStats } from '@/hooks/useAttendance'
-import { formatDate, formatCurrency } from '@/utils/formatters'
+import { formatDate } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { getDueDateStatus, subtractDays } from '@/utils/date'
 import { generatePaymentReceipt } from '@/utils/pdfGenerator'
 import { triggerHaptic } from '@/utils/touchGestures'
@@ -34,6 +35,7 @@ type AttendancePeriod = 'all' | '1month' | '3months' | '6months'
 export default function MyChildDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { user, userData } = useAuth()
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
   const { getEffectiveRole } = useViewAs()
   const { students, loading: studentsLoading } = useStudentsByParent(user?.uid || '')
   const { payments, loading: paymentsLoading } = usePayments()
@@ -53,7 +55,9 @@ export default function MyChildDetailPage() {
   // Filter payments for this student with date filtering
   // Note: Moved BEFORE early returns to comply with Rules of Hooks
   const studentPayments = useMemo(() => {
-    if (!student?.id) { return [] }
+    if (!student?.id) {
+      return []
+    }
     const today = new Date()
     let cutoffDate: Date | null = null
 
@@ -68,12 +72,16 @@ export default function MyChildDetailPage() {
 
     return payments
       .filter((p) => {
-        if (p?.studentId !== student?.id) { return false }
+        if (p?.studentId !== student?.id) {
+          return false
+        }
 
         // If filtering by period, check date
         if (cutoffDate) {
           const paymentDate = p?.date instanceof Date ? p?.date : p?.date?.toDate?.()
-          if (!paymentDate) { return false }
+          if (!paymentDate) {
+            return false
+          }
           return paymentDate >= cutoffDate
         }
 
@@ -106,9 +114,13 @@ export default function MyChildDetailPage() {
 
     return attendance
       .filter((a) => {
-        if (!cutoffDate) { return true }
+        if (!cutoffDate) {
+          return true
+        }
         const attendanceDate = a?.date instanceof Date ? a?.date : a?.date?.toDate?.()
-        if (!attendanceDate) { return false }
+        if (!attendanceDate) {
+          return false
+        }
         return attendanceDate >= cutoffDate
       })
       .sort((a, b) => {
@@ -250,7 +262,10 @@ export default function MyChildDetailPage() {
                       : '⏰ Падеж на плащане!'}
                   </h3>
                   <div className="text-sm text-gray-700 mt-1 flex items-center gap-2 flex-wrap">
-                    <span>{paymentDueStatus?.message} • Месечна такса: {formatCurrency(student?.fee, 'BGN')}</span>
+                    <span>
+                      {paymentDueStatus?.message} • Месечна такса:{' '}
+                      {formatCurrency(student?.fee, 'BGN')}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -702,7 +717,7 @@ export default function MyChildDetailPage() {
                   enableSwipe={true}
                   onView={() => {
                     triggerHaptic('success')
-                    generatePaymentReceipt(payment, student)
+                    void generatePaymentReceipt(payment, student)
                   }}
                   className="rounded-lg"
                 >
@@ -730,7 +745,7 @@ export default function MyChildDetailPage() {
                     <button
                       onClick={() => {
                         triggerHaptic('tap')
-                        generatePaymentReceipt(payment, student)
+                        void generatePaymentReceipt(payment, student)
                       }}
                       className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-primary-light rounded-lg transition-colors group"
                       title="Принтирай квитанция"

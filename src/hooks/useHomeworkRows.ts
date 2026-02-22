@@ -177,12 +177,12 @@ export function useCreateHomeworkRows() {
       return rows.length
     },
     onSuccess: (count) => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.homework })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.homework })
       toast.success(`${count} homework rows created!`)
     },
     onError: (error: Error) => {
       console.error('Error creating homework rows:', error)
-      toast.error(error.message)
+      toast.error('Грешка при създаване на редове за домашно. Моля, опитайте отново.')
     },
   })
 }
@@ -236,13 +236,7 @@ export function useMarkRowCompleted() {
         throw new Error(ERROR_MESSAGES.NO_PERMISSION)
       }
 
-      const rowRef = doc(
-        db,
-        COLLECTIONS.HOMEWORK,
-        homeworkId,
-        SUBCOLLECTIONS.HOMEWORK_ROWS,
-        rowId
-      )
+      const rowRef = doc(db, COLLECTIONS.HOMEWORK, homeworkId, SUBCOLLECTIONS.HOMEWORK_ROWS, rowId)
 
       await updateDoc(rowRef, {
         isCompleted,
@@ -250,12 +244,12 @@ export function useMarkRowCompleted() {
       })
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.homework })
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.pendingHomework })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.homework })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.pendingHomework })
     },
     onError: (error: Error) => {
       console.error('Error marking row as completed:', error)
-      toast.error(error.message)
+      toast.error('Грешка при отбелязване на ред. Моля, опитайте отново.')
     },
   })
 }
@@ -357,10 +351,10 @@ export function usePendingHomeworkVerifications() {
       }
     }
 
-    fetchPending()
+    void fetchPending()
 
     // Set up interval to refresh every 30 seconds
-    const interval = setInterval(fetchPending, 30000)
+    const interval = setInterval(() => void fetchPending(), 30000)
 
     return () => clearInterval(interval)
   }, [userData, isAdmin, isTeacher])
@@ -421,10 +415,10 @@ export function useVerifyHomeworkRows() {
       return rowsToVerify.length
     },
     onSuccess: (count) => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.homework })
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.pendingHomework })
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tokenTransactions })
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.students })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.homework })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.pendingHomework })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tokenTransactions })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.students })
       toast.success(SUCCESS_MESSAGES.BULK_HOMEWORK_VERIFIED(count))
     },
     onError: (error: Error) => {

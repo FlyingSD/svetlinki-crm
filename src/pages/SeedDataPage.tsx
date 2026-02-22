@@ -16,13 +16,13 @@ import {
   CreditCard,
   BookOpen,
   Package,
-  Trash2
+  Trash2,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { seedDatabase, SeedProgress, SeedConfig } from '@/utils/seedData'
 
 export default function SeedDataPage() {
-  const { userData, user, isAdmin, isTeacherOrAbove, loading } = useAuth()
+  const { userData, user, isAdmin, loading } = useAuth()
 
   const [isRunning, setIsRunning] = useState(false)
   const [progress, setProgress] = useState<SeedProgress | null>(null)
@@ -37,7 +37,7 @@ export default function SeedDataPage() {
     studentCount: 25,
     monthsToSimulate: 4,
     startDate: new Date('2024-09-01'),
-    clearExisting: false
+    clearExisting: false,
   })
 
   // Wait for auth to load before checking role
@@ -52,26 +52,30 @@ export default function SeedDataPage() {
     )
   }
 
-  // Allow admin or teacher (dev tool)
-  if (!isTeacherOrAbove) {
+  // Admin only — this page can delete ALL data from 12+ collections
+  if (!isAdmin) {
     return <Navigate to="/dashboard" replace />
   }
 
   const handleRunSeed = async () => {
-    if (!user || !userData) {return}
+    if (!user || !userData) {
+      return
+    }
 
     const confirmed = config.clearExisting
       ? window.confirm(
           'ВНИМАНИЕ: Ще изтриете ВСИЧКИ съществуващи данни и ще генерирате нови тестови данни.\n\n' +
-          'Това действие е необратимо!\n\n' +
-          'Сигурни ли сте, че искате да продължите?'
+            'Това действие е необратимо!\n\n' +
+            'Сигурни ли сте, че искате да продължите?'
         )
       : window.confirm(
           'Ще генерирате тестови данни, които ще се добавят към съществуващите.\n\n' +
-          'Искате ли да продължите?'
+            'Искате ли да продължите?'
         )
 
-    if (!confirmed) {return}
+    if (!confirmed) {
+      return
+    }
 
     setIsRunning(true)
     setResult(null)
@@ -89,7 +93,7 @@ export default function SeedDataPage() {
       setResult({
         success: false,
         message: error instanceof Error ? error.message : 'Неизвестна грешка',
-        stats: {}
+        stats: {},
       })
     } finally {
       setIsRunning(false)
@@ -142,8 +146,8 @@ export default function SeedDataPage() {
         <div>
           <p className="font-medium text-amber-800">Внимание!</p>
           <p className="text-sm text-amber-700">
-            Тази функция е предназначена само за тестови цели. Ако изберете "Изтрий съществуващите данни",
-            всички текущи записи ще бъдат изтрити безвъзвратно.
+            Тази функция е предназначена само за тестови цели. Ако изберете "Изтрий съществуващите
+            данни", всички текущи записи ще бъдат изтрити безвъзвратно.
           </p>
         </div>
       </div>
@@ -155,15 +159,15 @@ export default function SeedDataPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Student Count */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Брой ученици
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Брой ученици</label>
             <input
               type="number"
               min={10}
               max={50}
               value={config.studentCount}
-              onChange={(e) => setConfig(prev => ({ ...prev, studentCount: parseInt(e.target.value) || 25 }))}
+              onChange={(e) =>
+                setConfig((prev) => ({ ...prev, studentCount: parseInt(e.target.value) || 25 }))
+              }
               className="input w-full"
               disabled={isRunning}
             />
@@ -180,7 +184,9 @@ export default function SeedDataPage() {
               min={1}
               max={12}
               value={config.monthsToSimulate}
-              onChange={(e) => setConfig(prev => ({ ...prev, monthsToSimulate: parseInt(e.target.value) || 4 }))}
+              onChange={(e) =>
+                setConfig((prev) => ({ ...prev, monthsToSimulate: parseInt(e.target.value) || 4 }))
+              }
               className="input w-full"
               disabled={isRunning}
             />
@@ -189,13 +195,13 @@ export default function SeedDataPage() {
 
           {/* Start Date */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Начална дата
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Начална дата</label>
             <input
               type="date"
               value={config.startDate.toISOString().split('T')[0]}
-              onChange={(e) => setConfig(prev => ({ ...prev, startDate: new Date(e.target.value) }))}
+              onChange={(e) =>
+                setConfig((prev) => ({ ...prev, startDate: new Date(e.target.value) }))
+              }
               className="input w-full"
               disabled={isRunning}
             />
@@ -208,7 +214,7 @@ export default function SeedDataPage() {
               type="checkbox"
               id="clearExisting"
               checked={config.clearExisting}
-              onChange={(e) => setConfig(prev => ({ ...prev, clearExisting: e.target.checked }))}
+              onChange={(e) => setConfig((prev) => ({ ...prev, clearExisting: e.target.checked }))}
               className="w-5 h-5 text-red-600 border-gray-300 rounded focus:ring-red-500"
               disabled={isRunning}
             />
@@ -246,7 +252,9 @@ export default function SeedDataPage() {
             </div>
             <div className="flex items-center gap-2">
               <CreditCard className="w-4 h-4 text-emerald-600" />
-              <span>~{Math.ceil(config.studentCount * config.monthsToSimulate * 0.9)} плащания</span>
+              <span>
+                ~{Math.ceil(config.studentCount * config.monthsToSimulate * 0.9)} плащания
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <BookOpen className="w-4 h-4 text-amber-600" />
@@ -304,7 +312,9 @@ export default function SeedDataPage() {
 
       {/* Result */}
       {result && (
-        <div className={`card border-2 ${result.success ? 'border-green-500 bg-green-50' : 'border-red-500 bg-red-50'}`}>
+        <div
+          className={`card border-2 ${result.success ? 'border-green-500 bg-green-50' : 'border-red-500 bg-red-50'}`}
+        >
           <div className="flex items-start gap-3">
             {result.success ? (
               <CheckCircle className="w-6 h-6 text-green-600 flex-shrink-0" />

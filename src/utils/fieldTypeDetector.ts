@@ -42,8 +42,12 @@ export interface FilterOption {
  */
 export function detectFieldType(value: any): FieldType {
   // Handle null and undefined
-  if (value === null) {return 'null'}
-  if (value === undefined) {return 'undefined'}
+  if (value === null) {
+    return 'null'
+  }
+  if (value === undefined) {
+    return 'undefined'
+  }
 
   // Handle Firestore Timestamp
   if (value instanceof Timestamp || (value?.toDate && typeof value.toDate === 'function')) {
@@ -56,15 +60,25 @@ export function detectFieldType(value: any): FieldType {
   }
 
   // Handle primitive types
-  if (typeof value === 'boolean') {return 'boolean'}
-  if (typeof value === 'number') {return 'number'}
-  if (typeof value === 'string') {return 'string'}
+  if (typeof value === 'boolean') {
+    return 'boolean'
+  }
+  if (typeof value === 'number') {
+    return 'number'
+  }
+  if (typeof value === 'string') {
+    return 'string'
+  }
 
   // Handle arrays
-  if (Array.isArray(value)) {return 'array'}
+  if (Array.isArray(value)) {
+    return 'array'
+  }
 
   // Handle objects (must be after all other object checks)
-  if (typeof value === 'object') {return 'object'}
+  if (typeof value === 'object') {
+    return 'object'
+  }
 
   // Fallback
   return 'string'
@@ -151,7 +165,9 @@ export function getFilterOptionsForType(type: FieldType): FilterOption[] {
  * ```
  */
 export function formatValueForDisplay(value: any, type: FieldType): string {
-  if (value === null || value === undefined) {return '-'}
+  if (value === null || value === undefined) {
+    return '-'
+  }
 
   switch (type) {
     case 'timestamp':
@@ -178,16 +194,26 @@ export function formatValueForDisplay(value: any, type: FieldType): string {
       return value ? '✓' : '✗'
 
     case 'array':
-      if (!Array.isArray(value)) {return '-'}
-      if (value.length === 0) {return '(empty)'}
-      if (value.length > 3) {return `[${value.slice(0, 3).join(', ')}, ...]`}
+      if (!Array.isArray(value)) {
+        return '-'
+      }
+      if (value.length === 0) {
+        return '(empty)'
+      }
+      if (value.length > 3) {
+        return `[${value.slice(0, 3).join(', ')}, ...]`
+      }
       return `[${value.join(', ')}]`
 
     case 'object':
       try {
         const keys = Object.keys(value)
-        if (keys.length === 0) {return '{}'}
-        if (keys.length > 3) {return `{${keys.slice(0, 3).join(', ')}, ...}`}
+        if (keys.length === 0) {
+          return '{}'
+        }
+        if (keys.length > 3) {
+          return `{${keys.slice(0, 3).join(', ')}, ...}`
+        }
         return `{${keys.join(', ')}}`
       } catch {
         return String(value)
@@ -208,14 +234,7 @@ export function formatValueForDisplay(value: any, type: FieldType): string {
  * @returns True if field can be edited
  */
 export function isFieldEditable(fieldName: string): boolean {
-  const systemFields = [
-    'id',
-    'createdAt',
-    'createdBy',
-    'updatedAt',
-    'updatedBy',
-    'timestamp',
-  ]
+  const systemFields = ['id', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'timestamp']
 
   return !systemFields.includes(fieldName)
 }

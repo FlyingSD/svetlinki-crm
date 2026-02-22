@@ -18,7 +18,8 @@ import { useStudents } from '@/hooks/useStudents'
 import { usePayments } from '@/hooks/usePayments'
 import { useExpenses } from '@/hooks/useExpenses'
 import { useTodayEvents } from '@/hooks/useEvents'
-import { formatCurrency, formatDate, isOverdue } from '@/utils/formatters'
+import { formatDate, isOverdue } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { Link, useNavigate } from 'react-router-dom'
 import StudentProfileModal from '@/components/StudentProfileModal'
 import PaymentModal from '@/components/PaymentModal'
@@ -34,6 +35,7 @@ export default function BentoDashboardPage() {
   const { payments } = usePayments()
   const { expenses } = useExpenses()
   const { events: todayEvents } = useTodayEvents()
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
 
   const [viewingStudent, setViewingStudent] = useState<Student | null>(null)
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false)
@@ -66,10 +68,10 @@ export default function BentoDashboardPage() {
     setStudentIdForPayment(null)
   }
 
-  // Calculate stats
+  // Calculate stats - Use BGN amounts directly (amount field stores BGN values)
   const activeStudents = students?.filter((s) => s.status === 'active')
-  const totalRevenue = isAdmin ? payments?.reduce((sum, p) => sum + p?.amount, 0) : 0
-  const totalExpenses = isAdmin ? expenses?.reduce((sum, e) => sum + e?.amount, 0) : 0
+  const totalRevenue = isAdmin ? payments?.reduce((sum, p) => sum + (p?.amount ?? 0), 0) : 0
+  const totalExpenses = isAdmin ? expenses?.reduce((sum, e) => sum + (e?.amount ?? 0), 0) : 0
   const profit = totalRevenue - totalExpenses
 
   // Overdue payments
@@ -81,7 +83,9 @@ export default function BentoDashboardPage() {
   // Upcoming payments - next 7 days
   const upcomingPayments = activeStudents?.filter((s) => {
     const dueDate = s?.dueDate instanceof Date ? s?.dueDate : s?.dueDate?.toDate?.()
-    if (!dueDate) {return false}
+    if (!dueDate) {
+      return false
+    }
     const now = new Date()
     const weekLater = new Date(now?.getTime() + 7 * 24 * 60 * 60 * 1000)
     return dueDate > now && dueDate <= weekLater
@@ -100,7 +104,11 @@ export default function BentoDashboardPage() {
               Здравей, {userData?.name?.split(' ')[0] || 'Потребител'}!
             </h1>
             <p className="text-gray-500 text-sm">
-              {new Date().toLocaleDateString('bg-BG', { weekday: 'long', day: 'numeric', month: 'long' })}
+              {new Date().toLocaleDateString('bg-BG', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+              })}
             </p>
           </div>
         </div>
@@ -115,7 +123,9 @@ export default function BentoDashboardPage() {
                 <AlertCircle className="w-6 h-6 text-white" />
               </div>
               <div>
-                <p className="text-white font-bold text-lg">{overduePayments.length} просрочени плащания</p>
+                <p className="text-white font-bold text-lg">
+                  {overduePayments.length} просрочени плащания
+                </p>
                 <p className="text-white/80 text-sm">Изискват незабавно внимание</p>
               </div>
             </div>
@@ -135,10 +145,14 @@ export default function BentoDashboardPage() {
         {isAdmin && (
           <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-5 shadow-lg shadow-blue-500/20 hover:shadow-blue-500/30 transition-shadow duration-300">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-blue-100 text-sm font-medium uppercase tracking-wider">Приходи</span>
+              <span className="text-blue-100 text-sm font-medium uppercase tracking-wider">
+                Приходи
+              </span>
               <TrendingUp className="w-5 h-5 text-blue-200" />
             </div>
-            <p className="text-white text-2xl md:text-3xl font-bold">{formatCurrency(totalRevenue)}</p>
+            <p className="text-white text-2xl md:text-3xl font-bold">
+              {formatCurrency(totalRevenue)}
+            </p>
           </div>
         )}
 
@@ -146,21 +160,30 @@ export default function BentoDashboardPage() {
         {isAdmin && (
           <div className="bg-gradient-to-br from-orange-500 to-red-500 rounded-2xl p-5 shadow-lg shadow-orange-500/20 hover:shadow-orange-500/30 transition-shadow duration-300">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-orange-100 text-sm font-medium uppercase tracking-wider">Разходи</span>
+              <span className="text-orange-100 text-sm font-medium uppercase tracking-wider">
+                Разходи
+              </span>
               <TrendingDown className="w-5 h-5 text-orange-200" />
             </div>
-            <p className="text-white text-2xl md:text-3xl font-bold">{formatCurrency(totalExpenses)}</p>
+            <p className="text-white text-2xl md:text-3xl font-bold">
+              {formatCurrency(totalExpenses)}
+            </p>
           </div>
         )}
 
         {/* Profit - Green or Red */}
         {isAdmin && (
-          <div className={`rounded-2xl p-5 shadow-lg transition-shadow duration-300 ${profit >= 0
-              ? 'bg-gradient-to-br from-emerald-500 to-emerald-600 shadow-emerald-500/20 hover:shadow-emerald-500/30'
-              : 'bg-gradient-to-br from-red-500 to-red-600 shadow-red-500/20 hover:shadow-red-500/30'
-            }`}>
+          <div
+            className={`rounded-2xl p-5 shadow-lg transition-shadow duration-300 ${
+              profit >= 0
+                ? 'bg-gradient-to-br from-emerald-500 to-emerald-600 shadow-emerald-500/20 hover:shadow-emerald-500/30'
+                : 'bg-gradient-to-br from-red-500 to-red-600 shadow-red-500/20 hover:shadow-red-500/30'
+            }`}
+          >
             <div className="flex items-center justify-between mb-3">
-              <span className="text-white/80 text-sm font-medium uppercase tracking-wider">Печалба</span>
+              <span className="text-white/80 text-sm font-medium uppercase tracking-wider">
+                Печалба
+              </span>
               <Wallet className="w-5 h-5 text-white/60" />
             </div>
             <p className="text-white text-2xl md:text-3xl font-bold">{formatCurrency(profit)}</p>
@@ -173,10 +196,14 @@ export default function BentoDashboardPage() {
           onClick={() => navigate('/students')}
         >
           <div className="flex items-center justify-between mb-3">
-            <span className="text-amber-900/80 text-sm font-medium uppercase tracking-wider">Ученици</span>
+            <span className="text-amber-900/80 text-sm font-medium uppercase tracking-wider">
+              Ученици
+            </span>
             <Users className="w-5 h-5 text-amber-800" />
           </div>
-          <p className="text-amber-900 text-2xl md:text-3xl font-bold">{activeStudents?.length || 0}</p>
+          <p className="text-amber-900 text-2xl md:text-3xl font-bold">
+            {activeStudents?.length || 0}
+          </p>
           <p className="text-amber-800 text-xs mt-1 font-medium">активни за месеца</p>
         </div>
       </div>
@@ -252,7 +279,9 @@ export default function BentoDashboardPage() {
               </div>
               <h3 className="text-gray-900 font-bold">Днешни уроци</h3>
             </div>
-            <span className="text-xs font-bold bg-blue-100 text-blue-700 px-2 py-1 rounded-full">{todayEvents?.length}</span>
+            <span className="text-xs font-bold bg-blue-100 text-blue-700 px-2 py-1 rounded-full">
+              {todayEvents?.length}
+            </span>
           </div>
 
           <div className="p-4 flex-1">
@@ -267,17 +296,28 @@ export default function BentoDashboardPage() {
             ) : (
               <div className="space-y-3">
                 {todayEvents?.slice(0, 4).map((event) => {
-                  const startTime = event?.startTime instanceof Date ? event?.startTime : event?.startTime?.toDate?.()
+                  const startTime =
+                    event?.startTime instanceof Date
+                      ? event?.startTime
+                      : event?.startTime?.toDate?.()
                   return (
-                    <div key={event?.id} className="group relative bg-gray-50 hover:bg-blue-50/50 rounded-xl p-3 border border-transparent hover:border-blue-100 transition-all duration-200">
+                    <div
+                      key={event?.id}
+                      className="group relative bg-gray-50 hover:bg-blue-50/50 rounded-xl p-3 border border-transparent hover:border-blue-100 transition-all duration-200"
+                    >
                       <div className="flex justify-between items-start">
                         <div>
                           <p className="text-gray-900 font-bold text-sm truncate">{event?.title}</p>
                           <div className="flex items-center gap-1.5 mt-1">
                             <span className="bg-white text-gray-500 text-xs px-1.5 py-0.5 rounded border border-gray-100">
-                              {startTime?.toLocaleTimeString('bg-BG', { hour: '2-digit', minute: '2-digit' })}
+                              {startTime?.toLocaleTimeString('bg-BG', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
                             </span>
-                            {event?.group && <span className="text-xs text-gray-400">• {event?.group}</span>}
+                            {event?.group && (
+                              <span className="text-xs text-gray-400">• {event?.group}</span>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -298,7 +338,9 @@ export default function BentoDashboardPage() {
               </div>
               <h3 className="text-gray-900 font-bold">Предстоящи</h3>
             </div>
-            <span className="text-xs font-bold bg-amber-100 text-amber-700 px-2 py-1 rounded-full">{upcomingPayments?.length}</span>
+            <span className="text-xs font-bold bg-amber-100 text-amber-700 px-2 py-1 rounded-full">
+              {upcomingPayments?.length}
+            </span>
           </div>
 
           <div className="p-4 flex-1">
@@ -320,7 +362,9 @@ export default function BentoDashboardPage() {
                   >
                     <div className="flex justify-between items-center mb-1">
                       <p className="text-gray-900 font-bold text-sm truncate">{student?.name}</p>
-                      <p className="text-amber-600 font-bold text-sm">{formatCurrency(student?.fee)}</p>
+                      <p className="text-amber-600 font-bold text-sm">
+                        {formatCurrency(student?.fee ?? 0)}
+                      </p>
                     </div>
                     <p className="text-amber-600/80 text-xs flex items-center gap-1">
                       <Clock className="w-3 h-3" /> Падеж: {formatDate(student?.dueDate)}
@@ -341,7 +385,11 @@ export default function BentoDashboardPage() {
               </div>
               <h3 className="text-gray-900 font-bold">Просрочени</h3>
             </div>
-            {overduePayments?.length > 0 && <span className="text-xs font-bold bg-red-100 text-red-700 px-2 py-1 rounded-full">{overduePayments.length}</span>}
+            {overduePayments?.length > 0 && (
+              <span className="text-xs font-bold bg-red-100 text-red-700 px-2 py-1 rounded-full">
+                {overduePayments.length}
+              </span>
+            )}
           </div>
 
           <div className="p-4 flex-1">
@@ -363,7 +411,9 @@ export default function BentoDashboardPage() {
                   >
                     <div className="flex justify-between items-center mb-1">
                       <p className="text-gray-900 font-bold text-sm truncate">{student?.name}</p>
-                      <p className="text-red-600 font-bold text-sm">{formatCurrency(student?.fee)}</p>
+                      <p className="text-red-600 font-bold text-sm">
+                        {formatCurrency(student?.fee ?? 0)}
+                      </p>
                     </div>
                     <p className="text-red-500/80 text-xs flex items-center gap-1">
                       <AlertCircle className="w-3 h-3" /> Падеж: {formatDate(student?.dueDate)}

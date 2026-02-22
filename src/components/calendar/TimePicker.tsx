@@ -21,11 +21,7 @@ interface TimePickerProps {
 /**
  * Generate time options in 30-minute intervals
  */
-function generateTimeOptions(
-  minTime = '06:00',
-  maxTime = '22:00',
-  interval = 30
-): string[] {
+function generateTimeOptions(minTime = '06:00', maxTime = '22:00', interval = 30): string[] {
   const options: string[] = []
   const [minHour, minMinute] = minTime.split(':').map(Number)
   const [maxHour, maxMinute] = maxTime.split(':').map(Number)
@@ -33,10 +29,7 @@ function generateTimeOptions(
   let currentHour = minHour
   let currentMinute = minMinute
 
-  while (
-    currentHour < maxHour ||
-    (currentHour === maxHour && currentMinute <= maxMinute)
-  ) {
+  while (currentHour < maxHour || (currentHour === maxHour && currentMinute <= maxMinute)) {
     const timeString = `${currentHour.toString().padStart(2, '0')}:${currentMinute.toString().padStart(2, '0')}`
     options.push(timeString)
 
@@ -97,11 +90,7 @@ export default function TimePicker({
 
   return (
     <div className={`relative ${className}`} ref={dropdownRef}>
-      {label && (
-        <label className="block text-sm font-medium text-gray-700 mb-1.5">
-          {label}
-        </label>
-      )}
+      {label && <label className="block text-sm font-medium text-gray-700 mb-1.5">{label}</label>}
 
       {/* Trigger Button */}
       <button
@@ -111,9 +100,7 @@ export default function TimePicker({
       >
         <div className="flex items-center gap-2">
           <Clock className="w-4 h-4 text-gray-400" />
-          <span className="font-medium text-gray-900">
-            {formatDisplayTime(value)}
-          </span>
+          <span className="font-medium text-gray-900">{formatDisplayTime(value)}</span>
         </div>
         <ChevronDown
           className={`w-4 h-4 text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`}
@@ -164,12 +151,7 @@ export function TimeRangePicker({
 }: TimeRangePickerProps) {
   return (
     <div className={`flex items-center gap-2 ${className}`}>
-      <TimePicker
-        value={startTime}
-        onChange={onStartChange}
-        label="Начало"
-        className="flex-1"
-      />
+      <TimePicker value={startTime} onChange={onStartChange} label="Начало" className="flex-1" />
       <span className="text-gray-400 mt-6">—</span>
       <TimePicker
         value={endTime}

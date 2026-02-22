@@ -122,11 +122,7 @@ const getOptionByValue = (value: LessonType) =>
 // Sub-component to show student's current lesson from game profile
 function StudentLessonBadge({ studentId }: { studentId: string }) {
   const { profile } = useStudentGameProfile(studentId)
-  return (
-    <span className="text-xs text-gray-500">
-      урок {profile?.lessonsCompleted || 0}
-    </span>
-  )
+  return <span className="text-xs text-gray-500">урок {profile?.lessonsCompleted || 0}</span>
 }
 
 export default function LessonModal({
@@ -146,14 +142,18 @@ export default function LessonModal({
 
   // Load ALL students for individual selection mode
   const { students: allStudents, loading: allStudentsLoading } = useStudents()
-  const activeStudents = allStudents?.filter(s => s.status === 'active') || []
+  const activeStudents = allStudents?.filter((s) => s.status === 'active') || []
 
   // Determine which group to use: from lesson or from manual selection
   const effectiveGroupId = lesson?.id || selectedGroupId
-  const effectiveGroupName = lesson?.name || groups.find(g => g.id === selectedGroupId || g.name === selectedGroupId)?.name || ''
+  const effectiveGroupName =
+    lesson?.name ||
+    groups.find((g) => g.id === selectedGroupId || g.name === selectedGroupId)?.name ||
+    ''
 
   // Load students based on effective group (only used in group mode)
-  const { students: groupStudents, loading: groupStudentsLoading } = useStudentsByGroup(effectiveGroupId)
+  const { students: groupStudents, loading: groupStudentsLoading } =
+    useStudentsByGroup(effectiveGroupId)
 
   // Determine loading state and students list based on mode
   const studentsLoading = selectionMode === 'group' ? groupStudentsLoading : allStudentsLoading
@@ -193,7 +193,7 @@ export default function LessonModal({
     if (selectionMode === 'individual') {
       const initialData = new Map<string, StudentRowData>()
       activeStudents
-        .filter(s => selectedStudentIds.has(s.id))
+        .filter((s) => selectedStudentIds.has(s.id))
         .forEach((student) => {
           initialData.set(student.id, {
             student,
@@ -225,7 +225,9 @@ export default function LessonModal({
   }, [studentData])
 
   const tokensPerRow = settings?.tokensPerHomeworkRow || 1
-  const potentialTokens = homeworkEnabled ? homeworkRows * tokensPerRow * studentsWithHomework.length : 0
+  const potentialTokens = homeworkEnabled
+    ? homeworkRows * tokensPerRow * studentsWithHomework.length
+    : 0
 
   // Handlers
   const setStudentLessonType = (studentId: string, lessonType: LessonType) => {
@@ -321,7 +323,7 @@ export default function LessonModal({
                 increment: option.progressIncrement, // +1 for new, +2 for skipped
               })
             } catch (err) {
-              console.warn(`No game profile for ${student.name}, skipping lesson progress`)
+              console.warn(`No game profile for student ${student.id}, skipping lesson progress`)
             }
           }
         }
@@ -337,15 +339,16 @@ export default function LessonModal({
           const activeHomework: ActiveHomework = {
             id: homeworkId,
             title: `${homeworkRows} реда домашно`,
-            description: homeworkDescription || undefined,
             totalRows: homeworkRows,
             markedRows: 0,
             assignedDate: today,
             dueDate: dueDate,
             lessonBefore: 0,
             lessonAfter: 1,
-            groupId: effectiveGroupId || undefined,
-            groupName: effectiveGroupName || undefined,
+            // Only include optional fields if they have values (Firestore doesn't allow undefined)
+            ...(homeworkDescription ? { description: homeworkDescription } : {}),
+            ...(effectiveGroupId ? { groupId: effectiveGroupId } : {}),
+            ...(effectiveGroupName ? { groupName: effectiveGroupName } : {}),
           }
 
           batch.update(studentRef, {
@@ -370,7 +373,9 @@ export default function LessonModal({
       let msg: string
       if (isLessonMode) {
         msg = `Урокът е записан! ${stats.present} присъстващи`
-        if (stats.absent > 0) {msg += `, ${stats.absent} отсъстващи`}
+        if (stats.absent > 0) {
+          msg += `, ${stats.absent} отсъстващи`
+        }
         if (homeworkEnabled && homeworkRows > 0) {
           msg += `. Домашно: ${homeworkRows} реда за ${stats.withHomework} ученика.`
         }
@@ -386,19 +391,25 @@ export default function LessonModal({
       onComplete()
     } catch (error) {
       console.error('Error:', error)
-      toast.error(isLessonMode ? 'Грешка при записване на урока' : 'Грешка при задаване на домашното')
+      toast.error(
+        isLessonMode ? 'Грешка при записване на урока' : 'Грешка при задаване на домашното'
+      )
     } finally {
       setIsSubmitting(false)
     }
   }
 
-  if (!isOpen) {return null}
+  if (!isOpen) {
+    return null
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-hidden flex flex-col">
         {/* Header */}
-        <div className={`flex items-center justify-between p-4 border-b border-gray-100 bg-gradient-to-r ${lesson ? 'from-blue-500 to-blue-600' : 'from-orange-500 to-amber-500'}`}>
+        <div
+          className={`flex items-center justify-between p-4 border-b border-gray-100 bg-gradient-to-r ${lesson ? 'from-blue-500 to-blue-600' : 'from-orange-500 to-amber-500'}`}
+        >
           <div className="flex items-center gap-3 text-white">
             {lesson ? (
               lesson.type === 'group' ? (
@@ -410,10 +421,10 @@ export default function LessonModal({
               <BookOpen className="w-6 h-6" />
             )}
             <div>
-              <h2 className="text-lg font-semibold">
-                {lesson ? lesson.name : 'Задай домашно'}
-              </h2>
-              <p className={`text-sm ${lesson ? 'text-blue-100' : 'text-orange-100'} flex items-center gap-2`}>
+              <h2 className="text-lg font-semibold">{lesson ? lesson.name : 'Задай домашно'}</h2>
+              <p
+                className={`text-sm ${lesson ? 'text-blue-100' : 'text-orange-100'} flex items-center gap-2`}
+              >
                 {lesson ? (
                   <>
                     <Clock className="w-4 h-4" />
@@ -482,14 +493,18 @@ export default function LessonModal({
                     className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent transition bg-gray-50"
                   >
                     <option value="">-- Избери група --</option>
-                    {groups.filter(g => g.status === 'active').map((group) => (
-                      <option key={group.id} value={group.name}>
-                        {group.name} ({group.currentStudents || 0} ученика)
-                      </option>
-                    ))}
+                    {groups
+                      .filter((g) => g.status === 'active')
+                      .map((group) => (
+                        <option key={group.id} value={group.name}>
+                          {group.name} ({group.currentStudents || 0} ученика)
+                        </option>
+                      ))}
                   </select>
-                  {groups.filter(g => g.status === 'active').length === 0 && (
-                    <p className="text-xs text-amber-600">Няма активни групи. Използвай "Избери ученици".</p>
+                  {groups.filter((g) => g.status === 'active').length === 0 && (
+                    <p className="text-xs text-amber-600">
+                      Няма активни групи. Използвай "Избери ученици".
+                    </p>
                   )}
                 </div>
               )}
@@ -507,12 +522,14 @@ export default function LessonModal({
                         if (selectedStudentIds.size === activeStudents.length) {
                           setSelectedStudentIds(new Set())
                         } else {
-                          setSelectedStudentIds(new Set(activeStudents.map(s => s.id)))
+                          setSelectedStudentIds(new Set(activeStudents.map((s) => s.id)))
                         }
                       }}
                       className="text-xs text-orange-600 hover:text-orange-800"
                     >
-                      {selectedStudentIds.size === activeStudents.length ? 'Премахни всички' : 'Избери всички'}
+                      {selectedStudentIds.size === activeStudents.length
+                        ? 'Премахни всички'
+                        : 'Избери всички'}
                     </button>
                   </label>
                   <div className="max-h-48 overflow-y-auto border border-gray-200 rounded-xl bg-gray-50">
@@ -574,76 +591,79 @@ export default function LessonModal({
           )}
 
           {/* Student List - Show when group is selected OR individual students are selected */}
-          {(effectiveGroupId || (selectionMode === 'individual' && selectedStudentIds.size > 0)) && (
-          <div className="space-y-2">
-            <h3 className="font-semibold text-gray-900 flex items-center gap-2">
-              <Users className="w-5 h-5 text-blue-500" />
-              Ученици ({studentData.size})
-            </h3>
+          {(effectiveGroupId ||
+            (selectionMode === 'individual' && selectedStudentIds.size > 0)) && (
+            <div className="space-y-2">
+              <h3 className="font-semibold text-gray-900 flex items-center gap-2">
+                <Users className="w-5 h-5 text-blue-500" />
+                Ученици ({studentData.size})
+              </h3>
 
-            {studentsLoading ? (
-              <div className="text-center py-8 text-gray-500">Зареждане...</div>
-            ) : studentData.size === 0 ? (
-              <div className="text-center py-8 text-gray-500">Няма ученици в групата</div>
-            ) : (
-              <div className="space-y-2">
-                {Array.from(studentData.values()).map(({ student, lessonType }) => {
-                  const option = getOptionByValue(lessonType)
-                  const Icon = option.icon
+              {studentsLoading ? (
+                <div className="text-center py-8 text-gray-500">Зареждане...</div>
+              ) : studentData.size === 0 ? (
+                <div className="text-center py-8 text-gray-500">Няма ученици в групата</div>
+              ) : (
+                <div className="space-y-2">
+                  {Array.from(studentData.values()).map(({ student, lessonType }) => {
+                    const option = getOptionByValue(lessonType)
+                    const Icon = option.icon
 
-                  return (
-                    <div
-                      key={student.id}
-                      className={`flex items-center gap-3 p-3 rounded-xl border-2 transition ${
-                        lesson ? `${option.bgColor} ${option.borderColor}` : 'bg-gray-50 border-gray-200'
-                      }`}
-                    >
-                      {/* Student info */}
-                      <div className="flex-1 min-w-0">
-                        <span className="font-medium block text-gray-900">
-                          {student.name}
-                        </span>
-                        <StudentLessonBadge studentId={student.id} />
+                    return (
+                      <div
+                        key={student.id}
+                        className={`flex items-center gap-3 p-3 rounded-xl border-2 transition ${
+                          lesson
+                            ? `${option.bgColor} ${option.borderColor}`
+                            : 'bg-gray-50 border-gray-200'
+                        }`}
+                      >
+                        {/* Student info */}
+                        <div className="flex-1 min-w-0">
+                          <span className="font-medium block text-gray-900">{student.name}</span>
+                          <StudentLessonBadge studentId={student.id} />
+                        </div>
+
+                        {/* Lesson type selector - only in lesson mode */}
+                        {lesson && (
+                          <>
+                            <div className="flex gap-1">
+                              {LESSON_TYPE_OPTIONS.map((opt) => {
+                                const OptIcon = opt.icon
+                                const isSelected = lessonType === opt.value
+
+                                return (
+                                  <button
+                                    key={opt.value}
+                                    onClick={() => setStudentLessonType(student.id, opt.value)}
+                                    title={opt.label}
+                                    className={`w-9 h-9 flex items-center justify-center rounded-lg transition ${
+                                      isSelected
+                                        ? `${opt.bgColor} ${opt.borderColor} border-2 ${opt.color}`
+                                        : 'bg-white border border-gray-200 text-gray-400 hover:bg-gray-50'
+                                    }`}
+                                  >
+                                    <OptIcon className="w-4 h-4" />
+                                  </button>
+                                )
+                              })}
+                            </div>
+
+                            {/* Status badge */}
+                            <div
+                              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium ${option.bgColor} ${option.color}`}
+                            >
+                              <Icon className="w-3 h-3" />
+                              {option.progressIncrement > 0 ? `+${option.progressIncrement}` : '—'}
+                            </div>
+                          </>
+                        )}
                       </div>
-
-                      {/* Lesson type selector - only in lesson mode */}
-                      {lesson && (
-                        <>
-                          <div className="flex gap-1">
-                            {LESSON_TYPE_OPTIONS.map((opt) => {
-                              const OptIcon = opt.icon
-                              const isSelected = lessonType === opt.value
-
-                              return (
-                                <button
-                                  key={opt.value}
-                                  onClick={() => setStudentLessonType(student.id, opt.value)}
-                                  title={opt.label}
-                                  className={`w-9 h-9 flex items-center justify-center rounded-lg transition ${
-                                    isSelected
-                                      ? `${opt.bgColor} ${opt.borderColor} border-2 ${opt.color}`
-                                      : 'bg-white border border-gray-200 text-gray-400 hover:bg-gray-50'
-                                  }`}
-                                >
-                                  <OptIcon className="w-4 h-4" />
-                                </button>
-                              )
-                            })}
-                          </div>
-
-                          {/* Status badge */}
-                          <div className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium ${option.bgColor} ${option.color}`}>
-                            <Icon className="w-3 h-3" />
-                            {option.progressIncrement > 0 ? `+${option.progressIncrement}` : '—'}
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
           )}
 
           {/* Homework Section */}
@@ -702,7 +722,9 @@ export default function LessonModal({
                         <input
                           type="number"
                           value={homeworkRows}
-                          onChange={(e) => setHomeworkRows(Math.max(1, parseInt(e.target.value) || 1))}
+                          onChange={(e) =>
+                            setHomeworkRows(Math.max(1, parseInt(e.target.value) || 1))
+                          }
                           className="w-16 text-center font-bold text-lg border border-gray-200 rounded-lg py-1"
                         />
                         <button
@@ -723,7 +745,9 @@ export default function LessonModal({
                         placeholder="Пример: Решете задачи от страница 45-47..."
                         className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent transition bg-white min-h-[60px] resize-y"
                       />
-                      <p className="text-[10px] text-gray-400">Показва се на родителите в Parent Portal</p>
+                      <p className="text-[10px] text-gray-400">
+                        Показва се на родителите в Parent Portal
+                      </p>
                     </div>
 
                     {/* Due Date / Краен срок */}
@@ -743,7 +767,12 @@ export default function LessonModal({
                       <div className="flex items-center gap-2 text-orange-800">
                         <Flame className="w-4 h-4" />
                         <span className="text-sm font-medium">
-                          {lesson ? studentsWithHomework.length : studentData.size} ученика × {homeworkRows} реда = до {lesson ? potentialTokens : homeworkRows * tokensPerRow * studentData.size} токена
+                          {lesson ? studentsWithHomework.length : studentData.size} ученика ×{' '}
+                          {homeworkRows} реда = до{' '}
+                          {lesson
+                            ? potentialTokens
+                            : homeworkRows * tokensPerRow * studentData.size}{' '}
+                          токена
                         </span>
                       </div>
                       <p className="text-xs text-orange-600 mt-1">
@@ -755,7 +784,8 @@ export default function LessonModal({
                     {lesson && studentData.size - studentsWithHomework.length > 0 && (
                       <p className="text-xs text-gray-500 flex items-center gap-1">
                         <UserX className="w-3 h-3" />
-                        {studentData.size - studentsWithHomework.length} отсъстващи няма да получат домашно
+                        {studentData.size - studentsWithHomework.length} отсъстващи няма да получат
+                        домашно
                       </p>
                     )}
                   </>
@@ -770,9 +800,18 @@ export default function LessonModal({
           <div className="text-sm text-gray-500">
             {lesson ? (
               <>
-                <span className="font-medium text-green-600">{studentsWithProgressIncrement.length}</span> +урок,{' '}
-                <span className="font-medium text-gray-600">{presentStudents.length - studentsWithProgressIncrement.length}</span> без промяна,{' '}
-                <span className="font-medium text-gray-400">{studentData.size - presentStudents.length}</span> отс.
+                <span className="font-medium text-green-600">
+                  {studentsWithProgressIncrement.length}
+                </span>{' '}
+                +урок,{' '}
+                <span className="font-medium text-gray-600">
+                  {presentStudents.length - studentsWithProgressIncrement.length}
+                </span>{' '}
+                без промяна,{' '}
+                <span className="font-medium text-gray-400">
+                  {studentData.size - presentStudents.length}
+                </span>{' '}
+                отс.
               </>
             ) : (
               <span className="font-medium text-orange-600">
@@ -801,11 +840,7 @@ export default function LessonModal({
               }`}
             >
               <Save className="w-5 h-5" />
-              {isSubmitting
-                ? 'Записване...'
-                : lesson
-                  ? 'Завърши урока'
-                  : 'Задай домашно'}
+              {isSubmitting ? 'Записване...' : lesson ? 'Завърши урока' : 'Задай домашно'}
             </button>
           </div>
         </div>

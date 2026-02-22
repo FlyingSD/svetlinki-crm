@@ -39,7 +39,7 @@ export default function LinkStudentPage() {
   // Note: Moved BEFORE early returns to comply with Rules of Hooks
   useEffect(() => {
     if (codeFromUrl && !student && !loading) {
-      handleCodeScanned(codeFromUrl)
+      void handleCodeScanned(codeFromUrl)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [codeFromUrl])
@@ -167,7 +167,9 @@ export default function LinkStudentPage() {
 
   // Confirm linking
   async function handleConfirmLink() {
-    if (!student || !user) {return}
+    if (!student || !user) {
+      return
+    }
 
     setLinking(true)
 
@@ -203,218 +205,219 @@ export default function LinkStudentPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#1A254F] flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Background effects */}
-      <div className="absolute top-0 right-0 w-96 h-96 bg-blue-500/10 blur-3xl rounded-full" />
-      <div className="absolute bottom-0 left-0 w-96 h-96 bg-purple-500/10 blur-3xl rounded-full" />
+    <div className="h-dvh overflow-y-auto">
+      <div className="min-h-full bg-[#1A254F] flex items-center justify-center p-4 relative">
+        {/* Background effects */}
+        <div className="absolute top-0 right-0 w-96 h-96 bg-blue-500/10 blur-3xl rounded-full" />
+        <div className="absolute bottom-0 left-0 w-96 h-96 bg-purple-500/10 blur-3xl rounded-full" />
 
-      <div className="max-w-lg w-full relative z-10">
-        <div
-          className="glass-panel rounded-3xl p-8 shadow-2xl relative overflow-hidden"
-          style={{
-            borderLeft: '3px solid #6E8EF0',
-            boxShadow: '0 4px 16px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(110, 142, 240, 0.3) inset',
-          }}
-        >
-          {/* Subtle glow */}
-          <div className="absolute top-0 right-0 w-40 h-40 bg-blue-500/20 blur-2xl rounded-full pointer-events-none" />
+        <div className="max-w-lg w-full relative z-10">
+          <div
+            className="glass-panel rounded-3xl p-8 shadow-2xl relative overflow-hidden"
+            style={{
+              borderLeft: '3px solid #6E8EF0',
+              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(110, 142, 240, 0.3) inset',
+            }}
+          >
+            {/* Subtle glow */}
+            <div className="absolute top-0 right-0 w-40 h-40 bg-blue-500/20 blur-2xl rounded-full pointer-events-none" />
 
-          {/* Header */}
-          <div className="text-center mb-8 relative z-10">
-            <div
-              className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4"
-              style={{
-                background: 'linear-gradient(135deg, #6E8EF0, #8BA5F5)',
-                boxShadow: '0 0 20px rgba(110, 142, 240, 0.5)',
-              }}
-            >
-              <Users className="w-10 h-10 text-white" strokeWidth={2.5} />
-            </div>
-            <h1
-              className="text-3xl font-extrabold text-white mb-2"
-              style={{ fontFamily: 'Nunito, sans-serif' }}
-            >
-              Свържете вашето дете
-            </h1>
-            <p
-              className="text-white/70 text-sm"
-              style={{ fontFamily: 'Quicksand, sans-serif' }}
-            >
-              Сканирайте QR кода или въведете кода от формуляра
-            </p>
-          </div>
-
-          {student ? (
-            // Confirmation View
-            <div className="space-y-6 relative z-10">
+            {/* Header */}
+            <div className="text-center mb-8 relative z-10">
               <div
-                className="p-6 rounded-2xl relative overflow-hidden"
+                className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4"
                 style={{
-                  background: 'rgba(110, 142, 240, 0.15)',
-                  border: '2px solid rgba(110, 142, 240, 0.3)',
+                  background: 'linear-gradient(135deg, #6E8EF0, #8BA5F5)',
+                  boxShadow: '0 0 20px rgba(110, 142, 240, 0.5)',
                 }}
               >
-                <div className="flex items-start gap-4">
-                  <div
-                    className="w-16 h-16 rounded-full flex items-center justify-center flex-shrink-0"
-                    style={{
-                      background: 'linear-gradient(135deg, #6E8EF0, #8BA5F5)',
-                      boxShadow: '0 0 15px rgba(110, 142, 240, 0.5)',
-                    }}
-                  >
-                    <span
-                      className="text-2xl font-extrabold text-white"
-                      style={{ fontFamily: 'Nunito, sans-serif' }}
-                    >
-                      {student?.name.charAt(0)}
-                    </span>
-                  </div>
-                  <div className="flex-1">
-                    <h3
-                      className="text-xl font-extrabold text-white mb-2"
-                      style={{ fontFamily: 'Nunito, sans-serif' }}
-                    >
-                      {student?.name}
-                    </h3>
+                <Users className="w-10 h-10 text-white" strokeWidth={2.5} />
+              </div>
+              <h1
+                className="text-3xl font-extrabold text-white mb-2"
+                style={{ fontFamily: 'Nunito, sans-serif' }}
+              >
+                Свържете вашето дете
+              </h1>
+              <p className="text-white/70 text-sm" style={{ fontFamily: 'Quicksand, sans-serif' }}>
+                Сканирайте QR кода или въведете кода от формуляра
+              </p>
+            </div>
+
+            {student ? (
+              // Confirmation View
+              <div className="space-y-6 relative z-10">
+                <div
+                  className="p-6 rounded-2xl relative overflow-hidden"
+                  style={{
+                    background: 'rgba(110, 142, 240, 0.15)',
+                    border: '2px solid rgba(110, 142, 240, 0.3)',
+                  }}
+                >
+                  <div className="flex items-start gap-4">
                     <div
-                      className="space-y-1 text-sm text-white/80"
-                      style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 600 }}
+                      className="w-16 h-16 rounded-full flex items-center justify-center flex-shrink-0"
+                      style={{
+                        background: 'linear-gradient(135deg, #6E8EF0, #8BA5F5)',
+                        boxShadow: '0 0 15px rgba(110, 142, 240, 0.5)',
+                      }}
                     >
-                      <p>
-                        <span className="text-white/60">Група:</span> {student?.group}
-                      </p>
-                      {student?.dateOfBirth && (
+                      <span
+                        className="text-2xl font-extrabold text-white"
+                        style={{ fontFamily: 'Nunito, sans-serif' }}
+                      >
+                        {student?.name.charAt(0)}
+                      </span>
+                    </div>
+                    <div className="flex-1">
+                      <h3
+                        className="text-xl font-extrabold text-white mb-2"
+                        style={{ fontFamily: 'Nunito, sans-serif' }}
+                      >
+                        {student?.name}
+                      </h3>
+                      <div
+                        className="space-y-1 text-sm text-white/80"
+                        style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 600 }}
+                      >
                         <p>
-                          <span className="text-white/60">Дата на раждане:</span> {formatDate(student?.dateOfBirth)}
+                          <span className="text-white/60">Група:</span> {student?.group}
                         </p>
-                      )}
-                      <p>
-                        <span className="text-white/60">Тип обучение:</span> {student?.studyType}
-                      </p>
-                      <p>
-                        <span className="text-white/60">Код:</span> {student?.studentCode}
-                      </p>
+                        {student?.dateOfBirth && (
+                          <p>
+                            <span className="text-white/60">Дата на раждане:</span>{' '}
+                            {formatDate(student?.dateOfBirth)}
+                          </p>
+                        )}
+                        <p>
+                          <span className="text-white/60">Тип обучение:</span> {student?.studyType}
+                        </p>
+                        <p>
+                          <span className="text-white/60">Код:</span> {student?.studentCode}
+                        </p>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
 
-              <div
-                className="p-4 rounded-xl"
-                style={{
-                  background: 'rgba(255, 216, 50, 0.15)',
-                  border: '1px solid rgba(255, 216, 50, 0.3)',
-                }}
-              >
-                <p
-                  className="text-sm text-white"
-                  style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 600 }}
+                <div
+                  className="p-4 rounded-xl"
+                  style={{
+                    background: 'rgba(255, 216, 50, 0.15)',
+                    border: '1px solid rgba(255, 216, 50, 0.3)',
+                  }}
                 >
-                  <span className="font-bold" style={{ color: '#FFE566' }}>Потвърдете:</span> Искате ли да свържете това дете с вашия профил? След
-                  това ще имате достъп до информация за плащания, домашни и събития.
-                </p>
-              </div>
+                  <p
+                    className="text-sm text-white"
+                    style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 600 }}
+                  >
+                    <span className="font-bold" style={{ color: '#FFE566' }}>
+                      Потвърдете:
+                    </span>{' '}
+                    Искате ли да свържете това дете с вашия профил? След това ще имате достъп до
+                    информация за плащания, домашни и събития.
+                  </p>
+                </div>
 
-              <div className="flex gap-3">
+                <div className="flex gap-3">
+                  <button
+                    onClick={handleCancel}
+                    disabled={linking}
+                    className="flex-1 py-3 px-4 rounded-xl font-bold text-white bg-white/10 hover:bg-white/20 disabled:opacity-50 transition-all flex items-center justify-center gap-2"
+                    style={{ fontFamily: 'Quicksand, sans-serif' }}
+                  >
+                    <X className="w-4 h-4" />
+                    Отказ
+                  </button>
+                  <button
+                    onClick={handleConfirmLink}
+                    disabled={linking}
+                    className="flex-1 py-3 px-4 rounded-xl font-bold text-white flex items-center justify-center gap-2 disabled:opacity-50 transition-all"
+                    style={{
+                      fontFamily: 'Quicksand, sans-serif',
+                      background: 'linear-gradient(135deg, #6E8EF0, #8BA5F5)',
+                      boxShadow: '0 0 20px rgba(110, 142, 240, 0.4)',
+                    }}
+                  >
+                    <CheckCircle className="w-4 h-4" />
+                    {linking ? 'Свързване...' : 'Потвърди'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              // Scanner/Input View
+              <div className="space-y-4 relative z-10">
                 <button
-                  onClick={handleCancel}
-                  disabled={linking}
-                  className="flex-1 py-3 px-4 rounded-xl font-bold text-white bg-white/10 hover:bg-white/20 disabled:opacity-50 transition-all flex items-center justify-center gap-2"
-                  style={{ fontFamily: 'Quicksand, sans-serif' }}
-                >
-                  <X className="w-4 h-4" />
-                  Отказ
-                </button>
-                <button
-                  onClick={handleConfirmLink}
-                  disabled={linking}
-                  className="flex-1 py-3 px-4 rounded-xl font-bold text-white flex items-center justify-center gap-2 disabled:opacity-50 transition-all"
+                  onClick={() => setShowScanner(true)}
+                  disabled={loading}
+                  className="w-full flex items-center justify-center gap-3 py-4 px-6 rounded-xl font-bold text-white text-lg transition-all disabled:opacity-50"
                   style={{
                     fontFamily: 'Quicksand, sans-serif',
                     background: 'linear-gradient(135deg, #6E8EF0, #8BA5F5)',
                     boxShadow: '0 0 20px rgba(110, 142, 240, 0.4)',
                   }}
                 >
-                  <CheckCircle className="w-4 h-4" />
-                  {linking ? 'Свързване...' : 'Потвърди'}
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center bg-white/20">
+                    <QrCode className="w-5 h-5" strokeWidth={2.5} />
+                  </div>
+                  {loading ? 'Зареждане...' : 'Сканирай QR Код'}
                 </button>
-              </div>
-            </div>
-          ) : (
-            // Scanner/Input View
-            <div className="space-y-4 relative z-10">
-              <button
-                onClick={() => setShowScanner(true)}
-                disabled={loading}
-                className="w-full flex items-center justify-center gap-3 py-4 px-6 rounded-xl font-bold text-white text-lg transition-all disabled:opacity-50"
-                style={{
-                  fontFamily: 'Quicksand, sans-serif',
-                  background: 'linear-gradient(135deg, #6E8EF0, #8BA5F5)',
-                  boxShadow: '0 0 20px rgba(110, 142, 240, 0.4)',
-                }}
-              >
-                <div
-                  className="w-8 h-8 rounded-full flex items-center justify-center bg-white/20"
-                >
-                  <QrCode className="w-5 h-5" strokeWidth={2.5} />
+
+                <div className="text-center">
+                  <button
+                    onClick={() => navigate('/my-children')}
+                    className="text-sm text-white/60 hover:text-white underline font-bold"
+                    style={{ fontFamily: 'Quicksand, sans-serif' }}
+                  >
+                    Назад към моите деца
+                  </button>
                 </div>
-                {loading ? 'Зареждане...' : 'Сканирай QR Код'}
-              </button>
 
-              <div className="text-center">
-                <button
-                  onClick={() => navigate('/my-children')}
-                  className="text-sm text-white/60 hover:text-white underline font-bold"
-                  style={{ fontFamily: 'Quicksand, sans-serif' }}
+                <div
+                  className="p-5 rounded-xl"
+                  style={{
+                    background: 'rgba(110, 142, 240, 0.15)',
+                    border: '1px solid rgba(110, 142, 240, 0.3)',
+                  }}
                 >
-                  Назад към моите деца
-                </button>
+                  <p
+                    className="text-sm text-white font-bold mb-3"
+                    style={{ fontFamily: 'Nunito, sans-serif', color: '#8BA5F5' }}
+                  >
+                    Как работи?
+                  </p>
+                  <ol
+                    className="space-y-2 text-sm text-white/80"
+                    style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 600 }}
+                  >
+                    <li className="flex items-start gap-2">
+                      <span className="text-[#8BA5F5] font-bold">1.</span>
+                      <span>Натиснете "Сканирай QR Код"</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-[#8BA5F5] font-bold">2.</span>
+                      <span>Позволете достъп до камерата</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-[#8BA5F5] font-bold">3.</span>
+                      <span>Насочете камерата към QR кода от формуляра на детето</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-[#8BA5F5] font-bold">4.</span>
+                      <span>Потвърдете свързването</span>
+                    </li>
+                  </ol>
+                </div>
               </div>
-
-              <div
-                className="p-5 rounded-xl"
-                style={{
-                  background: 'rgba(110, 142, 240, 0.15)',
-                  border: '1px solid rgba(110, 142, 240, 0.3)',
-                }}
-              >
-                <p
-                  className="text-sm text-white font-bold mb-3"
-                  style={{ fontFamily: 'Nunito, sans-serif', color: '#8BA5F5' }}
-                >
-                  Как работи?
-                </p>
-                <ol
-                  className="space-y-2 text-sm text-white/80"
-                  style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 600 }}
-                >
-                  <li className="flex items-start gap-2">
-                    <span className="text-[#8BA5F5] font-bold">1.</span>
-                    <span>Натиснете "Сканирай QR Код"</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-[#8BA5F5] font-bold">2.</span>
-                    <span>Позволете достъп до камерата</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-[#8BA5F5] font-bold">3.</span>
-                    <span>Насочете камерата към QR кода от формуляра на детето</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-[#8BA5F5] font-bold">4.</span>
-                    <span>Потвърдете свързването</span>
-                  </li>
-                </ol>
-              </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
-      </div>
 
-      {/* QR Scanner Modal */}
-      {showScanner && (
-        <QRScanner onScan={handleCodeScanned} onClose={() => setShowScanner(false)} />
-      )}
+        {/* QR Scanner Modal */}
+        {showScanner && (
+          <QRScanner onScan={handleCodeScanned} onClose={() => setShowScanner(false)} />
+        )}
+      </div>
     </div>
   )
 }

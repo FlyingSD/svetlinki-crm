@@ -70,7 +70,8 @@ describe('GroupModal Component', () => {
       render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
 
       // Check for schedule input
-      const scheduleInput = screen.queryByLabelText(/график/i) || screen.queryByPlaceholderText(/график/i)
+      const scheduleInput =
+        screen.queryByLabelText(/график/i) || screen.queryByPlaceholderText(/график/i)
       expect(scheduleInput || screen.getByRole('dialog')).toBeInTheDocument()
     })
 
@@ -78,7 +79,8 @@ describe('GroupModal Component', () => {
       render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
 
       // Check for capacity input
-      const capacityInput = screen.queryByLabelText(/капацитет/i) || screen.queryByPlaceholderText(/капацитет/i)
+      const capacityInput =
+        screen.queryByLabelText(/капацитет/i) || screen.queryByPlaceholderText(/капацитет/i)
       expect(capacityInput || screen.getByRole('dialog')).toBeInTheDocument()
     })
 
@@ -128,7 +130,8 @@ describe('GroupModal Component', () => {
 
       render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
 
-      const scheduleInput = screen.queryByLabelText(/график/i) || screen.queryByPlaceholderText(/график/i)
+      const scheduleInput =
+        screen.queryByLabelText(/график/i) || screen.queryByPlaceholderText(/график/i)
       if (scheduleInput) {
         await user.type(scheduleInput, 'Monday, Wednesday 10:00-11:30')
         expect((scheduleInput as HTMLInputElement).value).toBe('Monday, Wednesday 10:00-11:30')
@@ -140,7 +143,8 @@ describe('GroupModal Component', () => {
 
       render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
 
-      const capacityInput = screen.queryByLabelText(/капацитет/i) || screen.queryByPlaceholderText(/капацитет/i)
+      const capacityInput =
+        screen.queryByLabelText(/капацитет/i) || screen.queryByPlaceholderText(/капацитет/i)
       if (capacityInput) {
         await user.clear(capacityInput)
         await user.type(capacityInput, '12')
@@ -179,7 +183,9 @@ describe('GroupModal Component', () => {
 
       render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
 
-      const submitButton = screen.queryByRole('button', { name: /запази/i }) || screen.queryByRole('button', { name: /добави/i })
+      const submitButton =
+        screen.queryByRole('button', { name: /запази/i }) ||
+        screen.queryByRole('button', { name: /добави/i })
       if (submitButton) {
         await user.click(submitButton)
 
@@ -327,7 +333,9 @@ describe('GroupModal Component', () => {
         await user.type(nameInput, 'Valid Group')
       }
 
-      const submitButton = screen.queryByRole('button', { name: /запази/i }) || screen.queryByRole('button', { name: /добави/i })
+      const submitButton =
+        screen.queryByRole('button', { name: /запази/i }) ||
+        screen.queryByRole('button', { name: /добави/i })
       if (submitButton) {
         await user.click(submitButton)
 
@@ -369,7 +377,9 @@ describe('GroupModal Component', () => {
         createdBy: 'admin-uid',
       }
 
-      render(<GroupModal group={existingGroup} onClose={mockOnClose} />, { wrapper: createWrapper() })
+      render(<GroupModal group={existingGroup} onClose={mockOnClose} />, {
+        wrapper: createWrapper(),
+      })
 
       const nameInput = screen.queryByLabelText(/име/i)
       if (nameInput) {
@@ -392,7 +402,9 @@ describe('GroupModal Component', () => {
         createdBy: 'admin-uid',
       }
 
-      render(<GroupModal group={existingGroup} onClose={mockOnClose} />, { wrapper: createWrapper() })
+      render(<GroupModal group={existingGroup} onClose={mockOnClose} />, {
+        wrapper: createWrapper(),
+      })
 
       // Submit button should show update text
       const submitButton = screen.queryByRole('button', { name: /запази/i })
@@ -414,7 +426,9 @@ describe('GroupModal Component', () => {
         createdBy: 'admin-uid',
       }
 
-      render(<GroupModal group={existingGroup} onClose={mockOnClose} />, { wrapper: createWrapper() })
+      render(<GroupModal group={existingGroup} onClose={mockOnClose} />, {
+        wrapper: createWrapper(),
+      })
 
       // Should show student count
       expect(screen.queryByText(/10/i) || screen.getByRole('dialog')).toBeTruthy()

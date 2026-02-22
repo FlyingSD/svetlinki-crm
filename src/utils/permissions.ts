@@ -2,7 +2,7 @@ import { UserRole, Permission, ROLE_PERMISSIONS } from '@/types'
 
 // Minimal user interface for permission checks
 interface UserWithRole {
-  role?: UserRole | string | null
+  role?: UserRole | null
 }
 
 /**
@@ -91,7 +91,9 @@ export function getRolePermissions(role: UserRole): Permission[] {
  * ```
  */
 export function isAdmin(user: UserWithRole | null | undefined): boolean {
-  if (!user || !user.role) {return false}
+  if (!user || !user.role) {
+    return false
+  }
   return user.role === 'admin'
 }
 
@@ -110,7 +112,9 @@ export function isAdmin(user: UserWithRole | null | undefined): boolean {
  * ```
  */
 export function isTeacher(user: UserWithRole | null | undefined): boolean {
-  if (!user || !user.role) {return false}
+  if (!user || !user.role) {
+    return false
+  }
   return user.role === 'teacher'
 }
 
@@ -146,7 +150,9 @@ export function isTeacherOrAbove(role: UserRole): boolean {
  * ```
  */
 export function isParent(user: UserWithRole | null | undefined): boolean {
-  if (!user || !user.role) {return false}
+  if (!user || !user.role) {
+    return false
+  }
   return user.role === 'parent'
 }
 
@@ -163,7 +169,9 @@ export function isParent(user: UserWithRole | null | undefined): boolean {
  * ```
  */
 export function getRoleDisplayName(role: string | null | undefined): string {
-  if (!role) {return ''}
+  if (!role) {
+    return ''
+  }
 
   const roleNames: Record<string, string> = {
     admin: 'Администратор',
@@ -211,15 +219,21 @@ export function getRoleBadgeColor(role: string): string {
  * ```
  */
 export function canAccessRoute(route: string, user: UserWithRole | null | undefined): boolean {
-  if (!user || !user.role) {return false}
+  if (!user || !user.role) {
+    return false
+  }
 
   // Everyone can access dashboard
-  if (route === '/') {return true}
+  if (route === '/') {
+    return true
+  }
 
   const role = user.role
 
   // Admin can access all routes
-  if (role === 'admin') {return true}
+  if (role === 'admin') {
+    return true
+  }
 
   // Define route access by role
   const roleRoutes: Record<string, string[]> = {

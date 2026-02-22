@@ -19,7 +19,7 @@ test.describe('Smoke Tests', () => {
     await waitForAuthLoading(page)
 
     // Should show the landing page title
-    await expect(page.getByText('Добре дошли в Светлинки CRM')).toBeVisible()
+    await expect(page.getByText('Добре дошли в Светлинки')).toBeVisible()
 
     // Should show both login options
     await expect(page.getByTestId('parent-login-button')).toBeVisible()
@@ -91,6 +91,6 @@ test.describe('Smoke Tests', () => {
 
     // Should redirect to landing page
     await expect(page).toHaveURL('/')
-    await expect(page.getByText('Добре дошли в Светлинки CRM')).toBeVisible()
+    await expect(page.getByText('Добре дошли в Светлинки')).toBeVisible()
   })
 })

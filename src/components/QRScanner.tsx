@@ -9,8 +9,9 @@ import { Camera, X, Keyboard, QrCode } from 'lucide-react'
 import { extractStudentCodeFromUrl } from '@/utils/qrCode'
 import { normalizeStudentCode, isValidStudentCode } from '@/utils/studentCode'
 
-// Set worker path for QR scanner (important for Vite)
-QrScanner.WORKER_PATH = '/qr-scanner-worker.min.js'
+// Note: QrScanner.WORKER_PATH is deprecated in v1.4.2+
+// The library now uses dynamic imports which Vite handles automatically
+// Worker file is copied to public folder via postinstall script
 
 interface QRScannerProps {
   onScan: (studentCode: string) => void
@@ -85,29 +86,64 @@ export function QRScanner({ onScan, onClose }: QRScannerProps) {
     setError(null)
 
     try {
+      // First check if camera is available
+      const hasCamera = await QrScanner.hasCamera()
+      if (!hasCamera) {
+        setError('Камера не е открита на устройството. Използвайте ръчно въвеждане.')
+        setMode('manual')
+        return
+      }
+
       await scannerRef.current.start()
       console.log('✅ Camera started successfully')
       setIsScanning(true)
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('❌ Camera error:', err)
-      console.error('Error details:', {
-        name: err?.name,
-        message: err?.message,
-        stack: err?.stack
-      })
+
+      // Convert error to readable format
+      let errorName = ''
+      let errorMsg = ''
+
+      if (err instanceof Error) {
+        errorName = err.name || ''
+        errorMsg = err.message || ''
+      } else if (typeof err === 'string') {
+        errorMsg = err
+      } else {
+        errorMsg = String(err)
+      }
+
+      console.error('Error details:', { errorName, errorMsg, raw: err })
 
       let errorMessage = 'Грешка при достъп до камерата.'
 
-      if (err?.name === 'NotAllowedError') {
-        errorMessage = 'Достъпът до камерата е отказан. Моля, разрешете достъп в настройките на браузъра.'
-      } else if (err?.name === 'NotFoundError') {
+      if (
+        errorName === 'NotAllowedError' ||
+        errorMsg.includes('denied') ||
+        errorMsg.includes('Permission')
+      ) {
+        errorMessage =
+          'Достъпът до камерата е отказан. Моля, разрешете достъп в настройките на браузъра.'
+      } else if (
+        errorName === 'NotFoundError' ||
+        errorMsg.includes('not found') ||
+        errorMsg.includes('Camera')
+      ) {
         errorMessage = 'Камера не е открита на устройството.'
-      } else if (err?.name === 'NotReadableError') {
-        errorMessage = 'Камерата се използва от друго приложение.'
-      } else if (err?.message?.includes('insecure')) {
+      } else if (errorName === 'NotReadableError' || errorMsg.includes('Could not start')) {
+        errorMessage = 'Камерата се използва от друго приложение или не може да стартира.'
+      } else if (
+        errorMsg.includes('insecure') ||
+        errorMsg.includes('secure') ||
+        errorMsg.includes('https')
+      ) {
         errorMessage = 'Камерата изисква HTTPS протокол.'
-      } else if (err?.message?.includes('secure')) {
-        errorMessage = 'Камерата работи само на HTTPS. Моля, използвайте ръчно въвеждане.'
+      } else if (errorMsg) {
+        // Show the actual error message for debugging
+        errorMessage = `Грешка: ${errorMsg}`
+      } else {
+        // Truly unknown error
+        errorMessage = 'Неизвестна грешка. Моля, опитайте в Chrome или Safari.'
       }
 
       setError(errorMessage + ' Използвайте ръчно въвеждане.')

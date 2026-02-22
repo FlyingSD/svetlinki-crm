@@ -149,7 +149,7 @@ export function logValidationError(
 // Global error handler for uncaught errors
 if (typeof window !== 'undefined') {
   window.addEventListener('error', (event) => {
-    logError(
+    void logError(
       event.error || new Error(event.message),
       {
         page: window.location.pathname,
@@ -162,7 +162,7 @@ if (typeof window !== 'undefined') {
 
   // Promise rejection handler
   window.addEventListener('unhandledrejection', (event) => {
-    logError(
+    void logError(
       event.reason instanceof Error ? event.reason : new Error(String(event.reason)),
       {
         page: window.location.pathname,
@@ -190,7 +190,7 @@ export function createBoundaryError(error: Error, componentStack?: string): Erro
 export function trackPerformance(operation: string, duration: number, context?: ErrorContext) {
   if (duration > 5000) {
     // Log slow operations (>5s)
-    logError(
+    void logError(
       new Error(`Slow operation detected: ${operation} took ${duration}ms`),
       {
         ...context,
@@ -221,20 +221,20 @@ export class ErrorBatcher {
     this.errors.push({ error, context })
 
     if (this.errors.length >= this.batchSize) {
-      this.flush()
+      void this.flush()
     }
   }
 
   async flush() {
-    if (this.errors.length === 0) {return}
+    if (this.errors.length === 0) {
+      return
+    }
 
     const batch = [...this.errors]
     this.errors = []
 
     // Log all errors in parallel
-    await Promise.allSettled(
-      batch.map(({ error, context }) => logError(error, context))
-    )
+    await Promise.allSettled(batch.map(({ error, context }) => logError(error, context)))
   }
 }
 

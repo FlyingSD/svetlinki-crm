@@ -158,13 +158,12 @@ export default function ParentSettingsSheet({
     navigate('/login/parent')
   }
 
-  if (!isOpen) {return null}
+  if (!isOpen) {
+    return null
+  }
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-end bg-black/60"
-      onClick={onClose}
-    >
+    <div className="fixed inset-0 z-[60] flex items-end bg-black/60" onClick={onClose}>
       <div
         className="w-full bg-[#1A254F] rounded-t-[30px] border-t border-white/20 shadow-2xl glass-panel min-h-[70vh] max-h-[90vh] animate-slide-up flex flex-col"
         onClick={(e) => e.stopPropagation()}
@@ -315,7 +314,10 @@ export default function ParentSettingsSheet({
                 <div className="space-y-2">
                   {linkedChildren.length > 0 ? (
                     linkedChildren.map((child) => (
-                      <div key={child.id} className="flex items-center gap-3 p-3 bg-white/5 rounded-xl">
+                      <div
+                        key={child.id}
+                        className="flex items-center gap-3 p-3 bg-white/5 rounded-xl"
+                      >
                         <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#FDD649]/20 to-[#E85D26]/20 flex items-center justify-center text-sm font-bold text-[#FDD649]">
                           {child.name.charAt(0)}
                         </div>
@@ -397,7 +399,9 @@ export default function ParentSettingsSheet({
                       <div className="text-sm text-white/50">Променете паролата си</div>
                     </div>
                   </div>
-                  <ChevronRight className={`w-5 h-5 text-white/30 transition-transform ${showPasswordForm ? 'rotate-90' : ''}`} />
+                  <ChevronRight
+                    className={`w-5 h-5 text-white/30 transition-transform ${showPasswordForm ? 'rotate-90' : ''}`}
+                  />
                 </button>
 
                 {showPasswordForm && (
@@ -415,7 +419,11 @@ export default function ParentSettingsSheet({
                         onClick={() => setShowCurrentPassword(!showCurrentPassword)}
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50"
                       >
-                        {showCurrentPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                        {showCurrentPassword ? (
+                          <EyeOff className="w-5 h-5" />
+                        ) : (
+                          <Eye className="w-5 h-5" />
+                        )}
                       </button>
                     </div>
                     <div className="relative">
@@ -431,7 +439,11 @@ export default function ParentSettingsSheet({
                         onClick={() => setShowNewPassword(!showNewPassword)}
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50"
                       >
-                        {showNewPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                        {showNewPassword ? (
+                          <EyeOff className="w-5 h-5" />
+                        ) : (
+                          <Eye className="w-5 h-5" />
+                        )}
                       </button>
                     </div>
                     <input
@@ -485,7 +497,9 @@ export default function ParentSettingsSheet({
                       <div className="text-sm text-white/50">Премахнете достъпа си до портала</div>
                     </div>
                   </div>
-                  <ChevronRight className={`w-5 h-5 text-red-400/50 transition-transform ${showDeleteConfirm ? 'rotate-90' : ''}`} />
+                  <ChevronRight
+                    className={`w-5 h-5 text-red-400/50 transition-transform ${showDeleteConfirm ? 'rotate-90' : ''}`}
+                  />
                 </button>
 
                 {showDeleteConfirm && (
@@ -494,7 +508,10 @@ export default function ParentSettingsSheet({
                       <AlertTriangle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
                       <div className="text-sm text-white/70">
                         <p className="font-bold text-red-400 mb-1">Внимание!</p>
-                        <p>Това ще премахне достъпа ви до портала. Данните за детето ви остават в системата.</p>
+                        <p>
+                          Това ще премахне достъпа ви до портала. Данните за детето ви остават в
+                          системата.
+                        </p>
                       </div>
                     </div>
                     <input

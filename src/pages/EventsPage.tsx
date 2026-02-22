@@ -48,7 +48,7 @@ export default function EventsPage() {
   // Pull-to-refresh
   const { isRefreshing, pullDistance, pullProgress, containerRef } = usePullToRefresh({
     onRefresh: async () => {
-      await new Promise(resolve => setTimeout(resolve, 500))
+      await new Promise((resolve) => setTimeout(resolve, 500))
     },
     disabled: loading,
   })
@@ -72,11 +72,13 @@ export default function EventsPage() {
 
   // Handle highlight parameter from notification navigation
   useEffect(() => {
-    if (loading || highlightProcessed.current) {return}
+    if (loading || highlightProcessed.current) {
+      return
+    }
 
     const highlightId = searchParams.get('highlight')
     if (highlightId && events.length > 0) {
-      const eventToHighlight = events.find(e => e.id === highlightId)
+      const eventToHighlight = events.find((e) => e.id === highlightId)
       if (eventToHighlight) {
         // Open the event profile modal
         setSelectedEvent(eventToHighlight)
@@ -99,9 +101,7 @@ export default function EventsPage() {
     const matchesType = filterType === 'all' || event.type === filterType
 
     const matchesParentAccess =
-      !isParent ||
-      !event?.group ||
-      myChildrenGroups?.includes(event?.group)
+      !isParent || !event?.group || myChildrenGroups?.includes(event?.group)
 
     return matchesSearch && matchesType && matchesParentAccess
   })
@@ -145,7 +145,8 @@ export default function EventsPage() {
 
   // Navigate to calendar with date
   const handleShowInCalendar = (event: Event) => {
-    const eventDate = event.startTime instanceof Date ? event.startTime : event.startTime?.toDate?.()
+    const eventDate =
+      event.startTime instanceof Date ? event.startTime : event.startTime?.toDate?.()
     if (eventDate) {
       navigate('/', { state: { scrollToCalendar: true, calendarDate: eventDate.toISOString() } })
     }
@@ -157,13 +158,41 @@ export default function EventsPage() {
   }
 
   const getTypeColor = (type: string) => {
-    const colorMap: Record<string, { bg: string; text: string; border: string; gradient: string }> = {
-      'Урок': { bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200', gradient: 'from-blue-500 to-indigo-600' },
-      'Събитие': { bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-200', gradient: 'from-purple-500 to-violet-600' },
-      'Ваканция': { bg: 'bg-orange-50', text: 'text-orange-700', border: 'border-orange-200', gradient: 'from-orange-400 to-amber-500' },
-      'Друго': { bg: 'bg-gray-50', text: 'text-gray-700', border: 'border-gray-200', gradient: 'from-gray-400 to-gray-500' },
-    }
-    return colorMap[type] || { bg: 'bg-gray-50', text: 'text-gray-700', border: 'border-gray-200', gradient: 'from-gray-400 to-gray-500' }
+    const colorMap: Record<string, { bg: string; text: string; border: string; gradient: string }> =
+      {
+        Урок: {
+          bg: 'bg-blue-50',
+          text: 'text-blue-700',
+          border: 'border-blue-200',
+          gradient: 'from-blue-500 to-indigo-600',
+        },
+        Събитие: {
+          bg: 'bg-purple-50',
+          text: 'text-purple-700',
+          border: 'border-purple-200',
+          gradient: 'from-purple-500 to-violet-600',
+        },
+        Ваканция: {
+          bg: 'bg-orange-50',
+          text: 'text-orange-700',
+          border: 'border-orange-200',
+          gradient: 'from-orange-400 to-amber-500',
+        },
+        Друго: {
+          bg: 'bg-gray-50',
+          text: 'text-gray-700',
+          border: 'border-gray-200',
+          gradient: 'from-gray-400 to-gray-500',
+        },
+      }
+    return (
+      colorMap[type] || {
+        bg: 'bg-gray-50',
+        text: 'text-gray-700',
+        border: 'border-gray-200',
+        gradient: 'from-gray-400 to-gray-500',
+      }
+    )
   }
 
   const hasActiveFilters = searchTerm || filterType !== 'all'
@@ -180,10 +209,7 @@ export default function EventsPage() {
   }
 
   return (
-    <div
-      ref={containerRef}
-      className="p-6 space-y-6 animate-fade-in relative"
-    >
+    <div ref={containerRef} className="p-6 space-y-6 animate-fade-in relative">
       <PullToRefreshIndicator
         progress={pullProgress}
         isRefreshing={isRefreshing}
@@ -363,7 +389,9 @@ export default function EventsPage() {
                 {/* Color Stripe Top */}
                 <div
                   className="h-1.5 w-full"
-                  style={{ background: `linear-gradient(90deg, ${eventColor} 0%, ${eventColor}99 100%)` }}
+                  style={{
+                    background: `linear-gradient(90deg, ${eventColor} 0%, ${eventColor}99 100%)`,
+                  }}
                 />
 
                 {/* Card Content */}

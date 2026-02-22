@@ -24,6 +24,7 @@ import {
   Clock,
   FileText,
   Coins,
+  Edit3,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useLeaderboard, useShopItems } from '@/hooks/useGameCenter'
@@ -34,12 +35,15 @@ import { getTodaysLessons } from '@/utils/gamification'
 // GameCenter Components
 import TodaysLessons from '@/components/gamecenter/TodaysLessons'
 import LessonModal from '@/components/gamecenter/LessonModal'
-import PendingVerifications, { type PendingStudentVerification } from '@/components/gamecenter/PendingVerifications'
+import PendingVerifications, {
+  type PendingStudentVerification,
+} from '@/components/gamecenter/PendingVerifications'
 import VerificationModal from '@/components/gamecenter/VerificationModal'
 import Leaderboard from '@/components/gamecenter/Leaderboard'
 import Shop from '@/components/gamecenter/Shop'
 import GameSettingsModal from '@/components/gamecenter/GameSettingsModal'
 import LessonTokensModal from '@/components/gamecenter/LessonTokensModal'
+import EditProgressModal from '@/components/gamecenter/EditProgressModal'
 
 import type { TodaysLesson } from '@/types'
 
@@ -59,15 +63,19 @@ export default function GameCenterPage() {
   const [selectedLesson, setSelectedLesson] = useState<TodaysLesson | null>(null)
   const [isLessonModalOpen, setIsLessonModalOpen] = useState(false)
   const [isHomeworkModalOpen, setIsHomeworkModalOpen] = useState(false) // For homework-only mode
-  const [selectedVerification, setSelectedVerification] = useState<PendingStudentVerification | null>(null)
+  const [selectedVerification, setSelectedVerification] =
+    useState<PendingStudentVerification | null>(null)
   const [isVerificationModalOpen, setIsVerificationModalOpen] = useState(false)
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false)
   const [isTokensModalOpen, setIsTokensModalOpen] = useState(false)
+  const [isEditProgressModalOpen, setIsEditProgressModalOpen] = useState(false)
 
   // Create studentsByGroup map for getTodaysLessons
   const studentsByGroup = useMemo(() => {
     const map = new Map<string, typeof students>()
-    if (!students) {return map}
+    if (!students) {
+      return map
+    }
     students.forEach((student) => {
       if (student.group) {
         const groupStudents = map.get(student.group) || []
@@ -80,12 +88,14 @@ export default function GameCenterPage() {
 
   // Calculated data
   const todaysLessons = useMemo(() => {
-    if (!groups || !students) {return []}
+    if (!groups || !students) {
+      return []
+    }
     return getTodaysLessons(groups, students, studentsByGroup)
   }, [groups, students, studentsByGroup])
 
   const pendingStudents = useMemo(() => {
-    return students?.filter(s => s.activeHomework && s.activeHomework.markedRows > 0) || []
+    return students?.filter((s) => s.activeHomework && s.activeHomework.markedRows > 0) || []
   }, [students])
 
   const totalPendingRows = useMemo(() => {
@@ -284,7 +294,9 @@ export default function GameCenterPage() {
               </div>
             </div>
             <p className="text-emerald-50 text-xs font-medium mb-0.5">Активни ученици</p>
-            <h3 className="text-2xl font-bold tracking-tight">{students?.filter(s => s.status === 'active').length || 0}</h3>
+            <h3 className="text-2xl font-bold tracking-tight">
+              {students?.filter((s) => s.status === 'active').length || 0}
+            </h3>
           </div>
         </div>
       </div>
@@ -306,7 +318,9 @@ export default function GameCenterPage() {
             <div className="p-2 lg:p-3 rounded-xl w-fit mb-2 lg:mb-3 transition-colors bg-blue-50 group-hover:scale-110 duration-300">
               <BookOpen className="w-5 h-5 lg:w-6 lg:h-6 text-blue-600" />
             </div>
-            <span className="font-bold text-gray-700 group-hover:text-gray-900 block text-sm lg:text-base">Уроци</span>
+            <span className="font-bold text-gray-700 group-hover:text-gray-900 block text-sm lg:text-base">
+              Уроци
+            </span>
             <span className="text-xs text-gray-500">{todaysLessons.length} днес</span>
             <div className="absolute inset-0 bg-gradient-to-br from-transparent to-white/0 group-hover:to-blue-50/30 transition-all pointer-events-none" />
           </button>
@@ -319,7 +333,9 @@ export default function GameCenterPage() {
             <div className="p-2 lg:p-3 rounded-xl w-fit mb-2 lg:mb-3 transition-colors bg-green-50 group-hover:scale-110 duration-300">
               <FileText className="w-5 h-5 lg:w-6 lg:h-6 text-green-600" />
             </div>
-            <span className="font-bold text-gray-700 group-hover:text-gray-900 block text-sm lg:text-base">Домашно</span>
+            <span className="font-bold text-gray-700 group-hover:text-gray-900 block text-sm lg:text-base">
+              Домашно
+            </span>
             <span className="text-xs text-gray-500">Задай на група</span>
             <div className="absolute inset-0 bg-gradient-to-br from-transparent to-white/0 group-hover:to-green-50/30 transition-all pointer-events-none" />
           </button>
@@ -332,7 +348,9 @@ export default function GameCenterPage() {
             <div className="p-2 lg:p-3 rounded-xl w-fit mb-2 lg:mb-3 transition-colors bg-yellow-50 group-hover:scale-110 duration-300">
               <Coins className="w-5 h-5 lg:w-6 lg:h-6 text-yellow-600" />
             </div>
-            <span className="font-bold text-gray-700 group-hover:text-gray-900 block text-sm lg:text-base">Токени</span>
+            <span className="font-bold text-gray-700 group-hover:text-gray-900 block text-sm lg:text-base">
+              Токени
+            </span>
             <span className="text-xs text-gray-500">От урок</span>
             <div className="absolute inset-0 bg-gradient-to-br from-transparent to-white/0 group-hover:to-yellow-50/30 transition-all pointer-events-none" />
           </button>
@@ -350,7 +368,9 @@ export default function GameCenterPage() {
                 </span>
               )}
             </div>
-            <span className="font-bold text-gray-700 group-hover:text-gray-900 block text-sm lg:text-base">Проверки</span>
+            <span className="font-bold text-gray-700 group-hover:text-gray-900 block text-sm lg:text-base">
+              Проверки
+            </span>
             <span className="text-xs text-gray-500">{totalPendingRows} реда</span>
             <div className="absolute inset-0 bg-gradient-to-br from-transparent to-white/0 group-hover:to-orange-50/30 transition-all pointer-events-none" />
           </button>
@@ -363,7 +383,9 @@ export default function GameCenterPage() {
             <div className="p-2 lg:p-3 rounded-xl w-fit mb-2 lg:mb-3 transition-colors bg-amber-50 group-hover:scale-110 duration-300">
               <Trophy className="w-5 h-5 lg:w-6 lg:h-6 text-amber-600" />
             </div>
-            <span className="font-bold text-gray-700 group-hover:text-gray-900 block text-sm lg:text-base">Класация</span>
+            <span className="font-bold text-gray-700 group-hover:text-gray-900 block text-sm lg:text-base">
+              Класация
+            </span>
             <span className="text-xs text-gray-500">{leaderboard.length} ученика</span>
             <div className="absolute inset-0 bg-gradient-to-br from-transparent to-white/0 group-hover:to-amber-50/30 transition-all pointer-events-none" />
           </button>
@@ -376,10 +398,29 @@ export default function GameCenterPage() {
             <div className="p-2 lg:p-3 rounded-xl w-fit mb-2 lg:mb-3 transition-colors bg-purple-50 group-hover:scale-110 duration-300">
               <Gift className="w-5 h-5 lg:w-6 lg:h-6 text-purple-600" />
             </div>
-            <span className="font-bold text-gray-700 group-hover:text-gray-900 block text-sm lg:text-base">Магазин</span>
+            <span className="font-bold text-gray-700 group-hover:text-gray-900 block text-sm lg:text-base">
+              Магазин
+            </span>
             <span className="text-xs text-gray-500">{shopItems?.length || 0} награди</span>
             <div className="absolute inset-0 bg-gradient-to-br from-transparent to-white/0 group-hover:to-purple-50/30 transition-all pointer-events-none" />
           </button>
+
+          {/* Edit Progress - Admin Only */}
+          {isAdmin && (
+            <button
+              onClick={() => setIsEditProgressModalOpen(true)}
+              className="relative group p-3 lg:p-4 bg-gray-50 hover:bg-white border border-gray-100 hover:border-violet-100 rounded-xl transition-all duration-300 hover:shadow-lg hover:shadow-violet-500/5 hover:-translate-y-1 text-left overflow-hidden"
+            >
+              <div className="p-2 lg:p-3 rounded-xl w-fit mb-2 lg:mb-3 transition-colors bg-violet-50 group-hover:scale-110 duration-300">
+                <Edit3 className="w-5 h-5 lg:w-6 lg:h-6 text-violet-600" />
+              </div>
+              <span className="font-bold text-gray-700 group-hover:text-gray-900 block text-sm lg:text-base">
+                Редактирай
+              </span>
+              <span className="text-xs text-gray-500">Напредък</span>
+              <div className="absolute inset-0 bg-gradient-to-br from-transparent to-white/0 group-hover:to-violet-50/30 transition-all pointer-events-none" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -423,7 +464,9 @@ export default function GameCenterPage() {
                         )}
                       </div>
                       <div className="min-w-0">
-                        <span className="font-medium text-gray-800 text-sm block truncate">{lesson.name}</span>
+                        <span className="font-medium text-gray-800 text-sm block truncate">
+                          {lesson.name}
+                        </span>
                         <span className="text-xs text-gray-500">
                           {lesson.time} • {lesson.studentCount} ученика
                         </span>
@@ -478,7 +521,9 @@ export default function GameCenterPage() {
                         <div className="w-7 h-7 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center font-bold text-xs shrink-0">
                           {student.name.charAt(0)}
                         </div>
-                        <span className="font-medium text-gray-800 text-sm truncate">{student.name}</span>
+                        <span className="font-medium text-gray-800 text-sm truncate">
+                          {student.name}
+                        </span>
                       </div>
                       <span className="font-bold text-orange-600 text-sm shrink-0">
                         {student.activeHomework?.markedRows} реда
@@ -526,26 +571,36 @@ export default function GameCenterPage() {
                     <div
                       key={entry.studentId}
                       className={`p-2 rounded-lg flex justify-between items-center ${
-                        index === 0 ? 'bg-amber-50 border border-amber-100' :
-                        index === 1 ? 'bg-gray-50 border border-gray-100' :
-                        'bg-orange-50/50 border border-orange-50'
+                        index === 0
+                          ? 'bg-amber-50 border border-amber-100'
+                          : index === 1
+                            ? 'bg-gray-50 border border-gray-100'
+                            : 'bg-orange-50/50 border border-orange-50'
                       }`}
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <div className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${
-                          index === 0 ? 'bg-amber-400 text-amber-900' :
-                          index === 1 ? 'bg-gray-300 text-gray-700' :
-                          'bg-orange-300 text-orange-800'
-                        }`}>
+                        <div
+                          className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${
+                            index === 0
+                              ? 'bg-amber-400 text-amber-900'
+                              : index === 1
+                                ? 'bg-gray-300 text-gray-700'
+                                : 'bg-orange-300 text-orange-800'
+                          }`}
+                        >
                           {index + 1}
                         </div>
                         <div className="min-w-0">
-                          <span className="font-medium text-gray-800 text-sm block truncate">{entry.studentName}</span>
+                          <span className="font-medium text-gray-800 text-sm block truncate">
+                            {entry.studentName}
+                          </span>
                           <span className="text-xs text-gray-500">Ниво {entry.level}</span>
                         </div>
                       </div>
                       <div className="text-right shrink-0">
-                        <span className="font-bold text-amber-600 text-sm block">{entry.tokens} ⭐</span>
+                        <span className="font-bold text-amber-600 text-sm block">
+                          {entry.tokens} ⭐
+                        </span>
                         {entry.streak > 0 && (
                           <span className="text-xs text-rose-500">{entry.streak}🔥</span>
                         )}
@@ -595,9 +650,11 @@ export default function GameCenterPage() {
         onClose={() => setIsSettingsModalOpen(false)}
       />
 
-      <LessonTokensModal
-        isOpen={isTokensModalOpen}
-        onClose={() => setIsTokensModalOpen(false)}
+      <LessonTokensModal isOpen={isTokensModalOpen} onClose={() => setIsTokensModalOpen(false)} />
+
+      <EditProgressModal
+        isOpen={isEditProgressModalOpen}
+        onClose={() => setIsEditProgressModalOpen(false)}
       />
     </div>
   )

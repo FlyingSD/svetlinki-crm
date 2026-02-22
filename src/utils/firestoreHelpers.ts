@@ -136,12 +136,12 @@ export function convertDatesToTimestamps<T extends Record<string, any>>(
 
     // Handle Date objects
     if (value instanceof Date) {
-      (result as any)[field as string] = toTimestamp(value)
+      ;(result as any)[field as string] = toTimestamp(value)
     }
 
     // Handle arrays of objects with dates
     if (Array.isArray(value)) {
-      (result as any)[field as string] = value.map((item) => {
+      ;(result as any)[field as string] = value.map((item) => {
         if (typeof item === 'object' && item !== null) {
           // Recursively convert dates in array items
           return Object.keys(item).reduce((acc, key) => {

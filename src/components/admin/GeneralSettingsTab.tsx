@@ -1,6 +1,15 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Save, Settings, Building2, Globe, Bell, Palette, Languages, ArrowRight } from 'lucide-react'
+import {
+  Save,
+  Settings,
+  Building2,
+  Globe,
+  Bell,
+  Palette,
+  Languages,
+  ArrowRight,
+} from 'lucide-react'
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { useAuth } from '@/hooks/useAuth'
@@ -27,7 +36,7 @@ export default function GeneralSettingsTab() {
   })
 
   useEffect(() => {
-    loadSettings()
+    void loadSettings()
   }, [])
 
   const loadSettings = async () => {
@@ -47,7 +56,9 @@ export default function GeneralSettingsTab() {
   }
 
   const handleSave = async () => {
-    if (!user) {return}
+    if (!user) {
+      return
+    }
 
     setSaving(true)
     try {

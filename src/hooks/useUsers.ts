@@ -13,6 +13,7 @@ import {
   where,
   getDocs,
   Timestamp,
+  documentId,
 } from 'firebase/firestore'
 import {
   createUserWithEmailAndPassword,
@@ -21,7 +22,8 @@ import {
   signInWithEmailAndPassword,
   User as FirebaseUser,
 } from 'firebase/auth'
-import { db, auth } from '@/lib/firebase'
+import { db, auth, functions } from '@/lib/firebase'
+import { httpsCallable } from 'firebase/functions'
 import { User, UserRole } from '@/types'
 import { COLLECTIONS } from '@/lib/collections'
 import toast from 'react-hot-toast'
@@ -125,40 +127,37 @@ export function useCreateUser() {
         throw new Error('Само администратори могат да създават потребители')
       }
 
-      // Create Firebase Auth user
-      const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password)
+      // Use Cloud Function to create user (doesn't log out the admin!)
+      const createUserByAdmin = httpsCallable<
+        {
+          email: string
+          password: string
+          name: string
+          role: UserRole
+          phone?: string
+          assignedGroups?: string[]
+        },
+        { userId: string; message: string }
+      >(functions, 'createUserByAdmin')
 
-      // Create Firestore user document
-      const newUser: Partial<User> = {
-        id: userCredential.user.uid,
+      const result = await createUserByAdmin({
         email: data.email,
+        password: data.password,
         name: data.name,
         role: data.role,
         phone: data.phone,
-        createdAt: serverTimestamp() as unknown as Timestamp,
-        lastLogin: undefined,
-      }
+        assignedGroups: data.assignedGroups,
+      })
 
-      // Add role-specific fields
-      if (data.role === 'teacher' && data.assignedGroups) {
-        newUser.assignedGroups = data.assignedGroups
-      }
-      if (data.role === 'parent') {
-        newUser.studentIds = []
-      }
-
-      const userDocRef = doc(db, COLLECTIONS.USERS, userCredential.user.uid)
-      await setDoc(userDocRef, newUser)
-
-      return userCredential.user.uid
+      return result.data.userId
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] })
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
       toast.success('Потребителят е създаден успешно')
     },
     onError: (error: Error) => {
       console.error('Error creating user:', error)
-      toast.error('Грешка при създаване: ' + error.message)
+      toast.error('Грешка при създаване на потребител. Моля, опитайте отново.')
     },
   })
 }
@@ -203,12 +202,12 @@ export function useUpdateUser() {
       })
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] })
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
       toast.success('Потребителят е обновен успешно')
     },
     onError: (error: Error) => {
       console.error('Error updating user:', error)
-      toast.error('Грешка при обновяване: ' + error.message)
+      toast.error('Грешка при обновяване на потребител. Моля, опитайте отново.')
     },
   })
 }
@@ -251,20 +250,40 @@ export function useDeleteUser() {
         throw new Error('Не можете да изтриете себе си')
       }
 
-      // Check for related data
-      // Teachers: Check if they have assigned groups
-      const userDoc = doc(db, COLLECTIONS.USERS, userId)
-      const userSnap = await getDocs(query(collection(db, COLLECTIONS.USERS), where('id', '==', userId)))
+      // Check for related data - verify entities actually exist
+      const userSnap = await getDocs(
+        query(collection(db, COLLECTIONS.USERS), where('id', '==', userId))
+      )
 
       if (!userSnap.empty) {
-        const userData = userSnap.docs[0].data()
+        const targetUserData = userSnap.docs[0].data()
 
-        if (userData.role === 'teacher' && userData.assignedGroups?.length > 0) {
-          throw new Error('Не можете да изтриете учител с assigned групи')
+        // Teachers: Check if they have assigned groups that actually exist
+        if (targetUserData.role === 'teacher' && targetUserData.assignedGroups?.length > 0) {
+          const groupIds = targetUserData.assignedGroups.slice(0, 10) // Firestore limit
+          const existingGroups = await getDocs(
+            query(collection(db, COLLECTIONS.GROUPS), where(documentId(), 'in', groupIds))
+          )
+          if (!existingGroups.empty) {
+            throw new Error(
+              `Не можете да изтриете учител с ${existingGroups.size} активни групи. Първо преназначете групите.`
+            )
+          }
         }
 
-        if (userData.role === 'parent' && userData.studentIds?.length > 0) {
-          throw new Error('Не можете да изтриете родител със свързани деца')
+        // Parents: Check if they have children that actually exist
+        if (targetUserData.role === 'parent' && targetUserData.studentIds?.length > 0) {
+          const studentIds = targetUserData.studentIds.slice(0, 10) // Firestore limit
+          const studentsSnap = await getDocs(
+            query(collection(db, COLLECTIONS.STUDENTS), where(documentId(), 'in', studentIds))
+          )
+          // Filter out soft-deleted students in JS (Firestore doesn't allow != with documentId)
+          const activeStudents = studentsSnap.docs.filter((doc) => doc.data().isDeleted !== true)
+          if (activeStudents.length > 0) {
+            throw new Error(
+              `Не можете да изтриете родител с ${activeStudents.length} активни деца. Първо премахнете връзката.`
+            )
+          }
         }
       }
 
@@ -276,12 +295,12 @@ export function useDeleteUser() {
       // For now, we only delete Firestore document
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] })
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
       toast.success('Потребителят е изтрит успешно')
     },
     onError: (error: Error) => {
       console.error('Error deleting user:', error)
-      toast.error('Грешка при изтриване: ' + error.message)
+      toast.error('Грешка при изтриване на потребител. Моля, опитайте отново.')
     },
   })
 }
@@ -324,7 +343,7 @@ export function useResetPassword() {
     },
     onError: (error: Error) => {
       console.error('Error sending password reset:', error)
-      toast.error('Грешка при изпращане: ' + error.message)
+      toast.error('Грешка при изпращане на имейл. Моля, опитайте отново.')
     },
   })
 }
@@ -383,12 +402,12 @@ export function useChangeRole() {
       await updateDoc(userDocRef, updates)
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] })
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
       toast.success('Ролята е променена успешно')
     },
     onError: (error: Error) => {
       console.error('Error changing role:', error)
-      toast.error('Грешка при промяна на роля: ' + error.message)
+      toast.error('Грешка при промяна на роля. Моля, опитайте отново.')
     },
   })
 }
@@ -432,16 +451,12 @@ export function useToggleUserActive() {
       })
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['users'] })
-      toast.success(
-        variables.isActive
-          ? 'Потребителят е активиран'
-          : 'Потребителят е деактивиран'
-      )
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
+      toast.success(variables.isActive ? 'Потребителят е активиран' : 'Потребителят е деактивиран')
     },
     onError: (error: Error) => {
       console.error('Error toggling user active:', error)
-      toast.error('Грешка: ' + error.message)
+      toast.error('Грешка при промяна на статус. Моля, опитайте отново.')
     },
   })
 }
@@ -468,6 +483,37 @@ export function useToggleUserActive() {
  * }
  * ```
  */
+// Generate HMAC signature for impersonation data using Web Crypto API
+async function generateImpersonateSignature(
+  adminUid: string,
+  targetUserId: string
+): Promise<string> {
+  const encoder = new TextEncoder()
+  const keyData = encoder.encode(adminUid)
+  const key = await crypto.subtle.importKey(
+    'raw',
+    keyData,
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  )
+  const data = encoder.encode(adminUid + ':' + targetUserId)
+  const signature = await crypto.subtle.sign('HMAC', key, data)
+  return Array.from(new Uint8Array(signature))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('')
+}
+
+// Verify HMAC signature for impersonation data
+async function verifyImpersonateSignature(
+  adminUid: string,
+  targetUserId: string,
+  expectedSignature: string
+): Promise<boolean> {
+  const actualSignature = await generateImpersonateSignature(adminUid, targetUserId)
+  return actualSignature === expectedSignature
+}
+
 export function useImpersonateUser() {
   const { userData, user } = useAuth()
 
@@ -481,16 +527,22 @@ export function useImpersonateUser() {
         throw new Error('Не можете да impersonate себе си')
       }
 
-      // Store original admin UID in sessionStorage
-      sessionStorage.setItem('originalAdminUid', user?.uid || '')
+      const adminUid = user?.uid || ''
+
+      // Generate HMAC signature to prevent sessionStorage tampering
+      const signature = await generateImpersonateSignature(adminUid, targetUserId)
+
+      // Store original admin UID, target user, and signature in sessionStorage
+      sessionStorage.setItem('originalAdminUid', adminUid)
       sessionStorage.setItem('impersonatingUserId', targetUserId)
+      sessionStorage.setItem('impersonateSignature', signature)
 
       // Reload to trigger auth context change
       window.location.reload()
     },
     onError: (error: Error) => {
       console.error('Error impersonating user:', error)
-      toast.error('Грешка при impersonate: ' + error.message)
+      toast.error('Грешка при impersonate. Моля, опитайте отново.')
     },
   })
 }
@@ -518,9 +570,10 @@ export function useImpersonateUser() {
 export function useExitImpersonate() {
   return useMutation({
     mutationFn: async () => {
-      // Clear impersonation data
+      // Clear all impersonation data including signature
       sessionStorage.removeItem('originalAdminUid')
       sessionStorage.removeItem('impersonatingUserId')
+      sessionStorage.removeItem('impersonateSignature')
 
       // Reload to restore original admin session
       window.location.reload()
@@ -530,22 +583,51 @@ export function useExitImpersonate() {
     },
     onError: (error: Error) => {
       console.error('Error exiting impersonate:', error)
-      toast.error('Грешка: ' + error.message)
+      toast.error('Грешка при излизане от impersonate. Моля, опитайте отново.')
     },
   })
 }
 
 /**
- * Check if currently impersonating
+ * Check if currently impersonating (with HMAC signature verification)
  *
  * @returns {isImpersonating: boolean, originalAdminUid: string | null, impersonatingUserId: string | null}
  */
 export function useImpersonateStatus() {
+  const [verified, setVerified] = useState(false)
   const originalAdminUid = sessionStorage.getItem('originalAdminUid')
   const impersonatingUserId = sessionStorage.getItem('impersonatingUserId')
+  const signature = sessionStorage.getItem('impersonateSignature')
+
+  useEffect(() => {
+    if (!originalAdminUid || !impersonatingUserId || !signature) {
+      setVerified(false)
+      // Clear any partial/tampered data
+      if (originalAdminUid || impersonatingUserId || signature) {
+        sessionStorage.removeItem('originalAdminUid')
+        sessionStorage.removeItem('impersonatingUserId')
+        sessionStorage.removeItem('impersonateSignature')
+      }
+      return
+    }
+
+    void verifyImpersonateSignature(originalAdminUid, impersonatingUserId, signature).then(
+      (isValid) => {
+        if (!isValid) {
+          // Signature mismatch — clear tampered data
+          sessionStorage.removeItem('originalAdminUid')
+          sessionStorage.removeItem('impersonatingUserId')
+          sessionStorage.removeItem('impersonateSignature')
+          setVerified(false)
+        } else {
+          setVerified(true)
+        }
+      }
+    )
+  }, [originalAdminUid, impersonatingUserId, signature])
 
   return {
-    isImpersonating: !!originalAdminUid && !!impersonatingUserId,
+    isImpersonating: verified && !!originalAdminUid && !!impersonatingUserId,
     originalAdminUid,
     impersonatingUserId,
   }

@@ -54,7 +54,9 @@ export function useFCM(): UseFCMReturn {
 
   // Subscribe to foreground messages when logged in and permission granted
   useEffect(() => {
-    if (!user || !isSupported || permission !== 'granted') {return}
+    if (!user || !isSupported || permission !== 'granted') {
+      return
+    }
 
     let unsubscribe: (() => void) | null = null
     let mounted = true
@@ -67,7 +69,9 @@ export function useFCM(): UseFCMReturn {
           serviceWorkerRegisteredRef.current = true
         }
 
-        if (!mounted) {return}
+        if (!mounted) {
+          return
+        }
 
         unsubscribe = await subscribeToForegroundMessages((payload: MessagePayload) => {
           // Show toast for foreground notifications
@@ -82,7 +86,7 @@ export function useFCM(): UseFCMReturn {
       }
     }
 
-    setup()
+    void setup()
 
     return () => {
       mounted = false
@@ -145,12 +149,12 @@ export function useFCM(): UseFCMReturn {
 
       // Wait a bit for service worker to be ready
       console.log('[useFCM] Waiting for service worker to be ready...')
-      await new Promise(resolve => setTimeout(resolve, 500))
+      await new Promise((resolve) => setTimeout(resolve, 500))
 
       // Get FCM token
       console.log('[useFCM] Getting FCM token...')
       const fcmToken = await getFCMToken()
-      console.log('[useFCM] FCM token result:', fcmToken ? `${fcmToken.substring(0, 20)}...` : 'null')
+      console.log('[useFCM] FCM token result:', fcmToken ? 'obtained' : 'null')
 
       if (!fcmToken) {
         console.error('[useFCM] Failed to get FCM token')
@@ -202,7 +206,9 @@ export function useFCM(): UseFCMReturn {
    * Disable notifications (update settings)
    */
   const disableNotifications = useCallback(async (): Promise<void> => {
-    if (!user) {return}
+    if (!user) {
+      return
+    }
 
     setLoading(true)
 

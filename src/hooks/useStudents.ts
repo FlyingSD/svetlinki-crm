@@ -34,6 +34,7 @@ import {
   decrementGroupCount,
   updateGroupCountsOnStudentUpdate,
 } from '@/utils/groupSync'
+import { getCachedChildren, updateChildrenCache } from '@/utils/parentPrefetch'
 
 // Collection reference
 const studentsCollection = collection(db, COLLECTIONS?.STUDENTS)
@@ -123,7 +124,7 @@ function migrateStudentData(data: any): Student {
  * @param options.limit - Optional limit for pagination (admin only). If not specified, fetches all.
  */
 export function useStudents(options?: { limit?: number }) {
-  const { userData, isAdmin, isTeacher, isParent } = useAuth()
+  const { user, userData, isAdmin, isTeacher, isParent } = useAuth()
   const pageSize = options?.limit
   const [students, setStudents] = useState<Student[]>([])
   const [loading, setLoading] = useState(true)
@@ -139,67 +140,55 @@ export function useStudents(options?: { limit?: number }) {
     // 🔒 SECURITY: Parents can ONLY see THEIR children (based on userData?.studentIds)
     // This prevents parents from accessing other students even if they know the IDs
     if (isParent) {
-      if (!userData?.studentIds || userData.studentIds.length === 0) {
+      if (!user?.uid) {
         setStudents([])
         setLoading(false)
         return
       }
 
-      setLoading(true)
-
-      // 🔒 SECURITY: Query students WHERE id IN userData?.studentIds
-      // Firestore 'in' query limit is 10, so we need to batch if more studentIds exist
-      const studentIdBatches: string[][] = []
-      for (let i = 0; i < userData?.studentIds.length; i += 10) {
-        studentIdBatches?.push(userData?.studentIds.slice(i, i + 10))
+      // Check for prefetched cache first (instant load, no flash)
+      const cached = getCachedChildren()
+      if (cached && cached.length > 0) {
+        setStudents(cached)
+        setLoading(false)
+        // Continue to set up onSnapshot for real-time updates
+      } else {
+        setLoading(true)
       }
 
-      const unsubscribes: (() => void)[] = []
-      const allStudents: Student[] = []
+      // 🔒 SECURITY: Query students WHERE parentIds array-contains current user UID
+      // This matches the Firestore security rule: resource.data.parentIds contains request.auth.uid
+      const q = query(studentsCollection, where('parentIds', 'array-contains', user.uid))
 
-      studentIdBatches?.forEach((batch) => {
-        const q = query(studentsCollection, where(documentId(), 'in', batch))
+      const unsubscribe = onSnapshot(
+        q,
+        (snapshot) => {
+          const updatedStudents: Student[] = []
+          snapshot?.forEach((doc) => {
+            const student = migrateStudentData({ id: doc?.id, ...doc?.data() })
 
-        const unsubscribe = onSnapshot(
-          q,
-          (snapshot) => {
-            // Collect students from this batch
-            snapshot?.forEach((doc) => {
-              // 🆕 ПРИОРИТЕТ 2.3: Apply auto-migration
-              const student = migrateStudentData({ id: doc?.id, ...doc?.data() })
+            // 🆕 SOFT DELETE: Filter out deleted students
+            if (student?.isDeleted) {
+              return
+            }
 
-              // 🆕 SOFT DELETE: Filter out deleted students
-              if (student?.isDeleted) {
-                return
-              }
+            updatedStudents.push(student)
+          })
 
-              // Check if already in array (avoid duplicates across batches)
-              const existingIndex = allStudents?.findIndex((s) => s.id === student?.id)
-              if (existingIndex >= 0) {
-                allStudents[existingIndex] = student
-              } else {
-                allStudents?.push(student)
-              }
-            })
+          setStudents(updatedStudents)
+          updateChildrenCache(updatedStudents) // Keep cache in sync
+          setLoading(false)
+          setError(null)
+        },
+        (err) => {
+          console.error('Error fetching students for parent:', err)
+          setError(err as Error)
+          setLoading(false)
+          toast?.error(ERROR_MESSAGES?.LOAD_STUDENTS_ERROR)
+        }
+      )
 
-            setStudents([...allStudents])
-            setLoading(false)
-            setError(null)
-          },
-          (err) => {
-            console.error('Error fetching students for parent:', err)
-            setError(err as Error)
-            setLoading(false)
-            toast?.error(ERROR_MESSAGES?.LOAD_STUDENTS_ERROR)
-          }
-        )
-
-        unsubscribes?.push(unsubscribe)
-      })
-
-      return () => {
-        unsubscribes?.forEach((unsub) => unsub())
-      }
+      return () => unsubscribe()
     }
 
     // 🔓 UPDATED: Teachers now see ALL students (for visibility/substitution)
@@ -551,16 +540,16 @@ export function useAddStudent() {
       return { id: docRef?.id, group: data.group, status: studentData.status }
     },
     onSuccess: (result) => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups }) // Invalidate groups for count update
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.discounts }) // 🆕 TASK 3: Invalidate discounts cache
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups }) // Invalidate groups for count update
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.discounts }) // 🆕 TASK 3: Invalidate discounts cache
       toast?.success(SUCCESS_MESSAGES?.STUDENT_ADDED)
 
       // 🔄 AUTO-SYNC: Increment group student count (only if student is active)
       if (result?.group && result?.status === 'active') {
-        incrementGroupCount(result.group).catch((err) =>
-          console.error('Failed to sync group count:', err)
-        )
+        incrementGroupCount(result.group).catch(() => {
+          // Silently handle group count sync failure
+        })
       }
     },
     onError: (error: Error) => {
@@ -729,10 +718,10 @@ export function useUpdateStudent() {
       return { id, oldGroup, newGroup: data?.group }
     },
     onSuccess: (_, variables) => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.student(variables?.id) })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups }) // Invalidate groups for count update
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.discounts }) // 🆕 TASK 3: Invalidate discounts cache
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.student(variables?.id) })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups }) // Invalidate groups for count update
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.discounts }) // 🆕 TASK 3: Invalidate discounts cache
       toast?.success(SUCCESS_MESSAGES?.STUDENT_UPDATED)
     },
     onError: (error: Error) => {
@@ -838,8 +827,8 @@ export function useDeleteStudent() {
       }
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups }) // Invalidate groups for count update
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups }) // Invalidate groups for count update
       toast?.success(SUCCESS_MESSAGES?.STUDENT_DELETED)
     },
     onError: (error: Error) => {
@@ -954,7 +943,7 @@ export function useBulkAddStudents() {
       await Promise?.all(promises)
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
       toast?.success(SUCCESS_MESSAGES?.STUDENTS_IMPORTED)
     },
     onError: (error: Error) => {
@@ -1059,8 +1048,8 @@ export function useRestoreStudent() {
       }
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups }) // Invalidate groups for count update
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups }) // Invalidate groups for count update
       toast?.success('Ученикът е възстановен успешно')
     },
     onError: (error: Error) => {

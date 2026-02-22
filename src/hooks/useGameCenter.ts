@@ -40,11 +40,7 @@ import {
 } from '@/utils/gamification'
 import { useGameSettings } from './useGameSettings'
 import { logStudentActivity } from '@/utils/auditLogger'
-import type {
-  StudentGameProfile,
-  ShopItem,
-  LeaderboardEntry,
-} from '@/types'
+import type { StudentGameProfile, ShopItem, LeaderboardEntry } from '@/types'
 import toast from 'react-hot-toast'
 
 // ============================================================================
@@ -124,7 +120,9 @@ export function useLeaderboard(options?: { limit?: number }) {
           const studentData = studentDoc.data()
 
           // Skip soft-deleted students (filter client-side)
-          if (studentData.isDeleted === true) {continue}
+          if (studentData.isDeleted === true) {
+            continue
+          }
 
           // Get game profile
           const profileRef = doc(
@@ -220,11 +218,7 @@ export function useShopItems() {
       SUBCOLLECTIONS.SHOP_ITEMS
     )
 
-    const q = query(
-      shopCollection,
-      where('isActive', '==', true),
-      orderBy('sortOrder', 'asc')
-    )
+    const q = query(shopCollection, where('isActive', '==', true), orderBy('sortOrder', 'asc'))
 
     const unsubscribe = onSnapshot(
       q,
@@ -395,13 +389,15 @@ export function usePurchaseReward() {
     },
     onSuccess: (_, variables) => {
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tokenTransactions })
-      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.studentProgress(variables.studentId) })
+      void queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.studentProgress(variables.studentId),
+      })
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.shopItems })
       toast.success(SUCCESS_MESSAGES.REWARD_PURCHASED)
     },
     onError: (error: Error) => {
       console.error('Error purchasing reward:', error)
-      toast.error(error.message || ERROR_MESSAGES.PURCHASE_REWARD_ERROR)
+      toast.error(ERROR_MESSAGES.PURCHASE_REWARD_ERROR)
     },
   })
 }
@@ -495,7 +491,7 @@ export function useUpdateShopItem() {
     },
     onError: (error: Error) => {
       console.error('Error updating shop item:', error)
-      toast.error(error.message)
+      toast.error('Грешка при обновяване на награда. Моля, опитайте отново.')
     },
   })
 }
@@ -579,7 +575,8 @@ export function useCompleteVerification() {
       if (profileSnap.exists()) {
         const profileData = profileSnap.data() as StudentGameProfile
         const lastDate = profileData.lastHomeworkDate
-          ? (profileData.lastHomeworkDate as any).toDate?.() || new Date(profileData.lastHomeworkDate as any)
+          ? (profileData.lastHomeworkDate as any).toDate?.() ||
+            new Date(profileData.lastHomeworkDate as any)
           : null
 
         const streakStatus = calculateStreakStatus(lastDate, profileData.currentStreak || 0)
@@ -674,12 +671,14 @@ export function useCompleteVerification() {
       }
     },
     onSuccess: (result, variables) => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.homework })
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.pendingHomework })
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tokenTransactions })
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.studentProgress(variables.studentId) })
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.streakData(variables.studentId) })
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.leaderboard })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.homework })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.pendingHomework })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tokenTransactions })
+      void queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.studentProgress(variables.studentId),
+      })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.streakData(variables.studentId) })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.leaderboard })
 
       toast.success(SUCCESS_MESSAGES.HOMEWORK_VERIFIED)
 

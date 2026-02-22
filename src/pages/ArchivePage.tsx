@@ -2,13 +2,15 @@ import { useState, useMemo } from 'react'
 import { Archive, Search, RotateCcw, Eye, Calendar, Users } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useDeletedStudents, useRestoreStudent } from '@/hooks/useStudents'
-import { formatDate, formatCurrency, getStatusColor } from '@/utils/formatters'
+import { formatDate, getStatusColor } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import StudentProfileModal from '@/components/StudentProfileModal'
 import { Student } from '@/types'
 import toast from 'react-hot-toast'
 
 export default function ArchivePage() {
   const { isAdmin } = useAuth()
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
   const { students: deletedStudents, loading } = useDeletedStudents()
   const restoreStudent = useRestoreStudent()
 
@@ -18,7 +20,9 @@ export default function ArchivePage() {
 
   // Filter deleted students based on search query
   const filteredStudents = useMemo(() => {
-    if (!searchQuery.trim()) {return deletedStudents}
+    if (!searchQuery.trim()) {
+      return deletedStudents
+    }
 
     const query = searchQuery.toLowerCase()
     return deletedStudents.filter(
@@ -79,7 +83,8 @@ export default function ArchivePage() {
             Архив на изтрити ученици
           </h1>
           <p className="text-gray-600 mt-2">
-            Преглед и възстановяване на изтрити студенти. Данните се съхраняват за история и счетоводство.
+            Преглед и възстановяване на изтрити студенти. Данните се съхраняват за история и
+            счетоводство.
           </p>
         </div>
       </div>

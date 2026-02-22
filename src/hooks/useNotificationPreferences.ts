@@ -123,7 +123,9 @@ export function useNotificationPreferences(userId?: string): UseNotificationPref
   // Update channels
   const updateChannels = useCallback(
     async (channels: Partial<NotificationChannels>) => {
-      if (!settings) {return}
+      if (!settings) {
+        return
+      }
       await saveSettings({
         channels: {
           ...settings.channels,
@@ -137,7 +139,9 @@ export function useNotificationPreferences(userId?: string): UseNotificationPref
   // Update preferences
   const updatePreferences = useCallback(
     async (preferences: Partial<NotificationPreferences>) => {
-      if (!settings) {return}
+      if (!settings) {
+        return
+      }
       await saveSettings({
         preferences: {
           ...settings.preferences,
@@ -151,7 +155,9 @@ export function useNotificationPreferences(userId?: string): UseNotificationPref
   // Update quiet hours
   const updateQuietHours = useCallback(
     async (quietHours: Partial<QuietHoursConfig>) => {
-      if (!settings) {return}
+      if (!settings) {
+        return
+      }
       await saveSettings({
         quietHours: {
           ...settings.quietHours,

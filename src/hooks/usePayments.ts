@@ -454,13 +454,13 @@ export function useAddPayment() {
       return docRef?.id
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.payments })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students }) // 🆕 Refresh students list
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.payments })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students }) // 🆕 Refresh students list
       toast?.success(SUCCESS_MESSAGES?.PAYMENT_ADDED)
     },
     onError: (error: Error) => {
       console.error('Error adding payment:', error)
-      toast?.error(ERROR_MESSAGES?.ADD_PAYMENT_ERROR + ': ' + error?.message)
+      toast?.error(ERROR_MESSAGES?.ADD_PAYMENT_ERROR)
     },
   })
 }
@@ -508,8 +508,8 @@ export function useUpdatePayment() {
       await updateDoc(docRef, updateData)
     },
     onSuccess: (_, variables) => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.payments })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.payment(variables?.id) })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.payments })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.payment(variables?.id) })
       toast?.success(SUCCESS_MESSAGES?.PAYMENT_UPDATED)
     },
     onError: (error: Error) => {
@@ -549,7 +549,7 @@ export function useDeletePayment() {
       await deleteDoc(docRef)
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.payments })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.payments })
       toast?.success(SUCCESS_MESSAGES?.PAYMENT_DELETED)
     },
     onError: (error: Error) => {
@@ -796,12 +796,12 @@ export function useBulkAddPayments() {
       await Promise?.all(promises)
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.payments })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.payments })
       toast?.success('Плащанията бяха добавени успешно!')
     },
     onError: (error: Error) => {
       console.error('Error bulk adding payments:', error)
-      toast?.error(ERROR_MESSAGES?.ADD_PAYMENT_ERROR + ': ' + error?.message)
+      toast?.error(ERROR_MESSAGES?.ADD_PAYMENT_ERROR)
     },
   })
 }

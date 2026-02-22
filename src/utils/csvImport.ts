@@ -1,6 +1,7 @@
 import Papa from 'papaparse'
 import { Student } from '@/types'
 import { Timestamp } from 'firebase/firestore'
+import { sanitizeString } from '@/utils/security'
 
 export interface CSVStudentRow {
   name: string
@@ -60,19 +61,19 @@ export function parseCSVFile(file: File): Promise<ImportResult> {
             // Validate status
             const status = row.status === 'inactive' ? 'inactive' : 'active'
 
-            // Create student object
+            // Create student object (sanitize all string inputs to prevent XSS)
             const student: Omit<Student, 'id' | 'createdAt' | 'createdBy'> = {
-              name: row?.name.trim(),
+              name: sanitizeString(row?.name?.trim() || ''),
               studentCode: '', // Will be auto-generated when saved
-              group: row?.group.trim(),
-              groups: [row?.group.trim()], // Initialize with the single group from CSV
-              studyType: row?.studyType.trim(),
+              group: sanitizeString(row?.group?.trim() || ''),
+              groups: [sanitizeString(row?.group?.trim() || '')], // Initialize with the single group from CSV
+              studyType: sanitizeString(row?.studyType?.trim() || ''),
               fee,
               feeEUR,
               dueDate: Timestamp?.fromDate(dueDate),
               status,
               parentIds: [], // Initialize as empty array
-              notes: row?.notes?.trim() || '',
+              notes: sanitizeString(row?.notes?.trim() || ''),
             }
 
             importResult?.success.push(student as Student)

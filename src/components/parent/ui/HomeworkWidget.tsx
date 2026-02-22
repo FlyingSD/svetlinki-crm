@@ -63,7 +63,9 @@ export function HomeworkWidget({
 
   // Calculate urgency
   const urgency = useMemo(() => {
-    if (loggedToday) {return null} // Already logged today
+    if (loggedToday) {
+      return null
+    } // Already logged today
     const hours = getHoursUntilMidnight()
     return formatTimeRemaining(hours)
   }, [loggedToday])
@@ -123,9 +125,7 @@ export function HomeworkWidget({
             </div>
             ДОМАШНО
           </h3>
-          <p className="sv-body text-sm text-white/85 mt-1">
-            {homework.title}
-          </p>
+          <p className="sv-body text-sm text-white/85 mt-1">{homework.title}</p>
 
           {/* Description */}
           {homework.description && (
@@ -140,9 +140,7 @@ export function HomeworkWidget({
           {streak >= 2 && (
             <div className="flex items-center gap-1.5 mt-1">
               <TrendingUp className="w-3 h-3 text-green-400" />
-              <p className="sv-label text-green-400">
-                {streak} дни подред → Бонус токени!
-              </p>
+              <p className="sv-label text-green-400">{streak} дни подред → Бонус токени!</p>
             </div>
           )}
         </div>
@@ -150,7 +148,9 @@ export function HomeworkWidget({
         {/* Progress counter */}
         <div className="text-right">
           <div className="sv-badge sv-badge-action">
-            <span className="sv-number">{homework.markedRows}/{homework.totalRows}</span>
+            <span className="sv-number">
+              {homework.markedRows}/{homework.totalRows}
+            </span>
             {homework.bonusRows && homework.bonusRows > 0 && (
               <span className="text-purple-400 ml-1">+{homework.bonusRows}</span>
             )}
@@ -177,28 +177,24 @@ export function HomeworkWidget({
 
       {/* Urgency banner - shows when not logged today */}
       {urgency && (
-        <div className={`sv-urgency mb-3 relative z-10 ${
-          urgency.urgent ? 'sv-urgency-high' : 'sv-urgency-low'
-        }`}>
+        <div
+          className={`sv-urgency mb-3 relative z-10 ${
+            urgency.urgent ? 'sv-urgency-high' : 'sv-urgency-low'
+          }`}
+        >
           {urgency.urgent ? (
             <AlertTriangle className="w-4 h-4 flex-shrink-0" />
           ) : (
             <Clock className="w-4 h-4 flex-shrink-0" />
           )}
-          <span className="sv-body font-bold">
-            {urgency.text}
-          </span>
-          <span className="sv-label text-white/75 ml-auto">
-            Запиши домашното си!
-          </span>
+          <span className="sv-body font-bold">{urgency.text}</span>
+          <span className="sv-label text-white/75 ml-auto">Запиши домашното си!</span>
         </div>
       )}
 
       {/* Input action - stacked layout for mobile */}
       <div className="bg-black/20 p-3 rounded-xl relative z-10 space-y-3">
-        <div className="sv-label text-white/70 text-center">
-          Днешни редове
-        </div>
+        <div className="sv-label text-white/70 text-center">Днешни редове</div>
         <div className="flex items-center gap-2">
           <motion.button
             whileTap={{ scale: 0.9 }}
@@ -210,9 +206,7 @@ export function HomeworkWidget({
           >
             <Minus className="w-5 h-5" />
           </motion.button>
-          <div className="sv-counter-display flex-1">
-            {todayRows}
-          </div>
+          <div className="sv-counter-display flex-1">{todayRows}</div>
           <motion.button
             whileTap={{ scale: 0.9 }}
             onClick={() => {
@@ -241,15 +235,15 @@ export function HomeworkWidget({
           {homework.bonusRows && homework.bonusRows > 0 && (
             <span className="text-purple-400"> +{homework.bonusRows} бонус</span>
           )}
-          {pendingTokens > 0 && (
-            <span className="sv-text-progress"> ({pendingTokens} чакащи)</span>
-          )}
+          {pendingTokens > 0 && <span className="sv-text-progress"> ({pendingTokens} чакащи)</span>}
         </span>
         <span>
           {isComplete ? (
             <span className="sv-text-progress font-bold">✓ Всичко готово!</span>
           ) : (
-            <>Остават: <span className="sv-number">{remaining}</span> реда</>
+            <>
+              Остават: <span className="sv-number">{remaining}</span> реда
+            </>
           )}
         </span>
       </div>

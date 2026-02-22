@@ -52,11 +52,21 @@ const expensesCollection = collection(db, COLLECTIONS?.EXPENSES)
  * ```
  */
 export function useExpenses() {
+  const { isAdmin } = useAuth()
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<Error | null>(null)
 
   useEffect(() => {
+    // 🔒 SECURITY: Expenses are admin-only (salaries, rent, vendor costs)
+    // Non-admin users get empty array immediately - no Firestore query
+    if (!isAdmin) {
+      setExpenses([])
+      setLoading(false)
+      setError(null)
+      return
+    }
+
     const q = query(expensesCollection, orderBy('date', 'desc'))
     const unsubscribe = onSnapshot(
       q,
@@ -73,7 +83,7 @@ export function useExpenses() {
       )
     )
     return () => unsubscribe()
-  }, [])
+  }, [isAdmin])
 
   return { expenses, loading, error }
 }
@@ -125,7 +135,7 @@ export function useAddExpense() {
       return docRef?.id
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.expenses })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.expenses })
       toast?.success(SUCCESS_MESSAGES?.EXPENSE_ADDED)
     },
   })
@@ -183,7 +193,7 @@ export function useUpdateExpense() {
       await updateDoc(docRef, updateData)
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.expenses })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.expenses })
       toast?.success(SUCCESS_MESSAGES?.EXPENSE_UPDATED)
     },
     onError: createMutationErrorHandler('updating expense', ERROR_MESSAGES?.UPDATE_EXPENSE_ERROR),
@@ -241,7 +251,7 @@ export function useDeleteExpense() {
       await deleteDoc(docRef)
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.expenses })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.expenses })
       toast?.success(SUCCESS_MESSAGES?.EXPENSE_DELETED)
     },
     onError: createMutationErrorHandler('deleting expense', ERROR_MESSAGES?.DELETE_EXPENSE_ERROR),

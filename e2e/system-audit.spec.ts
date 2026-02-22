@@ -24,9 +24,9 @@ const BASE_URL = 'https://your-firebase-project.web.app'
 
 const ACCOUNTS = {
   admin: {
-    email: 'admin@example.com',
-    password: 'REDACTED_PASSWORD',
-    loginUrl: '/sys'
+    email: process.env.E2E_ADMIN_EMAIL || '',
+    password: process.env.E2E_ADMIN_PASSWORD || '',
+    loginUrl: '/sys',
   },
   // TODO: Добави teacher и parent акаунти
   // teacher: { email: '', password: '', loginUrl: '/teacher-login' },
@@ -51,7 +51,7 @@ function logResult(result: AuditResult) {
     PASS: '✅',
     FAIL: '❌',
     SKIP: '⏭️',
-    BUG: '🐛'
+    BUG: '🐛',
   }[result.status]
   console.log(`${emoji} [${result.category}] ${result.test}: ${result.status}`)
   if (result.notes) console.log(`   Notes: ${result.notes}`)
@@ -108,7 +108,7 @@ async function navigateTo(page: Page, path: string) {
 async function takeScreenshot(page: Page, name: string) {
   await page.screenshot({
     path: `e2e/screenshots/audit-${name}.png`,
-    fullPage: true
+    fullPage: true,
   })
 }
 
@@ -129,7 +129,7 @@ test.describe('🔐 ADMIN Role Tests', () => {
       test: 'Stats cards visible',
       expected: '4+ cards',
       actual: `${statsCards} cards`,
-      status: statsCards >= 4 ? 'PASS' : 'FAIL'
+      status: statsCards >= 4 ? 'PASS' : 'FAIL',
     })
 
     // Check financial data visible (admin only)
@@ -139,7 +139,7 @@ test.describe('🔐 ADMIN Role Tests', () => {
       test: 'Financial data visible for admin',
       expected: 'Revenue visible',
       actual: revenueVisible ? 'Visible' : 'Hidden',
-      status: revenueVisible ? 'PASS' : 'FAIL'
+      status: revenueVisible ? 'PASS' : 'FAIL',
     })
 
     // Check overdue payments section
@@ -149,7 +149,7 @@ test.describe('🔐 ADMIN Role Tests', () => {
       test: 'Overdue payments section',
       expected: 'Section visible',
       actual: overdueSection ? 'Visible' : 'Hidden',
-      status: overdueSection ? 'PASS' : 'FAIL'
+      status: overdueSection ? 'PASS' : 'FAIL',
     })
 
     // BUG CHECK: Are overdue payments clickable?
@@ -166,9 +166,9 @@ test.describe('🔐 ADMIN Role Tests', () => {
         category: 'Dashboard',
         test: 'Overdue payment clickable',
         expected: 'Opens modal or navigates to student',
-        actual: modalOpened ? 'Modal opened' : (urlChanged ? 'Navigated' : 'Nothing happened'),
-        status: (modalOpened || urlChanged) ? 'PASS' : 'BUG',
-        notes: 'BASI.md казва че това е проблем'
+        actual: modalOpened ? 'Modal opened' : urlChanged ? 'Navigated' : 'Nothing happened',
+        status: modalOpened || urlChanged ? 'PASS' : 'BUG',
+        notes: 'BASI.md казва че това е проблем',
       })
     }
 
@@ -186,7 +186,7 @@ test.describe('🔐 ADMIN Role Tests', () => {
       expected: 'Students visible',
       actual: `${studentRows} students`,
       status: studentRows > 0 ? 'PASS' : 'SKIP',
-      notes: studentRows === 0 ? 'No test data' : undefined
+      notes: studentRows === 0 ? 'No test data' : undefined,
     })
 
     // Check if "Add Student" button exists
@@ -195,8 +195,8 @@ test.describe('🔐 ADMIN Role Tests', () => {
       category: 'Students',
       test: 'Add student button',
       expected: 'Button visible',
-      actual: await addButton.isVisible() ? 'Visible' : 'Hidden',
-      status: await addButton.isVisible() ? 'PASS' : 'FAIL'
+      actual: (await addButton.isVisible()) ? 'Visible' : 'Hidden',
+      status: (await addButton.isVisible()) ? 'PASS' : 'FAIL',
     })
 
     // Click on first student row
@@ -213,12 +213,14 @@ test.describe('🔐 ADMIN Role Tests', () => {
         test: 'Click student opens profile',
         expected: 'Profile modal opens',
         actual: modalOpen ? 'Modal opened' : 'Nothing happened',
-        status: modalOpen ? 'PASS' : 'BUG'
+        status: modalOpen ? 'PASS' : 'BUG',
       })
 
       // If modal is open, check for "Pay" button
       if (modalOpen) {
-        const payButton = page.locator('[role="dialog"]').locator('button:has-text("Плати"), button:has-text("Pay")')
+        const payButton = page
+          .locator('[role="dialog"]')
+          .locator('button:has-text("Плати"), button:has-text("Pay")')
         const hasPayButton = await payButton.isVisible()
 
         logResult({
@@ -227,7 +229,7 @@ test.describe('🔐 ADMIN Role Tests', () => {
           expected: 'Pay button visible',
           actual: hasPayButton ? 'Has button' : 'No button',
           status: hasPayButton ? 'PASS' : 'BUG',
-          notes: 'BASI.md казва че това липсва'
+          notes: 'BASI.md казва че това липсва',
         })
 
         // Close modal
@@ -251,21 +253,23 @@ test.describe('🔐 ADMIN Role Tests', () => {
       test: 'Student dueDate before payment',
       expected: 'Date visible',
       actual: dueDateBefore || 'Not found',
-      status: dueDateBefore ? 'PASS' : 'SKIP'
+      status: dueDateBefore ? 'PASS' : 'SKIP',
     })
 
     // Navigate to payments
     await navigateTo(page, '/payments')
 
     // Check if we can create a payment
-    const addPaymentBtn = page.locator('button:has-text("Добави плащане"), button:has-text("Ново плащане")').first()
+    const addPaymentBtn = page
+      .locator('button:has-text("Добави плащане"), button:has-text("Ново плащане")')
+      .first()
 
     logResult({
       category: 'Payments',
       test: 'Add payment button',
       expected: 'Button visible',
-      actual: await addPaymentBtn.isVisible() ? 'Visible' : 'Hidden',
-      status: await addPaymentBtn.isVisible() ? 'PASS' : 'FAIL'
+      actual: (await addPaymentBtn.isVisible()) ? 'Visible' : 'Hidden',
+      status: (await addPaymentBtn.isVisible()) ? 'PASS' : 'FAIL',
     })
 
     await takeScreenshot(page, 'payments-admin')
@@ -280,7 +284,7 @@ test.describe('🔐 ADMIN Role Tests', () => {
       expected: 'dueDate += 1 month',
       actual: 'NEEDS MANUAL TEST',
       status: 'SKIP',
-      notes: 'User reports this may not work correctly'
+      notes: 'User reports this may not work correctly',
     })
   })
 
@@ -295,7 +299,7 @@ test.describe('🔐 ADMIN Role Tests', () => {
       test: 'Parents list loads',
       expected: 'Parents visible',
       actual: `${parentRows} parents`,
-      status: parentRows > 0 ? 'PASS' : 'SKIP'
+      status: parentRows > 0 ? 'PASS' : 'SKIP',
     })
 
     if (parentRows > 0) {
@@ -305,7 +309,7 @@ test.describe('🔐 ADMIN Role Tests', () => {
 
       // Try to find clickable child links
       const childLinks = childrenCell.locator('a, button, [role="button"]')
-      const hasClickableChildren = await childLinks.count() > 0
+      const hasClickableChildren = (await childLinks.count()) > 0
 
       logResult({
         category: 'Parents',
@@ -313,7 +317,7 @@ test.describe('🔐 ADMIN Role Tests', () => {
         expected: 'Clickable links to child profiles',
         actual: hasClickableChildren ? 'Clickable' : 'Not clickable',
         status: hasClickableChildren ? 'PASS' : 'BUG',
-        notes: 'BASI.md казва че това липсва'
+        notes: 'BASI.md казва че това липсва',
       })
 
       // Check if there's a payments section/tab
@@ -322,15 +326,17 @@ test.describe('🔐 ADMIN Role Tests', () => {
 
       const modalOpen = await page.locator('[role="dialog"]').isVisible()
       if (modalOpen) {
-        const paymentsTab = page.locator('[role="dialog"]').locator('text=Плащания, text=Payments, button:has-text("Плащания")')
+        const paymentsTab = page
+          .locator('[role="dialog"]')
+          .locator('text=Плащания, text=Payments, button:has-text("Плащания")')
 
         logResult({
           category: 'Parents',
           test: 'Parent modal shows children payments',
           expected: 'Payments section visible',
-          actual: await paymentsTab.isVisible() ? 'Has section' : 'No section',
-          status: await paymentsTab.isVisible() ? 'PASS' : 'BUG',
-          notes: 'BASI.md казва че това липсва'
+          actual: (await paymentsTab.isVisible()) ? 'Has section' : 'No section',
+          status: (await paymentsTab.isVisible()) ? 'PASS' : 'BUG',
+          notes: 'BASI.md казва че това липсва',
         })
 
         await page.keyboard.press('Escape')
@@ -351,7 +357,7 @@ test.describe('🔐 ADMIN Role Tests', () => {
       test: 'Groups list loads',
       expected: 'Groups visible',
       actual: `${groupCards} groups`,
-      status: groupCards > 0 ? 'PASS' : 'SKIP'
+      status: groupCards > 0 ? 'PASS' : 'SKIP',
     })
 
     if (groupCards > 0) {
@@ -369,8 +375,8 @@ test.describe('🔐 ADMIN Role Tests', () => {
         test: 'Click group shows students',
         expected: 'Students list visible',
         actual: studentsVisible || studentListVisible ? 'Shows students' : 'No students shown',
-        status: (studentsVisible || studentListVisible) ? 'PASS' : 'BUG',
-        notes: 'BASI.md казва че това липсва'
+        status: studentsVisible || studentListVisible ? 'PASS' : 'BUG',
+        notes: 'BASI.md казва че това липсва',
       })
     }
 
@@ -393,9 +399,9 @@ test.describe('🔐 ADMIN Role Tests', () => {
         category: 'Discounts',
         test: 'Student name is clickable',
         expected: 'Clickable link to profile',
-        actual: await studentLink.count() > 0 ? 'Clickable' : 'Not clickable',
-        status: await studentLink.count() > 0 ? 'PASS' : 'BUG',
-        notes: 'BASI.md казва че това липсва'
+        actual: (await studentLink.count()) > 0 ? 'Clickable' : 'Not clickable',
+        status: (await studentLink.count()) > 0 ? 'PASS' : 'BUG',
+        notes: 'BASI.md казва че това липсва',
       })
     } else {
       logResult({
@@ -403,7 +409,7 @@ test.describe('🔐 ADMIN Role Tests', () => {
         test: 'Discounts list',
         expected: 'Discounts visible',
         actual: 'No discounts',
-        status: 'SKIP'
+        status: 'SKIP',
       })
     }
 
@@ -415,7 +421,9 @@ test.describe('🔐 ADMIN Role Tests', () => {
     await page.waitForTimeout(1000)
 
     // Check users tab
-    const usersTab = page.locator('button:has-text("Потребители"), button:has-text("Users")').first()
+    const usersTab = page
+      .locator('button:has-text("Потребители"), button:has-text("Users")')
+      .first()
     if (await usersTab.isVisible()) {
       await usersTab.click()
       await page.waitForTimeout(500)
@@ -427,7 +435,7 @@ test.describe('🔐 ADMIN Role Tests', () => {
         expected: 'Real users from Firestore',
         actual: `${userRows} users`,
         status: userRows > 0 ? 'PASS' : 'FAIL',
-        notes: 'Преди беше hardcoded'
+        notes: 'Преди беше hardcoded',
       })
     }
 
@@ -444,7 +452,7 @@ test.describe('🔐 ADMIN Role Tests', () => {
         expected: 'Real logs from activity_logs collection',
         actual: `${logRows} logs`,
         status: logRows > 0 ? 'PASS' : 'FAIL',
-        notes: 'Преди беше hardcoded'
+        notes: 'Преди беше hardcoded',
       })
     }
 
@@ -463,10 +471,10 @@ test.afterAll(async () => {
   console.log('═══════════════════════════════════════════════════════')
   console.log('')
 
-  const passed = auditResults.filter(r => r.status === 'PASS').length
-  const failed = auditResults.filter(r => r.status === 'FAIL').length
-  const bugs = auditResults.filter(r => r.status === 'BUG').length
-  const skipped = auditResults.filter(r => r.status === 'SKIP').length
+  const passed = auditResults.filter((r) => r.status === 'PASS').length
+  const failed = auditResults.filter((r) => r.status === 'FAIL').length
+  const bugs = auditResults.filter((r) => r.status === 'BUG').length
+  const skipped = auditResults.filter((r) => r.status === 'SKIP').length
 
   console.log(`✅ PASS: ${passed}`)
   console.log(`❌ FAIL: ${failed}`)
@@ -477,24 +485,28 @@ test.afterAll(async () => {
   if (bugs > 0) {
     console.log('🐛 BUGS FOUND (логически проблеми):')
     console.log('─────────────────────────────────────')
-    auditResults.filter(r => r.status === 'BUG').forEach(r => {
-      console.log(`  [${r.category}] ${r.test}`)
-      console.log(`    Expected: ${r.expected}`)
-      console.log(`    Actual: ${r.actual}`)
-      if (r.notes) console.log(`    Notes: ${r.notes}`)
-      console.log('')
-    })
+    auditResults
+      .filter((r) => r.status === 'BUG')
+      .forEach((r) => {
+        console.log(`  [${r.category}] ${r.test}`)
+        console.log(`    Expected: ${r.expected}`)
+        console.log(`    Actual: ${r.actual}`)
+        if (r.notes) console.log(`    Notes: ${r.notes}`)
+        console.log('')
+      })
   }
 
   if (failed > 0) {
     console.log('❌ FAILURES (технически проблеми):')
     console.log('────────────────────────────────────')
-    auditResults.filter(r => r.status === 'FAIL').forEach(r => {
-      console.log(`  [${r.category}] ${r.test}`)
-      console.log(`    Expected: ${r.expected}`)
-      console.log(`    Actual: ${r.actual}`)
-      console.log('')
-    })
+    auditResults
+      .filter((r) => r.status === 'FAIL')
+      .forEach((r) => {
+        console.log(`  [${r.category}] ${r.test}`)
+        console.log(`    Expected: ${r.expected}`)
+        console.log(`    Actual: ${r.actual}`)
+        console.log('')
+      })
   }
 
   console.log('═══════════════════════════════════════════════════════')

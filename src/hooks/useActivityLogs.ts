@@ -91,9 +91,7 @@ export function useActivityLogs(filters?: AuditLogFilters, pageSize = 50) {
       // Filter by date range
       if (filters?.dateFrom) {
         const fromTimestamp =
-          filters.dateFrom instanceof Date
-            ? Timestamp.fromDate(filters.dateFrom)
-            : filters.dateFrom
+          filters.dateFrom instanceof Date ? Timestamp.fromDate(filters.dateFrom) : filters.dateFrom
         constraints.push(where('timestamp', '>=', fromTimestamp))
       }
 

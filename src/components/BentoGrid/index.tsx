@@ -6,17 +6,17 @@ export type BentoItem = {
   id: string | number
   title?: string
   element: React.ReactNode
-  width: number  // How many columns to span (1-4)
+  width: number // How many columns to span (1-4)
   height: number // How many rows to span (1-3)
   className?: string
 }
 
 export type BentoGridProps = {
   items: BentoItem[]
-  gridCols?: number  // Default 4 for desktop
+  gridCols?: number // Default 4 for desktop
   rowHeight?: number // Default 120px
   className?: string
-  gap?: number       // Gap in rem
+  gap?: number // Gap in rem
 }
 
 // Glass Card wrapper with Svetlinki styling
@@ -77,10 +77,7 @@ export const BentoGrid = ({
       {items.map((item) => (
         <div
           key={item.id}
-          className={cn(
-            'bento-item overflow-hidden',
-            item.className
-          )}
+          className={cn('bento-item overflow-hidden', item.className)}
           style={{
             gridColumn: `span ${item.width}`,
             gridRow: `span ${item.height}`,
@@ -159,14 +156,14 @@ export const StatCard = ({
       </div>
       <div className="mt-2">
         <div className={cn('text-3xl font-bold', textColor)}>{value}</div>
-        {subtitle && (
-          <div className={cn(subtleColor, 'text-sm mt-1')}>{subtitle}</div>
-        )}
+        {subtitle && <div className={cn(subtleColor, 'text-sm mt-1')}>{subtitle}</div>}
         {trend && (
-          <div className={cn(
-            'text-sm mt-1 flex items-center gap-1 font-semibold',
-            trend.isPositive ? 'text-green-600' : 'text-red-600'
-          )}>
+          <div
+            className={cn(
+              'text-sm mt-1 flex items-center gap-1 font-semibold',
+              trend.isPositive ? 'text-green-600' : 'text-red-600'
+            )}
+          >
             {trend.isPositive ? '↑' : '↓'} {Math.abs(trend.value)}%
           </div>
         )}

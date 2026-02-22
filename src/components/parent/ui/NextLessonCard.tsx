@@ -28,19 +28,21 @@ interface NextLessonCardProps {
 
 // Map Bulgarian day names to day indices (0 = Sunday)
 const dayNameToIndex: Record<string, number> = {
-  'Неделя': 0,
-  'Понеделник': 1,
-  'Вторник': 2,
-  'Сряда': 3,
-  'Четвъртък': 4,
-  'Петък': 5,
-  'Събота': 6,
+  Неделя: 0,
+  Понеделник: 1,
+  Вторник: 2,
+  Сряда: 3,
+  Четвъртък: 4,
+  Петък: 5,
+  Събота: 6,
 }
 
 export function NextLessonCard({ schedule }: NextLessonCardProps) {
   // Calculate next lesson date/time
   const nextLesson = useMemo(() => {
-    if (!schedule || schedule.length === 0) {return null}
+    if (!schedule || schedule.length === 0) {
+      return null
+    }
 
     const now = new Date()
     const currentDayIndex = now.getDay()
@@ -59,7 +61,9 @@ export function NextLessonCard({ schedule }: NextLessonCardProps) {
     // Check each schedule item
     for (const scheduleItem of schedule) {
       const targetDayIndex = dayNameToIndex[scheduleItem.dayOfWeek]
-      if (targetDayIndex === undefined) {continue}
+      if (targetDayIndex === undefined) {
+        continue
+      }
 
       // Parse start time
       const [hours, minutes] = scheduleItem.startTime.split(':').map(Number)
@@ -69,7 +73,8 @@ export function NextLessonCard({ schedule }: NextLessonCardProps) {
 
       // If it's today, check if the lesson time hasn't passed
       if (daysUntil === 0) {
-        const lessonPassed = currentHour > hours || (currentHour === hours && currentMinute >= minutes)
+        const lessonPassed =
+          currentHour > hours || (currentHour === hours && currentMinute >= minutes)
         if (lessonPassed) {
           daysUntil = 7 // Next week
         }
@@ -147,13 +152,13 @@ export function NextLessonCard({ schedule }: NextLessonCardProps) {
             <span className="font-medium">{nextLesson.dayOfWeek}</span>
             <span className="text-white/50">•</span>
             <Clock className="w-3 h-3" />
-            <span>{nextLesson.startTime} - {nextLesson.endTime}</span>
+            <span>
+              {nextLesson.startTime} - {nextLesson.endTime}
+            </span>
           </div>
 
           {/* Relative time */}
-          <div className="text-xs text-white/70 mt-0.5 capitalize">
-            {relativeTime}
-          </div>
+          <div className="text-xs text-white/70 mt-0.5 capitalize">{relativeTime}</div>
 
           {/* Location */}
           {nextLesson.location && (

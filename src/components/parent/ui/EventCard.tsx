@@ -53,17 +53,12 @@ export function EventCard({
         className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
         style={{ backgroundColor: `${color}20` }}
       >
-        <CalendarDays
-          className="w-5 h-5"
-          style={{ color }}
-        />
+        <CalendarDays className="w-5 h-5" style={{ color }} />
       </div>
 
       {/* Event details */}
       <div className="flex-1 min-w-0">
-        <div className="font-bold text-white text-sm truncate">
-          {title}
-        </div>
+        <div className="font-bold text-white text-sm truncate">{title}</div>
         <div className="flex items-center gap-2 text-xs text-white/70 mt-0.5">
           <Clock className="w-3 h-3" />
           <span>{formatDate(startTime)}</span>
@@ -71,9 +66,7 @@ export function EventCard({
           <span>{timeStr}</span>
         </div>
         {/* Relative time */}
-        <div className="text-[10px] text-white/60 mt-0.5 capitalize">
-          {relativeTime}
-        </div>
+        <div className="text-[10px] text-white/60 mt-0.5 capitalize">{relativeTime}</div>
         {/* Location */}
         {location && (
           <div className="flex items-center gap-1 text-xs text-white/70 mt-0.5">
@@ -145,11 +138,12 @@ export function EventsSection({ events, loading }: EventsSectionProps) {
       ) : events.length > 0 ? (
         <div className="space-y-2">
           {events.map((event, index) => {
-            const eventDate = event.startTime instanceof Date
-              ? event.startTime
-              : event.startTime && 'toDate' in event.startTime
-                ? event.startTime.toDate()
-                : new Date()
+            const eventDate =
+              event.startTime instanceof Date
+                ? event.startTime
+                : event.startTime && 'toDate' in event.startTime
+                  ? event.startTime.toDate()
+                  : new Date()
 
             return (
               <EventCard

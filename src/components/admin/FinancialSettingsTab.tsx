@@ -1,6 +1,14 @@
 import { useState, useEffect } from 'react'
 import { DollarSign, Percent, FileText, Calendar, Save, Wrench, Trash2 } from 'lucide-react'
-import { doc, getDoc, setDoc, serverTimestamp, collection, getDocs, updateDoc } from 'firebase/firestore'
+import {
+  doc,
+  getDoc,
+  setDoc,
+  serverTimestamp,
+  collection,
+  getDocs,
+  updateDoc,
+} from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { COLLECTIONS } from '@/lib/collections'
 import { useAuth } from '@/hooks/useAuth'
@@ -12,8 +20,8 @@ import { cleanExpiredDiscounts } from '@/utils/cleanExpiredDiscounts'
 interface FinancialSettings {
   // Currency
   defaultCurrency: 'BGN' | 'EUR'
-  exchangeRateBGNtoEUR: number
-  exchangeRateEURtoBGN: number
+  exchangeRateBGNToEUR: number
+  exchangeRateEURToBGN: number
   showBothCurrencies: boolean
   lastExchangeRateUpdate?: Date
 
@@ -36,10 +44,10 @@ interface FinancialSettings {
 }
 
 const DEFAULT_SETTINGS: FinancialSettings = {
-  defaultCurrency: 'BGN',
-  exchangeRateBGNtoEUR: 1.95583, // Fixed rate by Bulgarian National Bank
-  exchangeRateEURtoBGN: 0.5113,
-  showBothCurrencies: false,
+  defaultCurrency: 'BGN', // Primary currency is BGN (Bulgarian Lev)
+  exchangeRateBGNToEUR: 1.95583, // Fixed rate by Bulgarian National Bank (1 EUR = 1.95583 BGN)
+  exchangeRateEURToBGN: 0.5113,
+  showBothCurrencies: true, // Show both currencies (BGN first, EUR in parentheses)
   vatRate: 20,
   vatEnabled: true,
   companyVATNumber: '',
@@ -59,7 +67,7 @@ export default function FinancialSettingsTab() {
   const [repairing, setRepairing] = useState(false)
 
   useEffect(() => {
-    loadSettings()
+    void loadSettings()
   }, [])
 
   const loadSettings = async () => {
@@ -85,7 +93,7 @@ export default function FinancialSettingsTab() {
     }
 
     // Validation
-    if (settings.exchangeRateBGNtoEUR <= 0 || settings.exchangeRateEURtoBGN <= 0) {
+    if (settings.exchangeRateBGNToEUR <= 0 || settings.exchangeRateEURToBGN <= 0) {
       toast.error('Валутните курсове трябва да са положителни числа')
       return
     }
@@ -127,7 +135,7 @@ export default function FinancialSettingsTab() {
         {
           currency: {
             primaryCurrency: settings.defaultCurrency,
-            bgnToEurRate: settings.exchangeRateBGNtoEUR,
+            bgnToEurRate: settings.exchangeRateBGNToEUR,
             showBothCurrencies: settings.showBothCurrencies,
           },
           updatedBy: user.uid,
@@ -145,18 +153,18 @@ export default function FinancialSettingsTab() {
     }
   }
 
-  const handleExchangeRateChange = (field: 'BGNtoEUR' | 'EURtoBGN', value: number) => {
-    if (field === 'BGNtoEUR') {
+  const handleExchangeRateChange = (field: 'BGNToEUR' | 'EURToBGN', value: number) => {
+    if (field === 'BGNToEUR') {
       setSettings({
         ...settings,
-        exchangeRateBGNtoEUR: value,
-        exchangeRateEURtoBGN: value > 0 ? parseFloat((1 / value).toFixed(4)) : 0,
+        exchangeRateBGNToEUR: value,
+        exchangeRateEURToBGN: value > 0 ? parseFloat((1 / value).toFixed(4)) : 0,
       })
     } else {
       setSettings({
         ...settings,
-        exchangeRateEURtoBGN: value,
-        exchangeRateBGNtoEUR: value > 0 ? parseFloat((1 / value).toFixed(4)) : 0,
+        exchangeRateEURToBGN: value,
+        exchangeRateBGNToEUR: value > 0 ? parseFloat((1 / value).toFixed(4)) : 0,
       })
     }
   }
@@ -219,8 +227,12 @@ export default function FinancialSettingsTab() {
         }
 
         // Check if student already has this discount linked
-        if (student.discountId === discount.id && student.baseFee && student.baseFee > student.fee) {
-          console.log(`✅ Student ${student.name} already has discount ${discount.id} linked`)
+        if (
+          student.discountId === discount.id &&
+          student.baseFee &&
+          student.baseFee > student.fee
+        ) {
+          console.log(`Student ${student.id} already has discount ${discount.id} linked`)
           continue
         }
 
@@ -256,7 +268,7 @@ export default function FinancialSettingsTab() {
         })
 
         console.log(
-          `✅ Linked discount ${discount.id} to ${student.name}: baseFee=${originalBaseFee}, fee=${discountedFee}`
+          `Linked discount ${discount.id} to student ${student.id}: baseFee=${originalBaseFee}, fee=${discountedFee}`
         )
         linkedCount++
       }
@@ -363,7 +375,7 @@ export default function FinancialSettingsTab() {
           const discount = discounts.find((d) => d.id === student.discountId)
 
           if (!discount) {
-            console.warn(`Student ${student.name} has invalid discountId: ${student.discountId}`)
+            console.warn(`Student ${student.id} has invalid discountId: ${student.discountId}`)
             skippedCount++
             continue
           }
@@ -392,7 +404,9 @@ export default function FinancialSettingsTab() {
             updatedBy: user.uid,
           })
 
-          console.log(`✅ Repaired ${student.name}: fee=${student.fee}, baseFee=${calculatedBaseFee}`)
+          console.log(
+            `Repaired student ${student.id}: fee=${student.fee}, baseFee=${calculatedBaseFee}`
+          )
           repairedCount++
         }
       }
@@ -465,12 +479,14 @@ export default function FinancialSettingsTab() {
               type="number"
               step="0.0001"
               min="0"
-              value={settings.exchangeRateBGNtoEUR}
-              onChange={(e) => handleExchangeRateChange('BGNtoEUR', parseFloat(e.target.value))}
+              value={settings.exchangeRateBGNToEUR}
+              onChange={(e) => handleExchangeRateChange('BGNToEUR', parseFloat(e.target.value))}
               className="input"
               placeholder="1.9600"
             />
-            <p className="text-xs text-gray-500 mt-1">1 BGN = {settings.exchangeRateBGNtoEUR} EUR</p>
+            <p className="text-xs text-gray-500 mt-1">
+              1 BGN = {settings.exchangeRateBGNToEUR} EUR
+            </p>
           </div>
 
           <div>
@@ -479,18 +495,20 @@ export default function FinancialSettingsTab() {
               type="number"
               step="0.0001"
               min="0"
-              value={settings.exchangeRateEURtoBGN}
-              onChange={(e) => handleExchangeRateChange('EURtoBGN', parseFloat(e.target.value))}
+              value={settings.exchangeRateEURToBGN}
+              onChange={(e) => handleExchangeRateChange('EURToBGN', parseFloat(e.target.value))}
               className="input"
               placeholder="0.5102"
             />
-            <p className="text-xs text-gray-500 mt-1">1 EUR = {settings.exchangeRateEURtoBGN} BGN</p>
+            <p className="text-xs text-gray-500 mt-1">
+              1 EUR = {settings.exchangeRateEURToBGN} BGN
+            </p>
           </div>
 
           <div className="flex items-end">
             <button
               onClick={() => {
-                handleExchangeRateChange('BGNtoEUR', 1.95583)
+                handleExchangeRateChange('BGNToEUR', 1.95583)
                 toast.success('Курсът е актуализиран към фиксирания курс на БНБ')
               }}
               className="btn btn-ghost w-full"
@@ -504,7 +522,9 @@ export default function FinancialSettingsTab() {
         <div className="mt-4 flex items-center justify-between p-4 bg-gray-50 rounded-lg">
           <div>
             <p className="font-medium text-gray-900">Показвай и двете валути</p>
-            <p className="text-sm text-gray-600">Показва суми в BGN и EUR едновременно в интерфейса</p>
+            <p className="text-sm text-gray-600">
+              Показва суми в BGN и EUR едновременно в интерфейса
+            </p>
           </div>
           <label className="relative inline-flex items-center cursor-pointer">
             <input
@@ -686,12 +706,8 @@ export default function FinancialSettingsTab() {
           <div className="p-4 bg-white rounded-lg border border-blue-300">
             <h4 className="font-medium text-gray-900 mb-2">Какво прави този инструмент?</h4>
             <ul className="text-sm text-gray-700 space-y-2 list-disc list-inside">
-              <li>
-                Прегледа всички отстъпки в системата
-              </li>
-              <li>
-                Намира учениците към които са създадени
-              </li>
+              <li>Прегледа всички отстъпки в системата</li>
+              <li>Намира учениците към които са създадени</li>
               <li>
                 Добавя <code>discountId</code> и изчислява <code>baseFee</code> автоматично
               </li>
@@ -701,7 +717,8 @@ export default function FinancialSettingsTab() {
 
           <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
             <p className="text-sm text-amber-800">
-              <strong>Стартирай това първо!</strong> Този инструмент свързва съществуващите отстъпки с учениците.
+              <strong>Стартирай това първо!</strong> Този инструмент свързва съществуващите отстъпки
+              с учениците.
             </p>
           </div>
 
@@ -741,8 +758,12 @@ export default function FinancialSettingsTab() {
             <Trash2 className="w-6 h-6 text-red-600" />
           </div>
           <div>
-            <h3 className="text-lg font-semibold text-gray-900">🧹 Почистване на изтекли отстъпки</h3>
-            <p className="text-sm text-gray-600">Автоматично премахва изтеклите отстъпки и връща оригиналните цени</p>
+            <h3 className="text-lg font-semibold text-gray-900">
+              🧹 Почистване на изтекли отстъпки
+            </h3>
+            <p className="text-sm text-gray-600">
+              Автоматично премахва изтеклите отстъпки и връща оригиналните цени
+            </p>
           </div>
         </div>
 
@@ -752,15 +773,22 @@ export default function FinancialSettingsTab() {
             <ul className="text-sm text-gray-700 space-y-2 list-disc list-inside">
               <li>Проверява всички ученици с активни отстъпки</li>
               <li>Намира отстъпки с изтекъл краен срок</li>
-              <li>Връща оригиналната <code>baseFee</code> цена като текуща <code>fee</code></li>
-              <li>Премахва връзката <code>discountId</code> от ученика</li>
-              <li>Деактивира изтеклите отстъпки (<code>isActive: false</code>)</li>
+              <li>
+                Връща оригиналната <code>baseFee</code> цена като текуща <code>fee</code>
+              </li>
+              <li>
+                Премахва връзката <code>discountId</code> от ученика
+              </li>
+              <li>
+                Деактивира изтеклите отстъпки (<code>isActive: false</code>)
+              </li>
             </ul>
           </div>
 
           <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
             <p className="text-sm text-amber-800">
-              <strong>Препоръчително:</strong> Изпълнявайте периодично (месечно) за поддържане на чисти данни.
+              <strong>Препоръчително:</strong> Изпълнявайте периодично (месечно) за поддържане на
+              чисти данни.
             </p>
           </div>
 
@@ -800,7 +828,9 @@ export default function FinancialSettingsTab() {
           </div>
           <div>
             <h3 className="text-lg font-semibold text-gray-900">🚑 Поправка на базови цени</h3>
-            <p className="text-sm text-gray-600">Инструмент за коригиране на некоректни baseFee записи</p>
+            <p className="text-sm text-gray-600">
+              Инструмент за коригиране на некоректни baseFee записи
+            </p>
           </div>
         </div>
 
@@ -812,7 +842,8 @@ export default function FinancialSettingsTab() {
                 Проверява всички ученици с активни отстъпки (<code>discountId</code>)
               </li>
               <li>
-                Намира записи където <code>baseFee</code> == <code>fee</code> или липсва <code>baseFee</code>
+                Намира записи където <code>baseFee</code> == <code>fee</code> или липсва{' '}
+                <code>baseFee</code>
               </li>
               <li>
                 Обратно изчислява коректния <code>baseFee</code> на базата на дефинираната отстъпка
@@ -823,7 +854,8 @@ export default function FinancialSettingsTab() {
 
           <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
             <p className="text-sm text-blue-800">
-              <strong>Стартирай това второ!</strong> Този инструмент поправя grешни baseFee стойности при вече свързани отстъпки.
+              <strong>Стартирай това второ!</strong> Този инструмент поправя grешни baseFee
+              стойности при вече свързани отстъпки.
             </p>
           </div>
 

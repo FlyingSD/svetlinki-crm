@@ -22,7 +22,8 @@ import { useAuth } from '@/hooks/useAuth'
 import { useViewAs } from '@/hooks/useViewAs'
 import { useStudentsByParent } from '@/hooks/useStudents'
 import { usePaymentsByParent } from '@/hooks/usePayments'
-import { formatDate, formatCurrency } from '@/utils/formatters'
+import { formatDate } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { useState, useEffect } from 'react'
 import { triggerHaptic } from '@/utils/touchGestures'
 import { generateQRCodeDataUrl } from '@/utils/qrCode'
@@ -31,6 +32,7 @@ import toast from 'react-hot-toast'
 
 export default function MyChildrenPage() {
   const { user, userData } = useAuth()
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
   const { getEffectiveRole } = useViewAs()
   const { students, loading: studentsLoading } = useStudentsByParent(user?.uid || '')
   const { payments: myPayments, loading: paymentsLoading } = usePaymentsByParent(user?.uid || '')
@@ -101,7 +103,9 @@ export default function MyChildrenPage() {
   }
 
   const handleDownloadQR = () => {
-    if (!qrCodeUrl || !qrModalStudent) {return}
+    if (!qrCodeUrl || !qrModalStudent) {
+      return
+    }
 
     const link = document.createElement('a')
     link.href = qrCodeUrl
@@ -277,7 +281,7 @@ export default function MyChildrenPage() {
                   <button
                     onClick={() => {
                       triggerHaptic('tap')
-                      handleShareQR(student)
+                      void handleShareQR(student)
                     }}
                     className="btn border-2 border-blue-500 text-blue-600 hover:bg-blue-50 flex items-center justify-center gap-2 min-h-[44px]"
                   >

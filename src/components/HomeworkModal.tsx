@@ -1,6 +1,19 @@
 import { useState, useEffect, useMemo, memo } from 'react'
 import { useModalAccessibility } from '@/hooks/useModalAccessibility'
-import { X, Save, Calendar, BookOpen, User, FileText, MessageSquare, CheckCircle2, Plus, Trash2, ListChecks, Coins } from 'lucide-react'
+import {
+  X,
+  Save,
+  Calendar,
+  BookOpen,
+  User,
+  FileText,
+  MessageSquare,
+  CheckCircle2,
+  Plus,
+  Trash2,
+  ListChecks,
+  Coins,
+} from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAddHomework, useUpdateHomework } from '@/hooks/useHomework'
 import { useCreateHomeworkRows } from '@/hooks/useHomeworkRows'
@@ -41,7 +54,12 @@ interface HomeworkModalProps {
   defaultDueDate?: Date // Pre-fill due date when adding from calendar
 }
 
-function HomeworkModal({ homework, studentId: initialStudentId, onClose, defaultDueDate }: HomeworkModalProps) {
+function HomeworkModal({
+  homework,
+  studentId: initialStudentId,
+  onClose,
+  defaultDueDate,
+}: HomeworkModalProps) {
   // 🔒 Accessibility: ESC key, focus trap, body scroll lock
   const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
 
@@ -58,7 +76,7 @@ function HomeworkModal({ homework, studentId: initialStudentId, onClose, default
 
   // State for homework rows (gamification)
   const [rows, setRows] = useState<HomeworkRowInput[]>([
-    { id: crypto.randomUUID(), description: '' }
+    { id: crypto.randomUUID(), description: '' },
   ])
   const [newRowDescription, setNewRowDescription] = useState('')
 
@@ -265,21 +283,21 @@ function HomeworkModal({ homework, studentId: initialStudentId, onClose, default
    * Remove a row from the homework
    */
   const handleRemoveRow = (rowId: string) => {
-    setRows(rows.filter(r => r.id !== rowId))
+    setRows(rows.filter((r) => r.id !== rowId))
   }
 
   /**
    * Update a row description
    */
   const handleUpdateRow = (rowId: string, description: string) => {
-    setRows(rows.map(r => r.id === rowId ? { ...r, description } : r))
+    setRows(rows.map((r) => (r.id === rowId ? { ...r, description } : r)))
   }
 
   /**
    * Calculate total potential tokens for all rows
    */
   const totalPotentialTokens = useMemo(() => {
-    const validRows = rows.filter(r => r.description.trim())
+    const validRows = rows.filter((r) => r.description.trim())
     return validRows.length * (gameSettings?.tokensPerHomeworkRow || 1)
   }, [rows, gameSettings?.tokensPerHomeworkRow])
 
@@ -341,13 +359,13 @@ function HomeworkModal({ homework, studentId: initialStudentId, onClose, default
         const homeworkId = await addHomework?.mutateAsync(dataToSubmit)
 
         // Step 4b: Create homework rows (for GameCenter gamification)
-        const validRows = rows.filter(r => r.description.trim())
+        const validRows = rows.filter((r) => r.description.trim())
         if (homeworkId && validRows.length > 0) {
           await createHomeworkRows?.mutateAsync({
             homeworkId,
             studentId: formData.studentId,
             studentName: selectedStudent?.name || formData.studentName,
-            rows: validRows.map(r => ({ description: r.description.trim() })),
+            rows: validRows.map((r) => ({ description: r.description.trim() })),
           })
         }
       }
@@ -363,7 +381,8 @@ function HomeworkModal({ homework, studentId: initialStudentId, onClose, default
         {
           type: 'error',
           title: 'Грешка при запазване',
-          message: error instanceof Error ? error.message : 'Неочаквана грешка при запазване на домашното',
+          message:
+            error instanceof Error ? error.message : 'Неочаквана грешка при запазване на домашното',
           solution: 'Моля опитайте отново или се свържете с администратор',
         },
       ])
@@ -377,7 +396,10 @@ function HomeworkModal({ homework, studentId: initialStudentId, onClose, default
   // Wait for auth to load before checking permissions
   if (authLoading) {
     return (
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4" role="presentation">
+      <div
+        className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+        role="presentation"
+      >
         <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 text-center">
           <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p className="text-gray-600">Зареждане...</p>
@@ -483,7 +505,6 @@ function HomeworkModal({ homework, studentId: initialStudentId, onClose, default
 
             {/* Bento Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-
               {/* ========== STUDENT SELECTION ========== */}
               <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
                 <div className="flex items-center gap-2 mb-4">
@@ -606,13 +627,18 @@ function HomeworkModal({ homework, studentId: initialStudentId, onClose, default
                       </div>
                       <div>
                         <h3 className="font-semibold text-gray-900">Задачи за токени</h3>
-                        <p className="text-xs text-gray-500">Всяка задача = {gameSettings?.tokensPerHomeworkRow || 1} токен при изпълнение</p>
+                        <p className="text-xs text-gray-500">
+                          Всяка задача = {gameSettings?.tokensPerHomeworkRow || 1} токен при
+                          изпълнение
+                        </p>
                       </div>
                     </div>
-                    {rows.filter(r => r.description.trim()).length > 0 && (
+                    {rows.filter((r) => r.description.trim()).length > 0 && (
                       <div className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-100 rounded-full">
                         <Coins className="w-4 h-4 text-amber-600" />
-                        <span className="text-sm font-semibold text-amber-700">{totalPotentialTokens} токена</span>
+                        <span className="text-sm font-semibold text-amber-700">
+                          {totalPotentialTokens} токена
+                        </span>
                       </div>
                     )}
                   </div>
@@ -670,7 +696,8 @@ function HomeworkModal({ homework, studentId: initialStudentId, onClose, default
                   </div>
 
                   <p className="text-xs text-gray-500 mt-3">
-                    Учениците ще отбелязват задачите като завършени. Учителите верифицират и дават токени.
+                    Учениците ще отбелязват задачите като завършени. Учителите верифицират и дават
+                    токени.
                   </p>
                 </div>
               )}
@@ -762,10 +789,17 @@ function HomeworkModal({ homework, studentId: initialStudentId, onClose, default
             </button>
             <button
               type="submit"
-              disabled={addHomework?.isPending || updateHomework?.isPending || createHomeworkRows?.isPending || errors?.length > 0}
+              disabled={
+                addHomework?.isPending ||
+                updateHomework?.isPending ||
+                createHomeworkRows?.isPending ||
+                errors?.length > 0
+              }
               className="flex-1 px-6 py-3 bg-gradient-to-r from-teal-500 to-cyan-500 text-white rounded-xl hover:from-teal-600 hover:to-cyan-600 transition-all font-medium shadow-lg shadow-teal-500/25 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
-              {addHomework?.isPending || updateHomework?.isPending || createHomeworkRows?.isPending ? (
+              {addHomework?.isPending ||
+              updateHomework?.isPending ||
+              createHomeworkRows?.isPending ? (
                 <>
                   <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                   {createHomeworkRows?.isPending ? 'Създава задачи...' : 'Запазва се...'}

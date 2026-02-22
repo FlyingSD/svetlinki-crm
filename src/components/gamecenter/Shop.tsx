@@ -71,7 +71,7 @@ export default function Shop() {
       setLoadingTokens(true)
       const balances: Record<string, number> = {}
 
-      const activeStudents = students.filter(s => s.status === 'active' && !s.isDeleted)
+      const activeStudents = students.filter((s) => s.status === 'active' && !s.isDeleted)
 
       // Fetch in parallel (batches of 10 to avoid overwhelming)
       const batchSize = 10
@@ -111,20 +111,24 @@ export default function Shop() {
 
   // Get unique group names from groups collection
   const groupNames = useMemo(() => {
-    if (!groups) {return []}
+    if (!groups) {
+      return []
+    }
     return groups
-      .filter(g => g.status === 'active')
-      .map(g => g.name)
+      .filter((g) => g.status === 'active')
+      .map((g) => g.name)
       .sort((a, b) => a.localeCompare(b, 'bg'))
   }, [groups])
 
   // Filter students by search and group
   const filteredStudents = useMemo(() => {
-    if (!students) {return []}
+    if (!students) {
+      return []
+    }
 
     let result: StudentWithTokens[] = students
-      .filter(s => s.status === 'active' && !s.isDeleted)
-      .map(s => ({
+      .filter((s) => s.status === 'active' && !s.isDeleted)
+      .map((s) => ({
         ...s,
         tokens: tokenBalances[s.id] || 0,
         hasGameProfile: tokenBalances[s.id] !== undefined,
@@ -132,21 +136,25 @@ export default function Shop() {
 
     // Filter by group
     if (selectedGroup === 'individual') {
-      result = result.filter(s => !s.group || s.group.trim() === '')
+      result = result.filter((s) => !s.group || s.group.trim() === '')
     } else if (selectedGroup !== 'all') {
-      result = result.filter(s => s.group === selectedGroup)
+      result = result.filter((s) => s.group === selectedGroup)
     }
 
     // Filter by search
     if (searchTerm.trim()) {
       const term = searchTerm.toLowerCase().trim()
-      result = result.filter(s => s.name.toLowerCase().includes(term))
+      result = result.filter((s) => s.name.toLowerCase().includes(term))
     }
 
     // Sort: students with tokens first, then by name
     result.sort((a, b) => {
-      if (a.tokens > 0 && b.tokens === 0) {return -1}
-      if (a.tokens === 0 && b.tokens > 0) {return 1}
+      if (a.tokens > 0 && b.tokens === 0) {
+        return -1
+      }
+      if (a.tokens === 0 && b.tokens > 0) {
+        return 1
+      }
       return a.name.localeCompare(b.name, 'bg')
     })
 
@@ -155,18 +163,20 @@ export default function Shop() {
 
   // Count students per filter option
   const studentCounts = useMemo((): Record<string, number> => {
-    if (!students) {return { all: 0, individual: 0 }}
+    if (!students) {
+      return { all: 0, individual: 0 }
+    }
 
-    const activeStudents = students.filter(s => s.status === 'active' && !s.isDeleted)
-    const individualCount = activeStudents.filter(s => !s.group || s.group.trim() === '').length
+    const activeStudents = students.filter((s) => s.status === 'active' && !s.isDeleted)
+    const individualCount = activeStudents.filter((s) => !s.group || s.group.trim() === '').length
 
     const counts: Record<string, number> = {
       all: activeStudents.length,
       individual: individualCount,
     }
 
-    groupNames.forEach(name => {
-      counts[name] = activeStudents.filter(s => s.group === name).length
+    groupNames.forEach((name) => {
+      counts[name] = activeStudents.filter((s) => s.group === name).length
     })
 
     return counts
@@ -178,7 +188,9 @@ export default function Shop() {
 
   // Handle redemption
   const handleRedeem = async () => {
-    if (!selectedStudent || !canRedeem) {return}
+    if (!selectedStudent || !canRedeem) {
+      return
+    }
 
     try {
       await spendTokens.mutateAsync({
@@ -189,7 +201,7 @@ export default function Shop() {
       })
 
       // Update local token balance
-      setTokenBalances(prev => ({
+      setTokenBalances((prev) => ({
         ...prev,
         [selectedStudent.id]: (prev[selectedStudent.id] || 0) - redeemAmount,
       }))
@@ -209,8 +221,12 @@ export default function Shop() {
 
   // Get display name for current filter
   const getFilterDisplayName = () => {
-    if (selectedGroup === 'all') {return 'Всички ученици'}
-    if (selectedGroup === 'individual') {return 'Индивидуални'}
+    if (selectedGroup === 'all') {
+      return 'Всички ученици'
+    }
+    if (selectedGroup === 'individual') {
+      return 'Индивидуални'
+    }
     return selectedGroup
   }
 
@@ -252,15 +268,14 @@ export default function Shop() {
                 <span className="font-medium text-gray-900">{getFilterDisplayName()}</span>
                 <span className="text-sm text-gray-500">({studentCounts[selectedGroup] || 0})</span>
               </div>
-              <ChevronDown className={`w-5 h-5 text-gray-400 transition-transform ${showGroupDropdown ? 'rotate-180' : ''}`} />
+              <ChevronDown
+                className={`w-5 h-5 text-gray-400 transition-transform ${showGroupDropdown ? 'rotate-180' : ''}`}
+              />
             </button>
 
             {showGroupDropdown && (
               <>
-                <div
-                  className="fixed inset-0 z-10"
-                  onClick={() => setShowGroupDropdown(false)}
-                />
+                <div className="fixed inset-0 z-10" onClick={() => setShowGroupDropdown(false)} />
                 <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg z-20 max-h-64 overflow-y-auto">
                   {/* All Students */}
                   <button
@@ -368,9 +383,13 @@ export default function Shop() {
                     }`}
                   >
                     {/* Avatar */}
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-white ${
-                      isSelected ? 'bg-purple-500' : 'bg-gradient-to-br from-amber-400 to-orange-500'
-                    }`}>
+                    <div
+                      className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-white ${
+                        isSelected
+                          ? 'bg-purple-500'
+                          : 'bg-gradient-to-br from-amber-400 to-orange-500'
+                      }`}
+                    >
                       {student.name.charAt(0)}
                     </div>
 
@@ -383,13 +402,15 @@ export default function Shop() {
                     </div>
 
                     {/* Token Balance */}
-                    <div className={`flex items-center gap-1 px-3 py-1.5 rounded-lg font-bold ${
-                      student.tokens > 0
-                        ? isSelected
-                          ? 'bg-purple-200 text-purple-800'
-                          : 'bg-amber-100 text-amber-700'
-                        : 'bg-gray-100 text-gray-400'
-                    }`}>
+                    <div
+                      className={`flex items-center gap-1 px-3 py-1.5 rounded-lg font-bold ${
+                        student.tokens > 0
+                          ? isSelected
+                            ? 'bg-purple-200 text-purple-800'
+                            : 'bg-amber-100 text-amber-700'
+                          : 'bg-gray-100 text-gray-400'
+                      }`}
+                    >
                       <Coins className="w-4 h-4" />
                       {student.tokens}
                     </div>
@@ -426,9 +447,7 @@ export default function Shop() {
             <div className="p-4 space-y-4">
               {/* Quick Amount Buttons */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Бърз избор
-                </label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Бърз избор</label>
                 <div className="flex gap-2 flex-wrap">
                   {quickAmounts.map((amount) => (
                     <button
@@ -474,7 +493,11 @@ export default function Shop() {
                   <input
                     type="number"
                     value={redeemAmount}
-                    onChange={(e) => setRedeemAmount(Math.min(studentTokens, Math.max(1, parseInt(e.target.value) || 1)))}
+                    onChange={(e) =>
+                      setRedeemAmount(
+                        Math.min(studentTokens, Math.max(1, parseInt(e.target.value) || 1))
+                      )
+                    }
                     className="flex-1 text-center text-2xl font-bold py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                   />
                   <button
@@ -564,7 +587,9 @@ export default function Shop() {
                 )}
                 <div className="border-t border-gray-200 mt-3 pt-3 flex justify-between">
                   <span className="text-gray-600">Нов баланс:</span>
-                  <span className="font-bold text-amber-600">{studentTokens - redeemAmount} 🪙</span>
+                  <span className="font-bold text-amber-600">
+                    {studentTokens - redeemAmount} 🪙
+                  </span>
                 </div>
               </div>
 

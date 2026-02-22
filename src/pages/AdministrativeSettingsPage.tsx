@@ -55,7 +55,6 @@ type TabId =
   | 'videos'
   | 'export'
   | 'audit'
-  | 'templates'
   | 'health'
   | 'explorer'
 
@@ -129,9 +128,9 @@ export default function AdministrativeSettingsPage() {
     },
     {
       id: 'notifications' as const,
-      name: 'Нотификации',
+      name: 'Известия',
       icon: Bell,
-      description: 'Настройки за известия',
+      description: 'Текстове, канали и настройки',
     },
     {
       id: 'videos' as const,
@@ -150,13 +149,6 @@ export default function AdministrativeSettingsPage() {
       name: 'Audit Log',
       icon: Activity,
       description: 'Дневник на действия',
-    },
-    {
-      id: 'templates' as const,
-      name: 'Шаблони',
-      icon: FileSpreadsheet,
-      description: 'Email, SMS, PDF шаблони',
-      badge: 'Скоро',
     },
     {
       id: 'health' as const,
@@ -214,21 +206,17 @@ export default function AdministrativeSettingsPage() {
           {tabs.map((tab) => {
             const Icon = tab.icon
             const isActive = activeTab === tab.id
-            const isDisabled = tab.badge === 'Скоро'
 
             return (
               <button
                 key={tab.id}
-                onClick={() => !isDisabled && setActiveTab(tab.id)}
-                disabled={isDisabled}
+                onClick={() => setActiveTab(tab.id)}
                 className={`
                   relative p-4 rounded-xl border-2 transition-all text-left
                   ${
                     isActive
                       ? 'border-primary bg-primary-light shadow-md'
-                      : isDisabled
-                        ? 'border-gray-200 bg-gray-50 opacity-60 cursor-not-allowed'
-                        : 'border-gray-200 hover:border-primary hover:shadow-md'
+                      : 'border-gray-200 hover:border-primary hover:shadow-md'
                   }
                 `}
               >
@@ -250,13 +238,6 @@ export default function AdministrativeSettingsPage() {
                     <p className="text-sm text-gray-600 line-clamp-1">{tab.description}</p>
                   </div>
                 </div>
-
-                {/* Badge */}
-                {tab.badge && (
-                  <span className="absolute top-2 right-2 px-2 py-1 text-xs font-medium bg-yellow-100 text-yellow-800 rounded-full">
-                    {tab.badge}
-                  </span>
-                )}
               </button>
             )
           })}
@@ -275,33 +256,11 @@ export default function AdministrativeSettingsPage() {
             {activeTab === 'videos' && <VideoSettingsTab />}
             {activeTab === 'export' && <ExportTab />}
             {activeTab === 'audit' && <AuditLogTab />}
-
-            {/* Placeholder for upcoming features */}
-            {activeTab === 'templates' && <ComingSoonPlaceholder feature="Templates Editor" />}
             {activeTab === 'health' && <SystemHealthTab />}
             {activeTab === 'explorer' && <DataExplorerTab />}
           </Suspense>
         </div>
       </div>
     </>
-  )
-}
-
-// Placeholder component for features coming soon
-function ComingSoonPlaceholder({ feature }: { feature: string }) {
-  return (
-    <div className="card text-center py-16">
-      <div className="w-20 h-20 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-full flex items-center justify-center mx-auto mb-4">
-        <Settings className="w-10 h-10 text-white animate-spin-slow" />
-      </div>
-      <h3 className="text-2xl font-bold text-gray-900 mb-2">{feature}</h3>
-      <p className="text-gray-600 max-w-md mx-auto">
-        Тази функционалност в момента се разработва и ще бъде налична скоро.
-      </p>
-      <div className="mt-6 flex items-center justify-center gap-2 text-sm text-gray-500">
-        <Activity className="w-4 h-4" />
-        <span>Планирано за следващата версия</span>
-      </div>
-    </div>
   )
 }

@@ -88,7 +88,9 @@ class ErrorBoundary extends Component<Props, State> {
               {/* Error Message */}
               <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
                 <p className="text-sm font-mono text-red-800 break-all">
-                  {this.state.error.message}
+                  {process.env.NODE_ENV === 'development'
+                    ? this.state.error.message
+                    : 'Възникна неочаквана грешка. Моля презаредете страницата.'}
                 </p>
               </div>
 

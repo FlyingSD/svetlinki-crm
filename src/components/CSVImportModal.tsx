@@ -1,6 +1,16 @@
 import { useState, memo } from 'react'
 import { useModalAccessibility } from '@/hooks/useModalAccessibility'
-import { X, Upload, Download, CheckCircle, AlertCircle, FileSpreadsheet, Info, FileUp, Users } from 'lucide-react'
+import {
+  X,
+  Upload,
+  Download,
+  CheckCircle,
+  AlertCircle,
+  FileSpreadsheet,
+  Info,
+  FileUp,
+  Users,
+} from 'lucide-react'
 import toast from 'react-hot-toast'
 import { parseCSVFile, downloadCSVTemplate, ImportResult } from '@/utils/csvImport'
 import { useBulkAddStudents } from '@/hooks/useStudents'
@@ -53,7 +63,9 @@ function CSVImportModal({ onClose }: CSVImportModalProps) {
   }
 
   const handlePreview = async () => {
-    if (!file) {return}
+    if (!file) {
+      return
+    }
 
     setImporting(true)
     try {
@@ -67,7 +79,9 @@ function CSVImportModal({ onClose }: CSVImportModalProps) {
   }
 
   const handleImport = async () => {
-    if (!importResult || importResult.success.length === 0) {return}
+    if (!importResult || importResult.success.length === 0) {
+      return
+    }
 
     setImporting(true)
     try {
@@ -103,10 +117,10 @@ function CSVImportModal({ onClose }: CSVImportModalProps) {
                 <FileSpreadsheet className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h2 id="csv-import-modal-title" className="text-xl font-bold text-white">CSV Import на ученици</h2>
-                <p className="text-cyan-100 text-sm">
-                  Качете CSV файл с данни за ученици
-                </p>
+                <h2 id="csv-import-modal-title" className="text-xl font-bold text-white">
+                  CSV Import на ученици
+                </h2>
+                <p className="text-cyan-100 text-sm">Качете CSV файл с данни за ученици</p>
               </div>
             </div>
             <button
@@ -131,19 +145,27 @@ function CSVImportModal({ onClose }: CSVImportModalProps) {
             <div className="p-5">
               <ol className="space-y-3">
                 <li className="flex items-start gap-3">
-                  <span className="w-6 h-6 bg-cyan-100 text-cyan-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">1</span>
+                  <span className="w-6 h-6 bg-cyan-100 text-cyan-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">
+                    1
+                  </span>
                   <span className="text-gray-700">Изтеглете шаблон файла по-долу</span>
                 </li>
                 <li className="flex items-start gap-3">
-                  <span className="w-6 h-6 bg-cyan-100 text-cyan-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">2</span>
+                  <span className="w-6 h-6 bg-cyan-100 text-cyan-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">
+                    2
+                  </span>
                   <span className="text-gray-700">Попълнете данните в Excel/Google Sheets</span>
                 </li>
                 <li className="flex items-start gap-3">
-                  <span className="w-6 h-6 bg-cyan-100 text-cyan-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">3</span>
+                  <span className="w-6 h-6 bg-cyan-100 text-cyan-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">
+                    3
+                  </span>
                   <span className="text-gray-700">Запазете като CSV файл</span>
                 </li>
                 <li className="flex items-start gap-3">
-                  <span className="w-6 h-6 bg-cyan-100 text-cyan-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">4</span>
+                  <span className="w-6 h-6 bg-cyan-100 text-cyan-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">
+                    4
+                  </span>
                   <span className="text-gray-700">Качете тук за импортиране</span>
                 </li>
               </ol>
@@ -198,9 +220,11 @@ function CSVImportModal({ onClose }: CSVImportModalProps) {
                   id="csv-upload"
                 />
                 <label htmlFor="csv-upload" className="cursor-pointer flex flex-col items-center">
-                  <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-4 ${
-                    file ? 'bg-green-100' : 'bg-cyan-100'
-                  }`}>
+                  <div
+                    className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-4 ${
+                      file ? 'bg-green-100' : 'bg-cyan-100'
+                    }`}
+                  >
                     {file ? (
                       <CheckCircle className="w-8 h-8 text-green-600" />
                     ) : (
@@ -251,7 +275,9 @@ function CSVImportModal({ onClose }: CSVImportModalProps) {
                     </div>
                     <div>
                       <h3 className="font-semibold text-green-900">Валидни записи</h3>
-                      <p className="text-sm text-green-700">{importResult?.success.length} ученика</p>
+                      <p className="text-sm text-green-700">
+                        {importResult?.success.length} ученика
+                      </p>
                     </div>
                   </div>
                   <div className="max-h-48 overflow-y-auto divide-y divide-green-100">
@@ -317,7 +343,9 @@ function CSVImportModal({ onClose }: CSVImportModalProps) {
                       </div>
                       <div>
                         <p className="text-sm text-gray-600">Готови за импортиране</p>
-                        <p className="font-bold text-gray-900">{importResult?.success.length} ученика</p>
+                        <p className="font-bold text-gray-900">
+                          {importResult?.success.length} ученика
+                        </p>
                       </div>
                     </div>
                     {importResult?.errors.length > 0 && (

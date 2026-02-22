@@ -84,7 +84,9 @@ export default function ModalWrapper({
   // ============================================================================
 
   useEffect(() => {
-    if (!isOpen) {return}
+    if (!isOpen) {
+      return
+    }
 
     // Store the currently focused element to return focus later
     previousActiveElement.current = document.activeElement as HTMLElement
@@ -109,7 +111,9 @@ export default function ModalWrapper({
   // ============================================================================
 
   useEffect(() => {
-    if (!isOpen) {return}
+    if (!isOpen) {
+      return
+    }
 
     const handleKeyDown = (event: KeyboardEvent) => {
       // Close modal on Escape key
@@ -120,7 +124,9 @@ export default function ModalWrapper({
 
       // Focus trap: Tab key navigation
       if (event.key === 'Tab') {
-        if (!modalRef.current) {return}
+        if (!modalRef.current) {
+          return
+        }
 
         const focusableElements = modalRef.current.querySelectorAll<HTMLElement>(
           'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
@@ -161,7 +167,9 @@ export default function ModalWrapper({
   }
 
   // Don't render if not open
-  if (!isOpen) {return null}
+  if (!isOpen) {
+    return null
+  }
 
   return (
     <div

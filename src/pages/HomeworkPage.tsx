@@ -78,7 +78,7 @@ export default function HomeworkPage() {
   // Pull-to-refresh
   const { isRefreshing, pullDistance, pullProgress, containerRef } = usePullToRefresh({
     onRefresh: async () => {
-      await new Promise(resolve => setTimeout(resolve, 500))
+      await new Promise((resolve) => setTimeout(resolve, 500))
     },
     disabled: loading,
   })
@@ -103,11 +103,13 @@ export default function HomeworkPage() {
 
   // Handle highlight parameter from notification navigation
   useEffect(() => {
-    if (loading || highlightProcessed.current) {return}
+    if (loading || highlightProcessed.current) {
+      return
+    }
 
     const highlightId = searchParams.get('highlight')
     if (highlightId && homework && homework.length > 0) {
-      const homeworkToHighlight = homework.find(h => h.id === highlightId)
+      const homeworkToHighlight = homework.find((h) => h.id === highlightId)
       if (homeworkToHighlight) {
         // Open the homework edit modal
         setEditingHomework(homeworkToHighlight)
@@ -130,10 +132,14 @@ export default function HomeworkPage() {
    * Filter homework based on search term, status, and due date
    */
   const filteredHomework = useMemo(() => {
-    if (!homework || homework.length === 0) {return []}
+    if (!homework || homework.length === 0) {
+      return []
+    }
 
     return homework.filter((hw) => {
-      if (!hw) {return false}
+      if (!hw) {
+        return false
+      }
 
       // Search filter: title, description, or student name
       const matchesSearch =
@@ -147,7 +153,7 @@ export default function HomeworkPage() {
       // Group filter
       let matchesGroup = true
       if (filterGroup !== 'all') {
-        const student = students?.find(s => s.id === hw.studentId)
+        const student = students?.find((s) => s.id === hw.studentId)
         matchesGroup = student?.group === filterGroup
       }
 
@@ -187,7 +193,9 @@ export default function HomeworkPage() {
     const assigned = homework.filter((hw) => hw?.status === 'assigned').length
     const completed = homework.filter((hw) => hw?.status === 'completed').length
     const overdue = homework.filter((hw) => {
-      if (!hw?.dueDate) {return false}
+      if (!hw?.dueDate) {
+        return false
+      }
       const dueDate = timestampToDate(hw.dueDate)
       dueDate.setHours(0, 0, 0, 0)
       return dueDate < today && hw.status !== 'completed'
@@ -278,7 +286,7 @@ export default function HomeworkPage() {
 
   // Handle student name click - open StudentModal
   const handleStudentClick = (studentId: string) => {
-    const student = students?.find(s => s.id === studentId)
+    const student = students?.find((s) => s.id === studentId)
     if (student) {
       setViewingStudent(student)
       setIsStudentModalOpen(true)
@@ -326,9 +334,15 @@ export default function HomeworkPage() {
 
     const isOverdue = due < today && status !== 'completed'
 
-    if (isOverdue) {return 'Просрочено'}
-    if (status === 'assigned') {return 'Зададено'}
-    if (status === 'completed') {return 'Завършено'}
+    if (isOverdue) {
+      return 'Просрочено'
+    }
+    if (status === 'assigned') {
+      return 'Зададено'
+    }
+    if (status === 'completed') {
+      return 'Завършено'
+    }
     return status
   }
 
@@ -354,10 +368,7 @@ export default function HomeworkPage() {
   }
 
   return (
-    <div
-      ref={containerRef}
-      className="p-6 space-y-6 relative"
-    >
+    <div ref={containerRef} className="p-6 space-y-6 relative">
       <PullToRefreshIndicator
         progress={pullProgress}
         isRefreshing={isRefreshing}
@@ -502,7 +513,10 @@ export default function HomeworkPage() {
         </div>
 
         {/* Active Filters Summary */}
-        {(searchTerm || filterGroup !== 'all' || filterStatus !== 'all' || filterDueDate !== 'all') && (
+        {(searchTerm ||
+          filterGroup !== 'all' ||
+          filterStatus !== 'all' ||
+          filterDueDate !== 'all') && (
           <div className="flex items-center gap-2 text-sm text-gray-600">
             <span>Активни филтри:</span>
             {searchTerm && (
@@ -568,7 +582,9 @@ export default function HomeworkPage() {
                 </thead>
                 <tbody>
                   {paginatedHomework?.map((hw) => {
-                    if (!hw || !hw.id) {return null}
+                    if (!hw || !hw.id) {
+                      return null
+                    }
 
                     return (
                       <tr key={hw.id} className="hover:bg-gray-50">
@@ -586,8 +602,12 @@ export default function HomeworkPage() {
                         {/* Title & Description */}
                         <td>
                           <div className="max-w-xs">
-                            <div className="font-medium text-gray-900 truncate">{hw.title || 'N/A'}</div>
-                            <div className="text-sm text-gray-500 truncate">{hw.description || ''}</div>
+                            <div className="font-medium text-gray-900 truncate">
+                              {hw.title || 'N/A'}
+                            </div>
+                            <div className="text-sm text-gray-500 truncate">
+                              {hw.description || ''}
+                            </div>
                           </div>
                         </td>
 
@@ -605,7 +625,9 @@ export default function HomeworkPage() {
                         {/* Status Badge */}
                         <td>
                           {hw.dueDate && (
-                            <span className={getStatusBadge(hw.status, timestampToDate(hw.dueDate))}>
+                            <span
+                              className={getStatusBadge(hw.status, timestampToDate(hw.dueDate))}
+                            >
                               {getStatusText(hw.status, timestampToDate(hw.dueDate))}
                             </span>
                           )}

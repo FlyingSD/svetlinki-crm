@@ -113,8 +113,12 @@ export function useBreakpoint(): 'mobile' | 'tablet' | 'desktop' {
   const isMobile = useIsMobile()
   const isTablet = useIsTablet()
 
-  if (isMobile) {return 'mobile'}
-  if (isTablet) {return 'tablet'}
+  if (isMobile) {
+    return 'mobile'
+  }
+  if (isTablet) {
+    return 'tablet'
+  }
   return 'desktop'
 }
 

@@ -54,10 +54,12 @@ const groupsCollection = collection(db, COLLECTIONS?.GROUPS)
  * }
  * ```
  * @param options.limit - Optional limit for pagination. If not specified, fetches all.
+ * @param options.groupName - Optional group name to fetch a specific group (bypasses RBAC for parents)
  */
-export function useGroups(options?: { limit?: number }) {
+export function useGroups(options?: { limit?: number; groupName?: string }) {
   const { userData, isAdmin, isTeacher } = useAuth()
   const pageSize = options?.limit
+  const groupName = options?.groupName
   const [groups, setGroups] = useState<Group[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<Error | null>(null)
@@ -70,7 +72,8 @@ export function useGroups(options?: { limit?: number }) {
     }
 
     // 🔒 SECURITY: Parents don't see groups page (they see groups via My Children)
-    if (!isAdmin && !isTeacher) {
+    // Exception: If groupName is provided, parents can fetch that specific group (for schedule display)
+    if (!isAdmin && !isTeacher && !groupName) {
       setGroups([])
       setLoading(false)
       return
@@ -78,12 +81,19 @@ export function useGroups(options?: { limit?: number }) {
 
     setLoading(true)
 
-    // 🔓 UPDATED: Teachers now see ALL groups (for visibility/substitution)
-    // They can only EDIT groups where they are assigned (checked in useUpdateGroup)
-    // Apply optional limit for pagination
-    const q = pageSize
-      ? query(groupsCollection, orderBy('createdAt', 'desc'), limit(pageSize))
-      : query(groupsCollection, orderBy('createdAt', 'desc'))
+    // Build query based on options
+    let q
+    if (groupName) {
+      // 🔓 Fetch specific group by name (used by Parent Portal for schedule)
+      q = query(groupsCollection, where('name', '==', groupName), limit(1))
+    } else {
+      // 🔓 UPDATED: Teachers now see ALL groups (for visibility/substitution)
+      // They can only EDIT groups where they are assigned (checked in useUpdateGroup)
+      // Apply optional limit for pagination
+      q = pageSize
+        ? query(groupsCollection, orderBy('createdAt', 'desc'), limit(pageSize))
+        : query(groupsCollection, orderBy('createdAt', 'desc'))
+    }
 
     // Real-time listener
     const unsubscribe = onSnapshot(
@@ -110,7 +120,7 @@ export function useGroups(options?: { limit?: number }) {
     )
 
     return () => unsubscribe()
-  }, [userData, isAdmin, isTeacher, pageSize])
+  }, [userData, isAdmin, isTeacher, pageSize, groupName])
 
   return { groups, loading, error }
 }
@@ -259,7 +269,7 @@ export function useAddGroup() {
       return docRef?.id
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups })
       toast?.success('Групата е добавена успешно')
     },
     onError: (error: Error) => {
@@ -358,8 +368,8 @@ export function useUpdateGroup() {
       await updateDoc(docRef, cleanData)
     },
     onSuccess: (_, variables) => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.group(variables?.id) })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.group(variables?.id) })
       toast?.success('Групата е актуализирана успешно')
     },
     onError: (error: Error) => {
@@ -445,10 +455,7 @@ export function useDeleteGroup() {
       }
 
       // Check for events with this group ID
-      const eventsQuery = query(
-        collection(db, COLLECTIONS?.EVENTS),
-        where('group', '==', groupId)
-      )
+      const eventsQuery = query(collection(db, COLLECTIONS?.EVENTS), where('group', '==', groupId))
       const eventsSnapshot = await getDocs(eventsQuery)
 
       if (!eventsSnapshot?.empty) {
@@ -463,10 +470,12 @@ export function useDeleteGroup() {
       return { deletedGroupName: groupName, studentsUpdated: studentsSnapshot.size }
     },
     onSuccess: (result) => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.students })
       if (result?.studentsUpdated > 0) {
-        toast?.success(`Групата е изтрита. ${result.studentsUpdated} ученика бяха преместени без група.`)
+        toast?.success(
+          `Групата е изтрита. ${result.studentsUpdated} ученика бяха преместени без група.`
+        )
       } else {
         toast?.success('Групата е изтрита успешно')
       }

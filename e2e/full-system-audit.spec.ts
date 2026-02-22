@@ -25,9 +25,9 @@ import { test, expect, Page } from '@playwright/test'
 const BASE_URL = 'https://your-firebase-project.web.app'
 
 const ADMIN_ACCOUNT = {
-  email: 'admin@example.com',
-  password: 'REDACTED_PASSWORD',
-  loginUrl: '/sys'
+  email: process.env.E2E_ADMIN_EMAIL || '',
+  password: process.env.E2E_ADMIN_PASSWORD || '',
+  loginUrl: '/sys',
 }
 
 // Audit results collector
@@ -50,13 +50,13 @@ function logResult(result: AuditResult) {
     FAIL: '❌',
     BUG: '🐛',
     SKIP: '⏭️',
-    MISSING: '🚫'
+    MISSING: '🚫',
   }[result.status]
   const severityIcon = {
     critical: '🔴',
     major: '🟠',
     minor: '🟡',
-    info: '🔵'
+    info: '🔵',
   }[result.severity]
   console.log(`${emoji} ${severityIcon} [${result.category}] ${result.test}`)
   if (result.notes) console.log(`   └─ ${result.notes}`)
@@ -98,7 +98,7 @@ async function navigateTo(page: Page, path: string, waitFor?: string) {
 async function screenshot(page: Page, name: string) {
   await page.screenshot({
     path: `e2e/screenshots/audit-${name}.png`,
-    fullPage: true
+    fullPage: true,
   })
 }
 
@@ -121,7 +121,6 @@ async function countElements(page: Page, selector: string): Promise<number> {
 // ============================================
 
 test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
-
   test.beforeAll(async ({ browser }) => {
     console.log('\n')
     console.log('╔═══════════════════════════════════════════════════════════════╗')
@@ -164,7 +163,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
           expected: 'Page accessible',
           actual: accessible ? 'Accessible' : 'Not found',
           status: accessible ? 'PASS' : 'FAIL',
-          severity: 'critical'
+          severity: 'critical',
         })
       }
 
@@ -189,7 +188,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         expected: '3 cards (Active, Total, Revenue)',
         actual: `${statsCards} cards`,
         status: statsCards >= 3 ? 'PASS' : 'FAIL',
-        severity: 'minor'
+        severity: 'minor',
       })
 
       // Table with students
@@ -201,7 +200,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         actual: `${studentRows} students`,
         status: studentRows > 0 ? 'PASS' : 'SKIP',
         severity: 'major',
-        notes: studentRows === 0 ? 'No test data - need students to test' : undefined
+        notes: studentRows === 0 ? 'No test data - need students to test' : undefined,
       })
 
       // Add button
@@ -212,7 +211,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         expected: 'Button visible',
         actual: addBtn ? 'Visible' : 'Hidden',
         status: addBtn ? 'PASS' : 'FAIL',
-        severity: 'major'
+        severity: 'major',
       })
 
       // Filters
@@ -223,7 +222,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         expected: 'Search input visible',
         actual: searchInput ? 'Visible' : 'Hidden',
         status: searchInput ? 'PASS' : 'FAIL',
-        severity: 'minor'
+        severity: 'minor',
       })
 
       await screenshot(page, '2-students-page')
@@ -241,7 +240,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
           expected: 'Test row actions',
           actual: 'No students to test',
           status: 'SKIP',
-          severity: 'info'
+          severity: 'info',
         })
         return
       }
@@ -252,18 +251,24 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
       const actions = [
         { selector: 'button[title*="профил"], button:has(svg.lucide-eye)', name: 'View Profile' },
         { selector: 'button[title*="Редактиране"], button:has(svg.lucide-edit)', name: 'Edit' },
-        { selector: 'button[title*="плащани"], button:has(svg.lucide-credit-card)', name: 'Payments' },
+        {
+          selector: 'button[title*="плащани"], button:has(svg.lucide-credit-card)',
+          name: 'Payments',
+        },
       ]
 
       for (const action of actions) {
-        const hasAction = await firstRow.locator(action.selector).isVisible().catch(() => false)
+        const hasAction = await firstRow
+          .locator(action.selector)
+          .isVisible()
+          .catch(() => false)
         logResult({
           category: 'Students',
           test: `Row action: ${action.name}`,
           expected: 'Action button visible',
           actual: hasAction ? 'Visible' : 'Hidden',
           status: hasAction ? 'PASS' : 'MISSING',
-          severity: 'major'
+          severity: 'major',
         })
       }
 
@@ -278,7 +283,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         expected: 'StudentProfileModal opens',
         actual: modalOpen ? 'Modal opened' : 'Nothing happened',
         status: modalOpen ? 'PASS' : 'BUG',
-        severity: 'major'
+        severity: 'major',
       })
 
       if (modalOpen) {
@@ -291,7 +296,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
           actual: payButton ? 'Has button' : 'NO BUTTON',
           status: payButton ? 'PASS' : 'BUG',
           severity: 'major',
-          notes: 'BASI.md: Липсва бутон "Плати" в StudentProfileModal'
+          notes: 'BASI.md: Липсва бутон "Плати" в StudentProfileModal',
         })
 
         await page.keyboard.press('Escape')
@@ -318,7 +323,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         expected: '3 stats cards',
         actual: `${statsCards} cards`,
         status: statsCards >= 3 ? 'PASS' : 'FAIL',
-        severity: 'minor'
+        severity: 'minor',
       })
 
       // Table
@@ -329,7 +334,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         expected: 'Payments listed',
         actual: `${paymentRows} payments`,
         status: paymentRows > 0 ? 'PASS' : 'SKIP',
-        severity: 'info'
+        severity: 'info',
       })
 
       // Add buttons
@@ -342,7 +347,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         expected: 'Button visible',
         actual: addPaymentBtn ? 'Visible' : 'Hidden',
         status: addPaymentBtn ? 'PASS' : 'FAIL',
-        severity: 'major'
+        severity: 'major',
       })
 
       logResult({
@@ -351,7 +356,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         expected: 'Button visible',
         actual: bulkPaymentBtn ? 'Visible' : 'Hidden',
         status: bulkPaymentBtn ? 'PASS' : 'FAIL',
-        severity: 'minor'
+        severity: 'minor',
       })
 
       await screenshot(page, '3-payments-page')
@@ -369,13 +374,19 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
           expected: 'Test connection',
           actual: 'No payments to test',
           status: 'SKIP',
-          severity: 'info'
+          severity: 'info',
         })
         return
       }
 
       // Find clickable student name
-      const studentLink = page.locator('table tbody tr').first().locator('td').first().locator('button, a, span[role="button"]').first()
+      const studentLink = page
+        .locator('table tbody tr')
+        .first()
+        .locator('td')
+        .first()
+        .locator('button, a, span[role="button"]')
+        .first()
       const isClickable = await studentLink.isVisible().catch(() => false)
 
       if (isClickable) {
@@ -389,7 +400,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
           expected: 'StudentProfileModal opens',
           actual: modalOpen ? 'Modal opened' : 'Nothing happened',
           status: modalOpen ? 'PASS' : 'BUG',
-          severity: 'major'
+          severity: 'major',
         })
 
         if (modalOpen) await page.keyboard.press('Escape')
@@ -401,7 +412,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
           actual: 'Not clickable',
           status: 'BUG',
           severity: 'major',
-          notes: 'Student name should link to profile'
+          notes: 'Student name should link to profile',
         })
       }
     })
@@ -423,7 +434,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         expected: 'Groups listed',
         actual: `${groupRows} groups`,
         status: groupRows > 0 ? 'PASS' : 'SKIP',
-        severity: 'info'
+        severity: 'info',
       })
 
       if (groupRows === 0) return
@@ -435,16 +446,23 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
 
       // Check if modal with students list opens
       const modalOpen = await checkElement(page, '[role="dialog"]')
-      const studentsVisible = await page.locator('text=Ученици в групата, text=Students').isVisible().catch(() => false)
+      const studentsVisible = await page
+        .locator('text=Ученици в групата, text=Students')
+        .isVisible()
+        .catch(() => false)
 
       logResult({
         category: 'Groups',
         test: 'Click group → shows students list',
         expected: 'Modal with students in group',
-        actual: modalOpen ? (studentsVisible ? 'Shows students' : 'Modal but no students list') : 'Nothing',
+        actual: modalOpen
+          ? studentsVisible
+            ? 'Shows students'
+            : 'Modal but no students list'
+          : 'Nothing',
         status: studentsVisible ? 'PASS' : 'BUG',
         severity: 'major',
-        notes: 'BASI.md: Липсва списък ученици при клик на група'
+        notes: 'BASI.md: Липсва списък ученици при клик на група',
       })
 
       if (modalOpen) await page.keyboard.press('Escape')
@@ -460,7 +478,11 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
       if (groupRows === 0) return
 
       // Find "View students" button
-      const viewStudentsBtn = page.locator('table tbody tr').first().locator('button[title*="ученици"], button:has(svg.lucide-users)').first()
+      const viewStudentsBtn = page
+        .locator('table tbody tr')
+        .first()
+        .locator('button[title*="ученици"], button:has(svg.lucide-users)')
+        .first()
       const hasBtn = await viewStudentsBtn.isVisible().catch(() => false)
 
       logResult({
@@ -469,7 +491,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         expected: 'Users icon button',
         actual: hasBtn ? 'Visible' : 'Hidden',
         status: hasBtn ? 'PASS' : 'MISSING',
-        severity: 'minor'
+        severity: 'minor',
       })
 
       if (hasBtn) {
@@ -483,7 +505,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
           expected: 'StudentsPage with group filter',
           actual: onStudentsPage ? 'Navigated' : 'Did not navigate',
           status: onStudentsPage ? 'PASS' : 'FAIL',
-          severity: 'minor'
+          severity: 'minor',
         })
       }
     })
@@ -505,7 +527,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         expected: 'Parents listed',
         actual: `${parentRows} parents`,
         status: parentRows > 0 ? 'PASS' : 'SKIP',
-        severity: 'info'
+        severity: 'info',
       })
 
       await screenshot(page, '5-parents-page')
@@ -523,7 +545,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
           expected: 'Test connection',
           actual: 'No parents to test',
           status: 'SKIP',
-          severity: 'info'
+          severity: 'info',
         })
         return
       }
@@ -534,7 +556,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
 
       // Check if children names are clickable
       const childLink = childrenCell.locator('a, button, span[role="button"], .cursor-pointer')
-      const hasClickableChild = await childLink.count() > 0
+      const hasClickableChild = (await childLink.count()) > 0
 
       logResult({
         category: 'Parents',
@@ -543,7 +565,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         actual: hasClickableChild ? 'Clickable' : 'NOT CLICKABLE',
         status: hasClickableChild ? 'PASS' : 'BUG',
         severity: 'major',
-        notes: 'BASI.md: Липсва клик на дете → StudentProfileModal'
+        notes: 'BASI.md: Липсва клик на дете → StudentProfileModal',
       })
 
       if (hasClickableChild) {
@@ -557,7 +579,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
           expected: 'Student profile modal',
           actual: modalOpen ? 'Modal opened' : 'Nothing',
           status: modalOpen ? 'PASS' : 'BUG',
-          severity: 'major'
+          severity: 'major',
         })
 
         if (modalOpen) await page.keyboard.press('Escape')
@@ -572,7 +594,11 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
       if (parentRows === 0) return
 
       // Click view details (eye icon)
-      const viewBtn = page.locator('table tbody tr').first().locator('button:has(svg.lucide-eye)').first()
+      const viewBtn = page
+        .locator('table tbody tr')
+        .first()
+        .locator('button:has(svg.lucide-eye)')
+        .first()
       const hasViewBtn = await viewBtn.isVisible().catch(() => false)
 
       if (hasViewBtn) {
@@ -580,7 +606,12 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         await page.waitForTimeout(500)
 
         // Check for payments section in parent details
-        const paymentsSection = await page.locator('[role="dialog"] *:has-text("Плащания на децата"), [role="dialog"] *:has-text("Children payments")').isVisible().catch(() => false)
+        const paymentsSection = await page
+          .locator(
+            '[role="dialog"] *:has-text("Плащания на децата"), [role="dialog"] *:has-text("Children payments")'
+          )
+          .isVisible()
+          .catch(() => false)
 
         logResult({
           category: 'Parents',
@@ -589,7 +620,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
           actual: paymentsSection ? 'Has section' : 'NO SECTION',
           status: paymentsSection ? 'PASS' : 'BUG',
           severity: 'major',
-          notes: 'BASI.md: Липсва секция "Плащания на децата"'
+          notes: 'BASI.md: Липсва секция "Плащания на децата"',
         })
 
         await page.keyboard.press('Escape')
@@ -615,7 +646,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
           expected: 'Test connection',
           actual: 'No discounts to test',
           status: 'SKIP',
-          severity: 'info'
+          severity: 'info',
         })
         return
       }
@@ -625,7 +656,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
       const studentCell = firstRow.locator('td').first()
       const studentLink = studentCell.locator('a, button, span[role="button"], .cursor-pointer')
 
-      const isClickable = await studentLink.count() > 0
+      const isClickable = (await studentLink.count()) > 0
 
       logResult({
         category: 'Discounts',
@@ -634,7 +665,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         actual: isClickable ? 'Clickable' : 'NOT CLICKABLE',
         status: isClickable ? 'PASS' : 'BUG',
         severity: 'major',
-        notes: 'BASI.md: Липсва линк studentName → профил'
+        notes: 'BASI.md: Липсва линк studentName → профил',
       })
 
       await screenshot(page, '6-discounts-page')
@@ -660,7 +691,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         expected: '4 quick action buttons',
         actual: `${quickActions} buttons`,
         status: quickActions >= 4 ? 'PASS' : 'FAIL',
-        severity: 'minor'
+        severity: 'minor',
       })
 
       // Financial stats (admin only)
@@ -671,7 +702,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         expected: 'Revenue visible for admin',
         actual: revenueCard ? 'Visible' : 'Hidden',
         status: revenueCard ? 'PASS' : 'FAIL',
-        severity: 'major'
+        severity: 'major',
       })
 
       // Overdue payments section
@@ -682,7 +713,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         expected: 'Section visible',
         actual: overdueSection ? 'Visible' : 'Hidden',
         status: overdueSection ? 'PASS' : 'FAIL',
-        severity: 'major'
+        severity: 'major',
       })
 
       await screenshot(page, '7-dashboard')
@@ -703,7 +734,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
           expected: 'Test click behavior',
           actual: 'No overdue payments to test',
           status: 'SKIP',
-          severity: 'info'
+          severity: 'info',
         })
         return
       }
@@ -718,10 +749,10 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         category: 'Dashboard',
         test: 'Overdue payment clickable',
         expected: 'Opens modal or navigates',
-        actual: modalOpen ? 'Modal' : (navigated ? 'Navigated' : 'NOTHING'),
-        status: (modalOpen || navigated) ? 'PASS' : 'BUG',
+        actual: modalOpen ? 'Modal' : navigated ? 'Navigated' : 'NOTHING',
+        status: modalOpen || navigated ? 'PASS' : 'BUG',
         severity: 'major',
-        notes: 'BASI.md: overduePayments не са кликаеми'
+        notes: 'BASI.md: overduePayments не са кликаеми',
       })
     })
   })
@@ -747,7 +778,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
           expected: 'Tab button visible',
           actual: hasTab ? 'Visible' : 'Hidden',
           status: hasTab ? 'PASS' : 'MISSING',
-          severity: 'minor'
+          severity: 'minor',
         })
 
         if (hasTab) {
@@ -778,7 +809,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         actual: `${userRows} users`,
         status: userRows > 0 ? 'PASS' : 'FAIL',
         severity: 'major',
-        notes: 'Previously was hardcoded'
+        notes: 'Previously was hardcoded',
       })
     })
 
@@ -801,7 +832,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         actual: `${logRows} logs`,
         status: logRows > 0 ? 'PASS' : 'FAIL',
         severity: 'major',
-        notes: 'Previously was hardcoded'
+        notes: 'Previously was hardcoded',
       })
     })
   })
@@ -822,7 +853,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         expected: 'Button visible',
         actual: addBtn ? 'Visible' : 'Hidden',
         status: addBtn ? 'PASS' : 'FAIL',
-        severity: 'minor'
+        severity: 'minor',
       })
     })
 
@@ -839,7 +870,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         expected: 'Both selectors visible',
         actual: datePicker && groupSelect ? 'Both visible' : 'Missing selectors',
         status: datePicker && groupSelect ? 'PASS' : 'FAIL',
-        severity: 'major'
+        severity: 'major',
       })
     })
 
@@ -854,7 +885,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         expected: 'Button visible',
         actual: addBtn ? 'Visible' : 'Hidden',
         status: addBtn ? 'PASS' : 'FAIL',
-        severity: 'minor'
+        severity: 'minor',
       })
     })
 
@@ -869,7 +900,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         expected: '4 stats cards',
         actual: `${statsCards} cards`,
         status: statsCards >= 4 ? 'PASS' : 'FAIL',
-        severity: 'minor'
+        severity: 'minor',
       })
     })
 
@@ -884,7 +915,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
         expected: 'Button visible',
         actual: addBtn ? 'Visible' : 'Hidden',
         status: addBtn ? 'PASS' : 'FAIL',
-        severity: 'minor'
+        severity: 'minor',
       })
     })
   })
@@ -900,11 +931,11 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
     console.log('╚═══════════════════════════════════════════════════════════════╝')
     console.log('')
 
-    const passed = auditResults.filter(r => r.status === 'PASS').length
-    const failed = auditResults.filter(r => r.status === 'FAIL').length
-    const bugs = auditResults.filter(r => r.status === 'BUG').length
-    const missing = auditResults.filter(r => r.status === 'MISSING').length
-    const skipped = auditResults.filter(r => r.status === 'SKIP').length
+    const passed = auditResults.filter((r) => r.status === 'PASS').length
+    const failed = auditResults.filter((r) => r.status === 'FAIL').length
+    const bugs = auditResults.filter((r) => r.status === 'BUG').length
+    const missing = auditResults.filter((r) => r.status === 'MISSING').length
+    const skipped = auditResults.filter((r) => r.status === 'SKIP').length
     const total = auditResults.length
 
     console.log(`  ✅ PASS:    ${passed}/${total}`)
@@ -914,13 +945,17 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
     console.log(`  ⏭️  SKIP:    ${skipped}/${total}`)
     console.log('')
 
-    const criticalIssues = auditResults.filter(r => r.status !== 'PASS' && r.status !== 'SKIP' && r.severity === 'critical')
-    const majorIssues = auditResults.filter(r => r.status !== 'PASS' && r.status !== 'SKIP' && r.severity === 'major')
+    const criticalIssues = auditResults.filter(
+      (r) => r.status !== 'PASS' && r.status !== 'SKIP' && r.severity === 'critical'
+    )
+    const majorIssues = auditResults.filter(
+      (r) => r.status !== 'PASS' && r.status !== 'SKIP' && r.severity === 'major'
+    )
 
     if (criticalIssues.length > 0) {
       console.log('🔴 CRITICAL ISSUES:')
       console.log('─────────────────────────────────────')
-      criticalIssues.forEach(r => {
+      criticalIssues.forEach((r) => {
         console.log(`  [${r.category}] ${r.test}`)
         console.log(`    Expected: ${r.expected}`)
         console.log(`    Actual: ${r.actual}`)
@@ -932,7 +967,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
     if (majorIssues.length > 0) {
       console.log('🟠 MAJOR ISSUES (UX BUGS from BASI.md):')
       console.log('─────────────────────────────────────')
-      majorIssues.forEach(r => {
+      majorIssues.forEach((r) => {
         console.log(`  [${r.category}] ${r.test}`)
         console.log(`    Expected: ${r.expected}`)
         console.log(`    Actual: ${r.actual}`)
@@ -953,7 +988,7 @@ test.describe.serial('🔍 FULL SYSTEM AUDIT', () => {
       { name: 'studentName → профил в DiscountsPage', found: bugs > 0 },
       { name: 'Списък ученици при клик група', found: bugs > 0 },
     ]
-    basibugs.forEach(b => {
+    basibugs.forEach((b) => {
       console.log(`  ${b.found ? '🐛' : '✅'} ${b.name}`)
     })
     console.log('')

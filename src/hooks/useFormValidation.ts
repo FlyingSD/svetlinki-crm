@@ -27,11 +27,15 @@ export function useFormValidation<T extends Record<string, any>>(
    */
   const validateField = (name: string, value: any): ErrorMessage | null => {
     const fieldRules = rules[name]
-    if (!fieldRules) {return null}
+    if (!fieldRules) {
+      return null
+    }
 
     for (const rule of fieldRules) {
       const error = rule(value, values)
-      if (error) {return error}
+      if (error) {
+        return error
+      }
     }
 
     return null
@@ -161,7 +165,9 @@ export const CommonValidations = {
   },
 
   notFutureDate: (): ValidationRule<Date> => (value) => {
-    if (!value) {return null}
+    if (!value) {
+      return null
+    }
     const date = value instanceof Date ? value : new Date(value)
     if (date > new Date()) {
       return ValidationErrors?.DATE_FUTURE
@@ -172,7 +178,9 @@ export const CommonValidations = {
   notTooOld:
     (years: number = 2): ValidationRule<Date> =>
     (value) => {
-      if (!value) {return null}
+      if (!value) {
+        return null
+      }
       const date = value instanceof Date ? value : new Date(value)
       const maxAge = new Date()
       maxAge?.setFullYear(maxAge?.getFullYear() - years)
@@ -184,7 +192,9 @@ export const CommonValidations = {
     },
 
   email: (): ValidationRule<string> => (value) => {
-    if (!value) {return null}
+    if (!value) {
+      return null
+    }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     if (!emailRegex?.test(value)) {
       return {
@@ -198,7 +208,9 @@ export const CommonValidations = {
   },
 
   phone: (): ValidationRule<string> => (value) => {
-    if (!value) {return null}
+    if (!value) {
+      return null
+    }
     const phoneRegex = /^[0-9+\s()-]{6,}$/
     if (!phoneRegex?.test(value)) {
       return {
@@ -214,7 +226,9 @@ export const CommonValidations = {
   currencyMatch:
     (bgnField: string, eurField: string): ValidationRule<any> =>
     (value, allValues) => {
-      if (!allValues) {return null}
+      if (!allValues) {
+        return null
+      }
       const bgn = allValues[bgnField]
       const eur = allValues[eurField]
 

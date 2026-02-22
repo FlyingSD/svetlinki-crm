@@ -20,7 +20,8 @@ import {
   useInvoiceStats,
   useMarkInvoicePaid,
 } from '@/hooks/useInvoices'
-import { formatDate, formatCurrency } from '@/utils/formatters'
+import { formatDate } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { exportInvoicesToExcel } from '@/utils/excelExport'
 import { generateInvoicePDF } from '@/utils/pdfGenerator'
 import { usePagination } from '@/hooks/usePagination'
@@ -31,6 +32,7 @@ import Pagination from '@/components/Pagination'
 export default function InvoicesPage() {
   // 🔒 IMPORTANT: ALL hooks MUST be at the top, before any conditional returns
   const { userData, isAdmin } = useAuth()
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
   const { invoices, loading } = useInvoices({ limit: 50 })
   const deleteInvoice = useDeleteInvoice()
   const markPaid = useMarkInvoicePaid()
@@ -89,7 +91,9 @@ export default function InvoicesPage() {
   const handlePrint = (invoice: Invoice) => {
     // Simple print for now - can be enhanced with PDF generation
     const printWindow = window.open('', '_blank')
-    if (!printWindow) {return}
+    if (!printWindow) {
+      return
+    }
 
     printWindow?.document.write(`
       <html>

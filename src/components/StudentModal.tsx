@@ -1,6 +1,20 @@
 import { useState, useEffect, memo, useMemo, useCallback } from 'react'
 import { useModalAccessibility } from '@/hooks/useModalAccessibility'
-import { X, Save, Calendar, UserPlus, Tag, Plus, Trash2, Gamepad2, MessageSquare, Send, Video, Film, Check } from 'lucide-react'
+import {
+  X,
+  Save,
+  Calendar,
+  UserPlus,
+  Tag,
+  Plus,
+  Trash2,
+  Gamepad2,
+  MessageSquare,
+  Send,
+  Video,
+  Film,
+  Check,
+} from 'lucide-react'
 import { useAddStudent, useUpdateStudent } from '@/hooks/useStudents'
 import { useGroups } from '@/hooks/useGroups'
 import { useParents } from '@/hooks/useParents'
@@ -10,7 +24,8 @@ import { useInitGameProfile } from '@/hooks/useStudentGameProfile'
 import { useAuth } from '@/hooks/useAuth'
 import { Student, StudentFormValues, Discount, StudyAgeGroup, ParentNote } from '@/types'
 import ParentModal from './ParentModal'
-import { bgnToEur, eurToBgn, formatCurrency, formatDate } from '@/utils/formatters'
+import { bgnToEur, eurToBgn, formatDate } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { Timestamp } from 'firebase/firestore'
 import {
   STUDENT_STATUS,
@@ -24,13 +39,14 @@ import toast from 'react-hot-toast'
 interface StudentModalProps {
   student?: Student | null
   onClose: () => void
-  onSuccess?: (student: Student) => void  // Callback after successful create/update
+  onSuccess?: (student: Student) => void // Callback after successful create/update
 }
 
 function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
   // 🔒 Accessibility: ESC key, focus trap, body scroll lock
   const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
 
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
   const addStudent = useAddStudent()
   const updateStudent = useUpdateStudent()
   const initGameProfile = useInitGameProfile()
@@ -83,13 +99,15 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
   })
 
   // 🆕 Queue discounts for new students (before they're created)
-  const [queuedDiscounts, setQueuedDiscounts] = useState<Array<{
-    type: 'Процент' | 'Фиксирана сума'
-    value: number
-    reason: string
-    startDate: Date
-    endDate: Date
-  }>>([])
+  const [queuedDiscounts, setQueuedDiscounts] = useState<
+    Array<{
+      type: 'Процент' | 'Фиксирана сума'
+      value: number
+      reason: string
+      startDate: Date
+      endDate: Date
+    }>
+  >([])
 
   // 📬 Parent Notes state
   const [parentNotes, setParentNotes] = useState<ParentNote[]>([])
@@ -162,7 +180,7 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
       feeEUR: activeDiscount ? finalFeeEUR : formData.feeEUR,
       parentNotes, // 📬 Include parent notes
       // 📹 Include video access
-      videoProfileId: videoProfileId || (videoSettings?.defaultProfileId || null),
+      videoProfileId: videoProfileId || videoSettings?.defaultProfileId || null,
       videoOverride: videoOverride.length > 0 ? videoOverride : null,
     }
 
@@ -176,7 +194,8 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
     // 🔧 FIX DISCOUNT BUG: Preserve baseFee and discountId in two cases:
     // 1. If there's an active discount right now
     // 2. If the student already has a discount (even if activeDiscount is null due to loading issues)
-    const shouldPreserveDiscount = activeDiscount || (student && (student.baseFee || student.discountId))
+    const shouldPreserveDiscount =
+      activeDiscount || (student && (student.baseFee || student.discountId))
 
     if (shouldPreserveDiscount) {
       // If there's an active discount, use it
@@ -322,13 +341,16 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
       }
     } else {
       // New student: Add to queue
-      setQueuedDiscounts([...queuedDiscounts, {
-        type: discountFormData.type,
-        value: discountFormData.value,
-        reason: discountFormData.reason,
-        startDate: discountFormData.startDate,
-        endDate: discountFormData.endDate,
-      }])
+      setQueuedDiscounts([
+        ...queuedDiscounts,
+        {
+          type: discountFormData.type,
+          value: discountFormData.value,
+          reason: discountFormData.reason,
+          startDate: discountFormData.startDate,
+          endDate: discountFormData.endDate,
+        },
+      ])
 
       toast.success('Отстъпката ще бъде добавена след създаване на ученика')
     }
@@ -346,7 +368,9 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
 
   // 🆕 ПРИОРИТЕТ 3.1: Handle discount deletion
   const handleDeleteDiscount = async (discountId: string) => {
-    if (!confirm('Сигурни ли сте, че искате да изтриете тази отстъпка?')) {return}
+    if (!confirm('Сигурни ли сте, че искате да изтриете тази отстъпка?')) {
+      return
+    }
 
     try {
       await deleteDiscount.mutateAsync(discountId)
@@ -393,10 +417,7 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
     // Get active discounts (for existing students)
     const now = new Date()
     const active = discounts?.find(
-      (d) =>
-        d.isActive &&
-        new Date(d.startDate as any) <= now &&
-        new Date(d.endDate as any) >= now
+      (d) => d.isActive && new Date(d.startDate as any) <= now && new Date(d.endDate as any) >= now
     )
 
     // If no active discount, return base fee
@@ -451,9 +472,7 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
               <h2 id="student-modal-title" className="text-lg sm:text-2xl font-bold text-white">
                 {student ? 'Редактиране на ученик' : 'Нов ученик'}
               </h2>
-              {student && (
-                <p className="text-white/80 text-sm">Код: {student.studentCode}</p>
-              )}
+              {student && <p className="text-white/80 text-sm">Код: {student.studentCode}</p>}
             </div>
           </div>
           <button
@@ -468,7 +487,6 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
         <form onSubmit={handleSubmit} className="p-4 sm:p-6">
           {/* Bento Grid Layout */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-
             {/* Section: Основна информация */}
             <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100">
               <div className="flex items-center gap-2 mb-4">
@@ -481,7 +499,10 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
               <div className="space-y-4">
                 {/* Name */}
                 <div>
-                  <label htmlFor="student-name" className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                  <label
+                    htmlFor="student-name"
+                    className="block text-xs text-gray-500 uppercase tracking-wider mb-1"
+                  >
                     Име и фамилия <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -498,7 +519,10 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
 
                 {/* Group */}
                 <div>
-                  <label htmlFor="student-group" className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                  <label
+                    htmlFor="student-group"
+                    className="block text-xs text-gray-500 uppercase tracking-wider mb-1"
+                  >
                     Група
                   </label>
                   {loadingGroups ? (
@@ -518,12 +542,13 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
                           setFormData({
                             ...formData,
                             group: groupValue,
-                            groups: groupValue ? [groupValue] : []
+                            groups: groupValue ? [groupValue] : [],
                           })
 
                           // 🎮 AUTO-INHERIT: Set studyAgeGroup from group's level (if not mixed)
-                          if (!student) { // Only for new students
-                            const selectedGroup = groups.find(g => g.name === groupValue)
+                          if (!student) {
+                            // Only for new students
+                            const selectedGroup = groups.find((g) => g.name === groupValue)
                             if (selectedGroup?.level && selectedGroup.level !== 'Смесено') {
                               setStudyAgeGroup(selectedGroup.level as StudyAgeGroup)
                             }
@@ -550,7 +575,10 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
 
                 {/* Study Type */}
                 <div>
-                  <label htmlFor="student-study-type" className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                  <label
+                    htmlFor="student-study-type"
+                    className="block text-xs text-gray-500 uppercase tracking-wider mb-1"
+                  >
                     Тип обучение <span className="text-red-500">*</span>
                   </label>
                   <select
@@ -561,7 +589,8 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
                     onChange={(e) =>
                       setFormData({
                         ...formData,
-                        studyType: e?.target.value as (typeof STUDY_TYPES)[keyof typeof STUDY_TYPES],
+                        studyType: e?.target
+                          .value as (typeof STUDY_TYPES)[keyof typeof STUDY_TYPES],
                       })
                     }
                   >
@@ -574,38 +603,46 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
                 </div>
 
                 {/* 🎮 Age Group for GameCenter */}
-                {!student && (() => {
-                  const selectedGroup = groups.find(g => g.name === formData?.group)
-                  const isMixedGroup = selectedGroup?.level === 'Смесено'
+                {!student &&
+                  (() => {
+                    const selectedGroup = groups.find((g) => g.name === formData?.group)
+                    const isMixedGroup = selectedGroup?.level === 'Смесено'
 
-                  return (
-                    <div>
-                      <label htmlFor="student-age-group" className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
-                        <span className="flex items-center gap-1">
+                    return (
+                      <div>
+                        <label
+                          htmlFor="student-age-group"
+                          className="block text-xs text-gray-500 uppercase tracking-wider mb-1"
+                        >
+                          <span className="flex items-center gap-1">
+                            <Gamepad2 className="w-3 h-3" />
+                            Възрастова група
+                            {isMixedGroup && <span className="text-amber-500">⚠️</span>}
+                          </span>
+                        </label>
+                        <select
+                          id="student-age-group"
+                          className={`w-full px-4 py-3 bg-gray-50 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900 ${
+                            isMixedGroup ? 'border-amber-300 bg-amber-50' : 'border-gray-200'
+                          }`}
+                          value={studyAgeGroup}
+                          onChange={(e) => setStudyAgeGroup(e.target.value as StudyAgeGroup)}
+                        >
+                          <option value="5-6">5-6 години (26 урока)</option>
+                          <option value="7-8">7-8 години (16 урока)</option>
+                          <option value="9-12">9-12 години (10 урока)</option>
+                        </select>
+                        <p
+                          className={`text-xs mt-1 flex items-center gap-1 ${isMixedGroup ? 'text-amber-600 font-medium' : 'text-gray-500'}`}
+                        >
                           <Gamepad2 className="w-3 h-3" />
-                          Възрастова група
-                          {isMixedGroup && <span className="text-amber-500">⚠️</span>}
-                        </span>
-                      </label>
-                      <select
-                        id="student-age-group"
-                        className={`w-full px-4 py-3 bg-gray-50 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900 ${
-                          isMixedGroup ? 'border-amber-300 bg-amber-50' : 'border-gray-200'
-                        }`}
-                        value={studyAgeGroup}
-                        onChange={(e) => setStudyAgeGroup(e.target.value as StudyAgeGroup)}
-                      >
-                        <option value="5-6">5-6 години (26 урока)</option>
-                        <option value="7-8">7-8 години (16 урока)</option>
-                        <option value="9-12">9-12 години (10 урока)</option>
-                      </select>
-                      <p className={`text-xs mt-1 flex items-center gap-1 ${isMixedGroup ? 'text-amber-600 font-medium' : 'text-gray-500'}`}>
-                        <Gamepad2 className="w-3 h-3" />
-                        {isMixedGroup ? 'Смесена група - изберете ръчно!' : 'За GameCenter прогресия'}
-                      </p>
-                    </div>
-                  )
-                })()}
+                          {isMixedGroup
+                            ? 'Смесена група - изберете ръчно!'
+                            : 'За GameCenter прогресия'}
+                        </p>
+                      </div>
+                    )
+                  })()}
               </div>
             </div>
 
@@ -621,7 +658,10 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
               <div className="space-y-4">
                 {/* BGN */}
                 <div>
-                  <label htmlFor="student-fee" className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                  <label
+                    htmlFor="student-fee"
+                    className="block text-xs text-gray-500 uppercase tracking-wider mb-1"
+                  >
                     Сума в лева <span className="text-red-500">*</span>
                   </label>
                   <div className="flex gap-2">
@@ -643,11 +683,16 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
                   </div>
                   {activeDiscount && (
                     <p className="text-sm text-emerald-600 mt-2 flex items-center gap-1">
-                      <span className="line-through text-gray-400">{formatCurrency(formData.fee, 'BGN')}</span>
+                      <span className="line-through text-gray-400">
+                        {formatCurrency(formData.fee, 'BGN')}
+                      </span>
                       <span>→</span>
                       <span className="font-semibold">{formatCurrency(finalFee, 'BGN')}</span>
                       <span className="text-xs bg-emerald-100 px-2 py-0.5 rounded-full">
-                        -{activeDiscount.type === 'Процент' ? `${activeDiscount.value}%` : formatCurrency(activeDiscount.value, 'BGN')}
+                        -
+                        {activeDiscount.type === 'Процент'
+                          ? `${activeDiscount.value}%`
+                          : formatCurrency(activeDiscount.value, 'BGN')}
                       </span>
                     </p>
                   )}
@@ -655,11 +700,15 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
 
                 {/* EUR */}
                 <div>
-                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                  <label
+                    htmlFor="student-fee-eur"
+                    className="block text-xs text-gray-500 uppercase tracking-wider mb-1"
+                  >
                     Сума в евро
                   </label>
                   <div className="flex gap-2">
                     <input
+                      id="student-fee-eur"
                       type="number"
                       required
                       min="0"
@@ -676,7 +725,9 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
                   </div>
                   {activeDiscount && (
                     <p className="text-sm text-blue-600 mt-2">
-                      <span className="line-through text-gray-400">{formatCurrency(formData.feeEUR, 'EUR')}</span>
+                      <span className="line-through text-gray-400">
+                        {formatCurrency(formData.feeEUR, 'EUR')}
+                      </span>
                       {' → '}
                       <span className="font-semibold">{formatCurrency(finalFeeEUR, 'EUR')}</span>
                     </p>
@@ -718,7 +769,9 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
                 <div className="bg-purple-50 rounded-xl p-4 mb-4 space-y-3">
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">Тип</label>
+                      <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                        Тип
+                      </label>
                       <select
                         className="w-full px-3 py-2 bg-white border border-purple-200 rounded-lg focus:ring-2 focus:ring-purple-500 text-sm"
                         value={discountFormData.type}
@@ -734,7 +787,9 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">Стойност</label>
+                      <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                        Стойност
+                      </label>
                       <input
                         type="number"
                         min="0"
@@ -753,7 +808,9 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
                   </div>
 
                   <div>
-                    <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">Причина</label>
+                    <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                      Причина
+                    </label>
                     <input
                       type="text"
                       className="w-full px-3 py-2 bg-white border border-purple-200 rounded-lg focus:ring-2 focus:ring-purple-500 text-sm"
@@ -770,31 +827,55 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">От</label>
+                      <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                        От
+                      </label>
                       <input
                         type="date"
                         className="w-full px-3 py-2 bg-white border border-purple-200 rounded-lg focus:ring-2 focus:ring-purple-500 text-sm"
-                        value={discountFormData.startDate.toISOString().split('T')[0]}
-                        onChange={(e) =>
-                          setDiscountFormData({
-                            ...discountFormData,
-                            startDate: new Date(e.target.value),
-                          })
+                        value={
+                          discountFormData.startDate instanceof Date &&
+                          !isNaN(discountFormData.startDate.getTime())
+                            ? discountFormData.startDate.toISOString().split('T')[0]
+                            : ''
                         }
+                        onChange={(e) => {
+                          const dateValue = e.target.value
+                          if (!dateValue) {
+                            return
+                          }
+                          const newDate = new Date(dateValue)
+                          if (isNaN(newDate.getTime())) {
+                            return
+                          }
+                          setDiscountFormData({ ...discountFormData, startDate: newDate })
+                        }}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">До</label>
+                      <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                        До
+                      </label>
                       <input
                         type="date"
                         className="w-full px-3 py-2 bg-white border border-purple-200 rounded-lg focus:ring-2 focus:ring-purple-500 text-sm"
-                        value={discountFormData.endDate.toISOString().split('T')[0]}
-                        onChange={(e) =>
-                          setDiscountFormData({
-                            ...discountFormData,
-                            endDate: new Date(e.target.value),
-                          })
+                        value={
+                          discountFormData.endDate instanceof Date &&
+                          !isNaN(discountFormData.endDate.getTime())
+                            ? discountFormData.endDate.toISOString().split('T')[0]
+                            : ''
                         }
+                        onChange={(e) => {
+                          const dateValue = e.target.value
+                          if (!dateValue) {
+                            return
+                          }
+                          const newDate = new Date(dateValue)
+                          if (isNaN(newDate.getTime())) {
+                            return
+                          }
+                          setDiscountFormData({ ...discountFormData, endDate: newDate })
+                        }}
                       />
                     </div>
                   </div>
@@ -821,9 +902,13 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
                       <div className="flex-1">
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-purple-700">
-                            {discount.type === 'Процент' ? `${discount.value}%` : formatCurrency(discount.value, 'BGN')}
+                            {discount.type === 'Процент'
+                              ? `${discount.value}%`
+                              : formatCurrency(discount.value, 'BGN')}
                           </span>
-                          <span className="px-2 py-0.5 bg-purple-200 text-purple-700 text-xs rounded-full">В опашка</span>
+                          <span className="px-2 py-0.5 bg-purple-200 text-purple-700 text-xs rounded-full">
+                            В опашка
+                          </span>
                         </div>
                         <p className="text-sm text-gray-600 mt-1">{discount.reason}</p>
                       </div>
@@ -840,48 +925,62 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
               )}
 
               {/* Active Discounts List (for existing students) */}
-              {student && (
-                loadingDiscounts ? (
+              {student &&
+                (loadingDiscounts ? (
                   <div className="flex items-center justify-center py-4">
                     <div className="w-5 h-5 border-2 border-purple-500 border-t-transparent rounded-full animate-spin" />
                   </div>
                 ) : discounts.filter((d) => d.isActive).length > 0 ? (
                   <div className="space-y-2">
-                    {discounts.filter((d) => d.isActive).map((discount) => {
-                      const startDate = discount.startDate instanceof Date ? discount.startDate : discount.startDate?.toDate?.() || new Date()
-                      const endDate = discount.endDate instanceof Date ? discount.endDate : discount.endDate?.toDate?.() || new Date()
-                      const now = new Date()
-                      const isActive = startDate <= now && endDate >= now
+                    {discounts
+                      .filter((d) => d.isActive)
+                      .map((discount) => {
+                        const startDate =
+                          discount.startDate instanceof Date
+                            ? discount.startDate
+                            : discount.startDate?.toDate?.() || new Date()
+                        const endDate =
+                          discount.endDate instanceof Date
+                            ? discount.endDate
+                            : discount.endDate?.toDate?.() || new Date()
+                        const now = new Date()
+                        const isActive = startDate <= now && endDate >= now
 
-                      return (
-                        <div key={discount.id} className={`flex items-center justify-between p-3 rounded-xl ${isActive ? 'bg-emerald-50' : 'bg-amber-50'}`}>
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2">
-                              <span className="font-semibold text-purple-700">
-                                {discount.type === 'Процент' ? `${discount.value}%` : formatCurrency(discount.value, 'BGN')}
-                              </span>
-                              <span className={`px-2 py-0.5 text-xs rounded-full ${isActive ? 'bg-emerald-200 text-emerald-700' : 'bg-amber-200 text-amber-700'}`}>
-                                {isActive ? 'Активна' : endDate < now ? 'Изтекла' : 'Предстояща'}
-                              </span>
-                            </div>
-                            <p className="text-sm text-gray-600 mt-1">{discount.reason}</p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteDiscount(discount.id)}
-                            disabled={deleteDiscount.isPending}
-                            className="p-2 text-red-500 hover:bg-red-50 rounded-lg"
+                        return (
+                          <div
+                            key={discount.id}
+                            className={`flex items-center justify-between p-3 rounded-xl ${isActive ? 'bg-emerald-50' : 'bg-amber-50'}`}
                           >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      )
-                    })}
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2">
+                                <span className="font-semibold text-purple-700">
+                                  {discount.type === 'Процент'
+                                    ? `${discount.value}%`
+                                    : formatCurrency(discount.value, 'BGN')}
+                                </span>
+                                <span
+                                  className={`px-2 py-0.5 text-xs rounded-full ${isActive ? 'bg-emerald-200 text-emerald-700' : 'bg-amber-200 text-amber-700'}`}
+                                >
+                                  {isActive ? 'Активна' : endDate < now ? 'Изтекла' : 'Предстояща'}
+                                </span>
+                              </div>
+                              <p className="text-sm text-gray-600 mt-1">{discount.reason}</p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteDiscount(discount.id)}
+                              disabled={deleteDiscount.isPending}
+                              className="p-2 text-red-500 hover:bg-red-50 rounded-lg"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        )
+                      })}
                   </div>
                 ) : (
                   <p className="text-sm text-gray-400 text-center py-3">Няма активни отстъпки</p>
-                )
-              )}
+                ))}
             </div>
 
             {/* Section: Дати */}
@@ -903,54 +1002,95 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
                     type="date"
                     required
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all text-gray-900"
-                    value={formData?.dueDate instanceof Date ? formData?.dueDate?.toISOString().split('T')[0] : ''}
-                    onChange={(e) => setFormData({ ...formData, dueDate: new Date(e?.target.value) })}
+                    value={
+                      formData?.dueDate instanceof Date && !isNaN(formData?.dueDate.getTime())
+                        ? formData?.dueDate?.toISOString().split('T')[0]
+                        : ''
+                    }
+                    onChange={(e) => {
+                      const dateValue = e?.target.value
+                      if (!dateValue) {
+                        return
+                      }
+                      const newDate = new Date(dateValue)
+                      if (isNaN(newDate.getTime())) {
+                        return
+                      }
+                      setFormData({ ...formData, dueDate: newDate })
+                    }}
                   />
                   <p className="text-xs text-gray-500 mt-1">За месечна такса</p>
                 </div>
 
                 {/* Date of Birth */}
                 <div>
-                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">Дата на раждане</label>
+                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-1">
+                    Дата на раждане
+                  </label>
                   <input
                     type="date"
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all text-gray-900"
-                    value={formData?.dateOfBirth instanceof Date ? formData?.dateOfBirth?.toISOString().split('T')[0] : ''}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        dateOfBirth: e?.target.value ? new Date(e?.target.value) : undefined,
-                      })
+                    value={
+                      formData?.dateOfBirth instanceof Date &&
+                      !isNaN(formData?.dateOfBirth.getTime())
+                        ? formData?.dateOfBirth?.toISOString().split('T')[0]
+                        : ''
                     }
+                    onChange={(e) => {
+                      const dateValue = e?.target.value
+                      if (!dateValue) {
+                        setFormData({ ...formData, dateOfBirth: undefined })
+                        return
+                      }
+                      const newDate = new Date(dateValue)
+                      if (isNaN(newDate.getTime())) {
+                        return
+                      }
+                      setFormData({ ...formData, dateOfBirth: newDate })
+                    }}
                   />
                   <p className="text-xs text-gray-500 mt-1">Опционално</p>
                 </div>
 
                 {/* Status */}
                 <div>
-                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-2">Статус</label>
+                  <label className="block text-xs text-gray-500 uppercase tracking-wider mb-2">
+                    Статус
+                  </label>
                   <div className="flex gap-3">
-                    <label className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-xl cursor-pointer transition-all ${formData.status === STUDENT_STATUS?.ACTIVE ? 'bg-emerald-100 border-2 border-emerald-500 text-emerald-700' : 'bg-gray-50 border-2 border-gray-200 text-gray-600'}`}>
+                    <label
+                      className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-xl cursor-pointer transition-all ${formData.status === STUDENT_STATUS?.ACTIVE ? 'bg-emerald-100 border-2 border-emerald-500 text-emerald-700' : 'bg-gray-50 border-2 border-gray-200 text-gray-600'}`}
+                    >
                       <input
                         type="radio"
                         name="status"
                         value={STUDENT_STATUS?.ACTIVE}
                         checked={formData.status === STUDENT_STATUS?.ACTIVE}
-                        onChange={() => setFormData({ ...formData, status: STUDENT_STATUS?.ACTIVE })}
+                        onChange={() =>
+                          setFormData({ ...formData, status: STUDENT_STATUS?.ACTIVE })
+                        }
                         className="sr-only"
                       />
-                      <span className="font-medium">{STUDENT_STATUS_LABELS[STUDENT_STATUS?.ACTIVE]}</span>
+                      <span className="font-medium">
+                        {STUDENT_STATUS_LABELS[STUDENT_STATUS?.ACTIVE]}
+                      </span>
                     </label>
-                    <label className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-xl cursor-pointer transition-all ${formData.status === STUDENT_STATUS?.INACTIVE ? 'bg-gray-200 border-2 border-gray-500 text-gray-700' : 'bg-gray-50 border-2 border-gray-200 text-gray-600'}`}>
+                    <label
+                      className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-xl cursor-pointer transition-all ${formData.status === STUDENT_STATUS?.INACTIVE ? 'bg-gray-200 border-2 border-gray-500 text-gray-700' : 'bg-gray-50 border-2 border-gray-200 text-gray-600'}`}
+                    >
                       <input
                         type="radio"
                         name="status"
                         value={STUDENT_STATUS?.INACTIVE}
                         checked={formData.status === STUDENT_STATUS?.INACTIVE}
-                        onChange={() => setFormData({ ...formData, status: STUDENT_STATUS?.INACTIVE })}
+                        onChange={() =>
+                          setFormData({ ...formData, status: STUDENT_STATUS?.INACTIVE })
+                        }
                         className="sr-only"
                       />
-                      <span className="font-medium">{STUDENT_STATUS_LABELS[STUDENT_STATUS?.INACTIVE]}</span>
+                      <span className="font-medium">
+                        {STUDENT_STATUS_LABELS[STUDENT_STATUS?.INACTIVE]}
+                      </span>
                     </label>
                   </div>
                 </div>
@@ -1051,7 +1191,8 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
 
                 {videoProfiles.length === 0 && videos.length === 0 && (
                   <p className="text-sm text-gray-400 text-center py-4">
-                    Няма налични видеа или профили. Добавете от Административни настройки → Видео достъп.
+                    Няма налични видеа или профили. Добавете от Административни настройки → Видео
+                    достъп.
                   </p>
                 )}
               </div>
@@ -1129,28 +1270,30 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
                       <p className="text-center text-gray-400 py-6">Всички родители са добавени</p>
                     ) : (
                       <div className="divide-y divide-gray-100">
-                        {parents?.filter((p) => !formData?.parentIds?.includes(p?.id)).map((parent) => (
-                          <button
-                            key={parent?.id}
-                            type="button"
-                            onClick={() =>
-                              setFormData({
-                                ...formData,
-                                parentIds: [...(formData?.parentIds || []), parent?.id],
-                              })
-                            }
-                            className="w-full flex items-center gap-3 p-3 hover:bg-gray-50 transition-colors text-left"
-                          >
-                            <div className="w-8 h-8 bg-gray-200 rounded-lg flex items-center justify-center text-gray-600 font-medium">
-                              {parent?.name?.charAt(0) || '?'}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="font-medium text-gray-900 truncate">{parent?.name}</p>
-                              <p className="text-sm text-gray-500 truncate">{parent?.phone}</p>
-                            </div>
-                            <Plus className="w-5 h-5 text-gray-400" />
-                          </button>
-                        ))}
+                        {parents
+                          ?.filter((p) => !formData?.parentIds?.includes(p?.id))
+                          .map((parent) => (
+                            <button
+                              key={parent?.id}
+                              type="button"
+                              onClick={() =>
+                                setFormData({
+                                  ...formData,
+                                  parentIds: [...(formData?.parentIds || []), parent?.id],
+                                })
+                              }
+                              className="w-full flex items-center gap-3 p-3 hover:bg-gray-50 transition-colors text-left"
+                            >
+                              <div className="w-8 h-8 bg-gray-200 rounded-lg flex items-center justify-center text-gray-600 font-medium">
+                                {parent?.name?.charAt(0) || '?'}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="font-medium text-gray-900 truncate">{parent?.name}</p>
+                                <p className="text-sm text-gray-500 truncate">{parent?.phone}</p>
+                              </div>
+                              <Plus className="w-5 h-5 text-gray-400" />
+                            </button>
+                          ))}
                       </div>
                     )}
                   </div>
@@ -1221,11 +1364,12 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
               {parentNotes.length > 0 ? (
                 <div className="space-y-2 max-h-48 overflow-y-auto">
                   {parentNotes.map((note, index) => {
-                    const noteDate = note.createdAt instanceof Date
-                      ? note.createdAt
-                      : 'toDate' in note.createdAt
-                        ? note.createdAt.toDate()
-                        : new Date()
+                    const noteDate =
+                      note.createdAt instanceof Date
+                        ? note.createdAt
+                        : 'toDate' in note.createdAt
+                          ? note.createdAt.toDate()
+                          : new Date()
 
                     return (
                       <div
@@ -1240,9 +1384,7 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
                         <div className="flex-1 min-w-0">
                           <p className="text-sm text-gray-800 break-words">{note.text}</p>
                           <div className="flex items-center gap-2 mt-1">
-                            <span className="text-xs text-gray-500">
-                              {formatDate(noteDate)}
-                            </span>
+                            <span className="text-xs text-gray-500">{formatDate(noteDate)}</span>
                             <span className="text-xs text-gray-400">•</span>
                             <span className="text-xs text-gray-500">{note.createdByName}</span>
                           </div>
@@ -1259,12 +1401,9 @@ function StudentModal({ student, onClose, onSuccess }: StudentModalProps) {
                   })}
                 </div>
               ) : (
-                <p className="text-sm text-gray-400 text-center py-4">
-                  Няма бележки за родителя
-                </p>
+                <p className="text-sm text-gray-400 text-center py-4">Няма бележки за родителя</p>
               )}
             </div>
-
           </div>
 
           {/* Sticky Footer Actions */}

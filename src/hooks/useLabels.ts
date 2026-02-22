@@ -13,7 +13,9 @@ function deepMerge<T extends Record<string, any>>(
   defaultObj: T,
   customObj: Partial<T> | undefined
 ): T {
-  if (!customObj) {return defaultObj}
+  if (!customObj) {
+    return defaultObj
+  }
 
   const result = { ...defaultObj }
 
@@ -194,7 +196,9 @@ export function useLabel(path: string): string {
 
     for (const key of keys) {
       value = value?.[key]
-      if (value === undefined) {break}
+      if (value === undefined) {
+        break
+      }
     }
 
     return value ?? path

@@ -43,7 +43,9 @@ export function useDashboardStats(): DashboardStats & { loading: boolean } {
   const overduePayments = useMemo(() => {
     const now = new Date()
     return students?.filter((s) => {
-      if (s?.status !== 'active') {return false}
+      if (s?.status !== 'active') {
+        return false
+      }
 
       const dueDate = s?.dueDate instanceof Date ? s?.dueDate : s?.dueDate.toDate()
       return dueDate < now
@@ -56,7 +58,9 @@ export function useDashboardStats(): DashboardStats & { loading: boolean } {
     const nextWeek = new Date(now?.getTime() + 7 * 24 * 60 * 60 * 1000)
 
     return students?.filter((s) => {
-      if (s?.status !== 'active') {return false}
+      if (s?.status !== 'active') {
+        return false
+      }
 
       const dueDate = s?.dueDate instanceof Date ? s?.dueDate : s?.dueDate.toDate()
       return dueDate >= now && dueDate <= nextWeek
@@ -146,10 +150,15 @@ export function useFinancialHealth() {
     const expenseRatio = totalRevenue > 0 ? (totalExpenses / totalRevenue) * 100 : 0
 
     let healthStatus: 'excellent' | 'good' | 'warning' | 'critical'
-    if (profitMargin >= 30) {healthStatus = 'excellent'}
-    else if (profitMargin >= 15) {healthStatus = 'good'}
-    else if (profitMargin >= 0) {healthStatus = 'warning'}
-    else {healthStatus = 'critical'}
+    if (profitMargin >= 30) {
+      healthStatus = 'excellent'
+    } else if (profitMargin >= 15) {
+      healthStatus = 'good'
+    } else if (profitMargin >= 0) {
+      healthStatus = 'warning'
+    } else {
+      healthStatus = 'critical'
+    }
 
     return {
       profitMargin,

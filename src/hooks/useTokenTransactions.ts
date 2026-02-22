@@ -264,7 +264,7 @@ export function useAddTokenTransaction() {
       await batch.commit()
 
       // Audit log
-      await logStudentActivity(
+      void logStudentActivity(
         'create',
         transactionRef.id,
         `Token ${data.amount > 0 ? '+' : ''}${data.amount}`,
@@ -276,11 +276,11 @@ export function useAddTokenTransaction() {
       return transactionRef.id
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tokenTransactions })
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tokenTransactions })
+      void queryClient.invalidateQueries({
         queryKey: QUERY_KEYS.tokenTransactionsByStudent(variables.studentId),
       })
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.students })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.students })
 
       if (variables.amount > 0) {
         toast.success(SUCCESS_MESSAGES.TOKENS_ADDED(variables.amount))
@@ -458,7 +458,7 @@ export function useSpendTokens() {
       await batch.commit()
 
       // Audit log
-      await logStudentActivity(
+      void logStudentActivity(
         'create',
         transactionRef.id,
         `Shop purchase: -${amount} tokens for ${itemName}`,
@@ -470,17 +470,19 @@ export function useSpendTokens() {
       return transactionRef.id
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tokenTransactions })
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tokenTransactions })
+      void queryClient.invalidateQueries({
         queryKey: QUERY_KEYS.tokenTransactionsByStudent(variables.studentId),
       })
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.students })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.students })
 
-      toast.success(`${variables.studentName} похарчи ${variables.amount} токена за ${variables.itemName}! 🎁`)
+      toast.success(
+        `${variables.studentName} похарчи ${variables.amount} токена за ${variables.itemName}! 🎁`
+      )
     },
     onError: (error: Error) => {
       console.error('Error spending tokens:', error)
-      toast.error(error.message || ERROR_MESSAGES.ADD_TOKEN_TRANSACTION_ERROR)
+      toast.error(ERROR_MESSAGES.ADD_TOKEN_TRANSACTION_ERROR)
     },
   })
 }

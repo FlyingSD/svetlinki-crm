@@ -1,4 +1,13 @@
-import { collection, query, where, getDocs, updateDoc, doc, writeBatch, getDoc } from 'firebase/firestore'
+import {
+  collection,
+  query,
+  where,
+  getDocs,
+  updateDoc,
+  doc,
+  writeBatch,
+  getDoc,
+} from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { COLLECTIONS } from '@/lib/collections'
 import toast from 'react-hot-toast'
@@ -262,7 +271,7 @@ export async function syncStudentParentRelationship(
         // Add studentId if not already present
         if (!currentStudentIds.includes(studentId)) {
           batch.update(parentRef, {
-            studentIds: [...currentStudentIds, studentId]
+            studentIds: [...currentStudentIds, studentId],
           })
         }
       }
@@ -279,7 +288,7 @@ export async function syncStudentParentRelationship(
 
         // Remove studentId
         batch.update(parentRef, {
-          studentIds: currentStudentIds.filter((id) => id !== studentId)
+          studentIds: currentStudentIds.filter((id) => id !== studentId),
         })
       }
     }

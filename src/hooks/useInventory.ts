@@ -233,7 +233,7 @@ export function useAddInventoryItem() {
       return docRef?.id
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.inventory })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.inventory })
       toast?.success(SUCCESS_MESSAGES?.INVENTORY_ADDED)
     },
     onError: (error: Error) => {
@@ -332,8 +332,8 @@ export function useUpdateInventoryItem() {
       }
     },
     onSuccess: (_, variables) => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.inventory })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.inventoryItem(variables?.id) })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.inventory })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.inventoryItem(variables?.id) })
       toast?.success(SUCCESS_MESSAGES?.INVENTORY_UPDATED)
     },
     onError: (error: Error) => {
@@ -394,7 +394,7 @@ export function useDeleteInventoryItem() {
       await deleteDoc(docRef)
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.inventory })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.inventory })
       toast?.success(SUCCESS_MESSAGES?.INVENTORY_DELETED)
     },
     onError: (error: Error) => {
@@ -581,11 +581,7 @@ export function useAddStockTransaction() {
 
         // Handle sale to student - auto-create payment
         let paymentRef = null
-        if (
-          data.type === 'OUT' &&
-          data.reason === 'Продажба на ученик' &&
-          data?.relatedStudentId
-        ) {
+        if (data.type === 'OUT' && data.reason === 'Продажба на ученик' && data?.relatedStudentId) {
           // Read student document to get name
           const studentRef = doc(db, COLLECTIONS?.STUDENTS, data?.relatedStudentId)
           const studentDoc = await transaction.get(studentRef)
@@ -645,10 +641,10 @@ export function useAddStockTransaction() {
       return result
     },
     onSuccess: (result) => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.inventory })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.stockTransactions })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.inventory })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.stockTransactions })
       if (result?.paymentCreated) {
-        queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.payments })
+        void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.payments })
       }
       toast?.success(SUCCESS_MESSAGES?.STOCK_TRANSACTION_ADDED)
     },

@@ -46,7 +46,7 @@ export async function cleanExpiredDiscounts(userId: string): Promise<CleanExpire
 
         if (!discountDoc.exists()) {
           // Discount not found - remove from student
-          console.warn(`Student ${student.name} has invalid discountId: ${student.discountId}`)
+          console.warn(`Student ${studentDoc.id} has invalid discountId: ${student.discountId}`)
           await removeDiscountFromStudent(studentDoc.id, student, userId)
           result.cleanedCount++
           continue
@@ -55,11 +55,15 @@ export async function cleanExpiredDiscounts(userId: string): Promise<CleanExpire
         const discount = discountDoc.data()
 
         // Convert Firestore Timestamp to Date
-        const endDate = discount.endDate?.toDate ? discount.endDate.toDate() : new Date(discount.endDate)
+        const endDate = discount.endDate?.toDate
+          ? discount.endDate.toDate()
+          : new Date(discount.endDate)
 
         // Check if discount is expired or inactive
         if (!discount.isActive || endDate < now) {
-          console.log(`🧹 Cleaning expired discount from ${student.name}: ${discount.value}% (expired: ${endDate.toISOString()})`)
+          console.log(
+            `Cleaning expired discount from student ${studentDoc.id}: ${discount.value}% (expired: ${endDate.toISOString()})`
+          )
 
           // Restore original price and remove discount
           await removeDiscountFromStudent(studentDoc.id, student, userId)
@@ -73,7 +77,7 @@ export async function cleanExpiredDiscounts(userId: string): Promise<CleanExpire
           result.cleanedCount++
         }
       } catch (error) {
-        const errorMsg = `Failed to clean discount for student ${student.name}: ${error}`
+        const errorMsg = `Failed to clean discount for student ${studentDoc.id}: ${error}`
         console.error(errorMsg)
         result.errors.push(errorMsg)
       }
@@ -89,7 +93,11 @@ export async function cleanExpiredDiscounts(userId: string): Promise<CleanExpire
 /**
  * Remove discount from student and restore original price
  */
-async function removeDiscountFromStudent(studentId: string, student: any, userId: string): Promise<void> {
+async function removeDiscountFromStudent(
+  studentId: string,
+  student: any,
+  userId: string
+): Promise<void> {
   const studentRef = doc(db, COLLECTIONS.STUDENTS, studentId)
 
   // Restore original price (baseFee → fee)
@@ -103,5 +111,5 @@ async function removeDiscountFromStudent(studentId: string, student: any, userId
     updatedBy: userId,
   })
 
-  console.log(`✅ Restored ${student.name} to original price: ${originalFee} лв`)
+  console.log(`Restored student ${studentId} to original price`)
 }

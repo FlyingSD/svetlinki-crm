@@ -1,6 +1,16 @@
 import { useState, useEffect, memo } from 'react'
 import { useModalAccessibility } from '@/hooks/useModalAccessibility'
-import { X, Plus, Trash2, Calendar as Cal, CreditCard, User, FileText, ListOrdered, DollarSign } from 'lucide-react'
+import {
+  X,
+  Plus,
+  Trash2,
+  Calendar as Cal,
+  CreditCard,
+  User,
+  FileText,
+  ListOrdered,
+  DollarSign,
+} from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAddPaymentPlan } from '@/hooks/usePaymentPlans'
 import { useStudents } from '@/hooks/useStudents'
@@ -20,7 +30,13 @@ function PaymentPlanModal({ isOpen, onClose, studentId }: PaymentPlanModalProps)
 
   const { students } = useStudents()
   const addPaymentPlan = useAddPaymentPlan()
-  const { primaryCurrency, showBothCurrencies, toEur, toBgn, format: formatCurrency } = useCurrencyFormatter()
+  const {
+    primaryCurrency,
+    showBothCurrencies,
+    toEur,
+    toBgn,
+    format: formatCurrency,
+  } = useCurrencyFormatter()
 
   const [formData, setFormData] = useState({
     studentId: studentId || '',
@@ -137,7 +153,9 @@ function PaymentPlanModal({ isOpen, onClose, studentId }: PaymentPlanModalProps)
     setInstallments([])
   }
 
-  if (!isOpen) {return null}
+  if (!isOpen) {
+    return null
+  }
 
   return (
     <div
@@ -161,10 +179,10 @@ function PaymentPlanModal({ isOpen, onClose, studentId }: PaymentPlanModalProps)
                 <CreditCard className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h2 id="payment-plan-modal-title" className="text-xl font-bold text-white">Създай план за плащане</h2>
-                <p className="text-purple-100 text-sm">
-                  Разпределете плащане на вноски
-                </p>
+                <h2 id="payment-plan-modal-title" className="text-xl font-bold text-white">
+                  Създай план за плащане
+                </h2>
+                <p className="text-purple-100 text-sm">Разпределете плащане на вноски</p>
               </div>
             </div>
             <button
@@ -176,7 +194,10 @@ function PaymentPlanModal({ isOpen, onClose, studentId }: PaymentPlanModalProps)
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-6 max-h-[calc(100vh-200px)] overflow-y-auto">
+        <form
+          onSubmit={handleSubmit}
+          className="p-6 space-y-6 max-h-[calc(100vh-200px)] overflow-y-auto"
+        >
           {/* Student Selection Section */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-3">
@@ -271,7 +292,10 @@ function PaymentPlanModal({ isOpen, onClose, studentId }: PaymentPlanModalProps)
                     type="number"
                     value={formData?.numberOfInstallments}
                     onChange={(e) =>
-                      setFormData({ ...formData, numberOfInstallments: parseInt(e?.target.value) || 1 })
+                      setFormData({
+                        ...formData,
+                        numberOfInstallments: parseInt(e?.target.value) || 1,
+                      })
                     }
                     className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all"
                     min="1"
@@ -368,7 +392,9 @@ function PaymentPlanModal({ isOpen, onClose, studentId }: PaymentPlanModalProps)
                 </div>
                 <div className="text-right">
                   <p className="text-sm text-gray-500">Обща сума</p>
-                  <p className="font-bold text-purple-600">{formatCurrency(formData.totalAmount)}</p>
+                  <p className="font-bold text-purple-600">
+                    {formatCurrency(formData.totalAmount)}
+                  </p>
                 </div>
               </div>
               <div className="max-h-60 overflow-y-auto divide-y divide-gray-100">
@@ -391,7 +417,9 @@ function PaymentPlanModal({ isOpen, onClose, studentId }: PaymentPlanModalProps)
                         </p>
                       </div>
                     </div>
-                    <p className="text-lg font-bold text-green-600">{formatCurrency(inst?.amount)}</p>
+                    <p className="text-lg font-bold text-green-600">
+                      {formatCurrency(inst?.amount)}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -408,12 +436,16 @@ function PaymentPlanModal({ isOpen, onClose, studentId }: PaymentPlanModalProps)
                   </div>
                   <div>
                     <p className="text-sm text-gray-600">Планирано плащане</p>
-                    <p className="font-bold text-gray-900">{installments?.length} вноски по {formatCurrency(installments[0]?.amount)}</p>
+                    <p className="font-bold text-gray-900">
+                      {installments?.length} вноски по {formatCurrency(installments[0]?.amount)}
+                    </p>
                   </div>
                 </div>
                 <div className="text-right">
                   <p className="text-sm text-gray-500">Обща сума</p>
-                  <p className="text-2xl font-bold text-purple-600">{formatCurrency(formData.totalAmount)}</p>
+                  <p className="text-2xl font-bold text-purple-600">
+                    {formatCurrency(formData.totalAmount)}
+                  </p>
                 </div>
               </div>
             </div>

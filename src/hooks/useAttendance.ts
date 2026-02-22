@@ -12,6 +12,7 @@ import {
   onSnapshot,
   serverTimestamp,
   Timestamp,
+  QueryConstraint,
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { Attendance } from '@/types'
@@ -104,10 +105,22 @@ export function useAttendance(options?: { limit?: number }) {
       return () => unsubscribeAttendance?.forEach((unsub) => unsub())
     }
 
-    // 🔒 SECURITY: Admins and teachers see attendance records (with optional limit)
-    const q = pageSize
-      ? query(attendanceCollection, orderBy('date', 'desc'), limit(pageSize))
-      : query(attendanceCollection, orderBy('date', 'desc'))
+    // 🔒 SECURITY: Build query based on role
+    // - Admins: see all attendance records
+    // - Teachers: server-side filter by createdBy (prevents network data leak of other groups)
+    const constraints: QueryConstraint[] = []
+
+    if (isTeacher) {
+      constraints.push(where('createdBy', '==', userData?.id))
+    }
+
+    constraints.push(orderBy('date', 'desc'))
+
+    if (pageSize) {
+      constraints.push(limit(pageSize))
+    }
+
+    const q = query(attendanceCollection, ...constraints)
     const unsubscribe = onSnapshot(
       q,
       (snapshot) => {
@@ -303,7 +316,7 @@ export function useAddAttendance() {
       return docRef?.id
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.attendance })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.attendance })
       toast?.success(SUCCESS_MESSAGES?.ATTENDANCE_ADDED)
     },
   })
@@ -345,7 +358,7 @@ export function useUpdateAttendance() {
       await updateDoc(docRef, updateData)
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.attendance })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.attendance })
       toast?.success(SUCCESS_MESSAGES?.ATTENDANCE_UPDATED)
     },
   })
@@ -376,7 +389,7 @@ export function useDeleteAttendance() {
       await deleteDoc(doc(db, COLLECTIONS?.ATTENDANCE, id))
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.attendance })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.attendance })
       toast?.success(SUCCESS_MESSAGES?.ATTENDANCE_DELETED)
     },
   })
@@ -436,7 +449,7 @@ export function useBulkAddAttendance() {
       await Promise?.all(promises)
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.attendance })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.attendance })
       toast?.success(SUCCESS_MESSAGES?.BULK_ATTENDANCE_ADDED)
     },
     onError: (error) => {

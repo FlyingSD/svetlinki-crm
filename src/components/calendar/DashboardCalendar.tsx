@@ -25,7 +25,12 @@ import {
   Check,
   Users,
 } from 'lucide-react'
-import { useCalendarEvents, CalendarEvent, CalendarFilters, calendarEventColors } from '@/hooks/useCalendarEvents'
+import {
+  useCalendarEvents,
+  CalendarEvent,
+  CalendarFilters,
+  calendarEventColors,
+} from '@/hooks/useCalendarEvents'
 import { useSwipe } from '@/hooks/useSwipe'
 
 // Import drag-and-drop addon styles
@@ -83,25 +88,31 @@ export default function DashboardCalendar({
     showPayments: true,
     showHomework: true,
   })
-  const [selectedSlot, setSelectedSlot] = useState<{ date: Date; show: boolean }>({ date: new Date(), show: false })
+  const [selectedSlot, setSelectedSlot] = useState<{ date: Date; show: boolean }>({
+    date: new Date(),
+    show: false,
+  })
 
   const { calendarEvents, loading, stats } = useCalendarEvents(filters, currentDate)
 
   // Navigation handlers
-  const handleNavigate = useCallback((direction: 'PREV' | 'NEXT' | 'TODAY') => {
-    setCurrentDate((prev) => {
-      const increment = view === Views.MONTH ? 1 : view === Views.WEEK ? 7 : 1
-      const multiplier = view === Views.MONTH ? 30 : 1
+  const handleNavigate = useCallback(
+    (direction: 'PREV' | 'NEXT' | 'TODAY') => {
+      setCurrentDate((prev) => {
+        const increment = view === Views.MONTH ? 1 : view === Views.WEEK ? 7 : 1
+        const multiplier = view === Views.MONTH ? 30 : 1
 
-      if (direction === 'PREV') {
-        return new Date(prev.getTime() - increment * multiplier * 24 * 60 * 60 * 1000)
-      } else if (direction === 'NEXT') {
-        return new Date(prev.getTime() + increment * multiplier * 24 * 60 * 60 * 1000)
-      } else {
-        return new Date()
-      }
-    })
-  }, [view])
+        if (direction === 'PREV') {
+          return new Date(prev.getTime() - increment * multiplier * 24 * 60 * 60 * 1000)
+        } else if (direction === 'NEXT') {
+          return new Date(prev.getTime() + increment * multiplier * 24 * 60 * 60 * 1000)
+        } else {
+          return new Date()
+        }
+      })
+    },
+    [view]
+  )
 
   // Swipe handlers for mobile navigation
   const swipeHandlers = useSwipe({
@@ -120,9 +131,12 @@ export default function DashboardCalendar({
   }, [])
 
   // Handle event selection (click on event)
-  const handleSelectEvent = useCallback((event: CalendarEvent) => {
-    onEventClick?.(event)
-  }, [onEventClick])
+  const handleSelectEvent = useCallback(
+    (event: CalendarEvent) => {
+      onEventClick?.(event)
+    },
+    [onEventClick]
+  )
 
   // Handle drag and drop
   const handleEventDrop = useCallback(
@@ -157,9 +171,24 @@ export default function DashboardCalendar({
 
   // Quick add menu items (Събитие = events including lessons)
   const quickAddItems = [
-    { type: 'event' as const, icon: CalendarIcon, label: 'Събитие / Урок', color: 'text-violet-600 bg-violet-50' },
-    { type: 'homework' as const, icon: BookOpen, label: 'Домашно', color: 'text-orange-600 bg-orange-50' },
-    { type: 'payment' as const, icon: CreditCard, label: 'Плащане', color: 'text-red-600 bg-red-50' },
+    {
+      type: 'event' as const,
+      icon: CalendarIcon,
+      label: 'Събитие / Урок',
+      color: 'text-violet-600 bg-violet-50',
+    },
+    {
+      type: 'homework' as const,
+      icon: BookOpen,
+      label: 'Домашно',
+      color: 'text-orange-600 bg-orange-50',
+    },
+    {
+      type: 'payment' as const,
+      icon: CreditCard,
+      label: 'Плащане',
+      color: 'text-red-600 bg-red-50',
+    },
   ]
 
   if (loading) {

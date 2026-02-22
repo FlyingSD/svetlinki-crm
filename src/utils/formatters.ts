@@ -20,7 +20,12 @@ export function timestampToDate(timestamp: Date | Timestamp): Date {
     return timestamp
   }
   // 🔧 TIMESTAMP SAFETY: Check if toDate method exists before calling
-  if (timestamp && typeof timestamp === 'object' && 'toDate' in timestamp && typeof timestamp.toDate === 'function') {
+  if (
+    timestamp &&
+    typeof timestamp === 'object' &&
+    'toDate' in timestamp &&
+    typeof timestamp.toDate === 'function'
+  ) {
     return timestamp.toDate()
   }
   // Fallback: return current date if invalid timestamp
@@ -41,9 +46,14 @@ export function timestampToDate(timestamp: Date | Timestamp): Date {
  * formatDate(new Date(), 'dd MMM yyyy') // "15 яну 2024"
  * ```
  */
-export function formatDate(date: Date | Timestamp | string | null | undefined, formatStr: string = 'dd.MM.yyyy'): string {
+export function formatDate(
+  date: Date | Timestamp | string | null | undefined,
+  formatStr: string = 'dd.MM.yyyy'
+): string {
   try {
-    if (!date) {return ''}
+    if (!date) {
+      return ''
+    }
 
     let dateObj: Date
 
@@ -154,7 +164,9 @@ export function formatCurrencyDual(
  * ```
  */
 export function bgnToEur(bgn: number): number {
-  if (bgn < 0) {return 0}
+  if (bgn < 0) {
+    return 0
+  }
   return Number((bgn / CURRENCY.BGN_TO_EUR_RATE).toFixed(2))
 }
 
@@ -172,7 +184,9 @@ export function bgnToEur(bgn: number): number {
  * ```
  */
 export function eurToBgn(eur: number): number {
-  if (eur < 0) {return 0}
+  if (eur < 0) {
+    return 0
+  }
   return Number((eur * CURRENCY.BGN_TO_EUR_RATE).toFixed(2))
 }
 
@@ -221,7 +235,9 @@ export function formatPhone(phone: string): string {
  * ```
  */
 export function truncate(text: string, maxLength: number): string {
-  if (text?.length <= maxLength) {return text}
+  if (text?.length <= maxLength) {
+    return text
+  }
   return text?.slice(0, maxLength) + '...'
 }
 

@@ -25,8 +25,6 @@ import {
   Trash2,
   Plus,
   Save,
-  Shield,
-  Key,
 } from 'lucide-react'
 import {
   collection,
@@ -45,23 +43,6 @@ import { db } from '@/lib/firebase'
 import { COLLECTIONS } from '@/lib/collections'
 import { useAuth } from '@/hooks/useAuth'
 import toast from 'react-hot-toast'
-
-// Hash function using Web Crypto API
-async function hashPassword(password: string): Promise<string> {
-  const encoder = new TextEncoder()
-  const data = encoder.encode(password + 'svetlinki-salt-2024')
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data)
-  const hashArray = Array.from(new Uint8Array(hashBuffer))
-  return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('')
-}
-
-// Verify password against stored hash
-async function verifyPassword(password: string): Promise<boolean> {
-  const hash = await hashPassword(password)
-  // Compare with valid hash (SHA-256 of password + salt)
-  const validHash = 'REDACTED_HASH'
-  return hash === validHash
-}
 
 // Collection metadata for display
 const COLLECTION_META: Record<string, { name: string; icon: string; description: string }> = {
@@ -89,12 +70,22 @@ const COLLECTION_META: Record<string, { name: string; icon: string; description:
 
 // Helper to format Firestore values for display
 function formatValue(value: unknown): { display: string; type: string } {
-  if (value === null) {return { display: 'null', type: 'null' }}
-  if (value === undefined) {return { display: 'undefined', type: 'undefined' }}
-  if (typeof value === 'boolean') {return { display: value ? 'true' : 'false', type: 'boolean' }}
-  if (typeof value === 'number') {return { display: value.toString(), type: 'number' }}
+  if (value === null) {
+    return { display: 'null', type: 'null' }
+  }
+  if (value === undefined) {
+    return { display: 'undefined', type: 'undefined' }
+  }
+  if (typeof value === 'boolean') {
+    return { display: value ? 'true' : 'false', type: 'boolean' }
+  }
+  if (typeof value === 'number') {
+    return { display: value.toString(), type: 'number' }
+  }
   if (typeof value === 'string') {
-    if (value.length > 50) {return { display: value.substring(0, 50) + '...', type: 'string' }}
+    if (value.length > 50) {
+      return { display: value.substring(0, 50) + '...', type: 'string' }
+    }
     return { display: value, type: 'string' }
   }
   if (value instanceof Timestamp) {
@@ -157,12 +148,8 @@ export default function DataExplorerTab() {
   const [pageSize] = useState(20)
   const [currentPage, setCurrentPage] = useState(0)
 
-  // Developer mode state
+  // Developer mode state - only available in dev environment for admin users
   const [devMode, setDevMode] = useState(false)
-  const [showPasswordModal, setShowPasswordModal] = useState(false)
-  const [password, setPassword] = useState('')
-  const [passwordError, setPasswordError] = useState('')
-  const [verifying, setVerifying] = useState(false)
 
   // Edit state
   const [editingDoc, setEditingDoc] = useState<Record<string, unknown> | null>(null)
@@ -183,7 +170,9 @@ export default function DataExplorerTab() {
 
   // Filter collections by search
   const filteredCollections = useMemo(() => {
-    if (!searchTerm) {return allCollections}
+    if (!searchTerm) {
+      return allCollections
+    }
     const term = searchTerm.toLowerCase()
     return allCollections.filter((col) => {
       const meta = COLLECTION_META[col]
@@ -195,13 +184,20 @@ export default function DataExplorerTab() {
     })
   }, [allCollections, searchTerm])
 
-  // Check session storage for dev mode on mount
+  // Dev mode is only available in development environment for admin users
+  const canUseDevMode = import.meta.env.DEV && userData?.role === 'admin'
+
+  // Check session storage for dev mode on mount (only in DEV)
   useEffect(() => {
+    if (!canUseDevMode) {
+      setDevMode(false)
+      return
+    }
     const stored = sessionStorage.getItem('devModeUnlocked')
     if (stored === 'true') {
       setDevMode(true)
     }
-  }, [])
+  }, [canUseDevMode])
 
   // Load collection counts on mount
   useEffect(() => {
@@ -222,7 +218,7 @@ export default function DataExplorerTab() {
       setLoadingCounts(false)
     }
 
-    loadCounts()
+    void loadCounts()
   }, [allCollections])
 
   // Load documents when collection selected
@@ -256,7 +252,7 @@ export default function DataExplorerTab() {
   }
 
   useEffect(() => {
-    loadDocuments()
+    void loadDocuments()
     setCurrentPage(0)
   }, [selectedCollection])
 
@@ -272,7 +268,9 @@ export default function DataExplorerTab() {
     documents.forEach((d) => {
       Object.keys(d).forEach((key) => keys.add(key))
     })
-    const sortedKeys = Array.from(keys).filter((k) => k !== 'id').sort()
+    const sortedKeys = Array.from(keys)
+      .filter((k) => k !== 'id')
+      .sort()
     return ['id', ...sortedKeys]
   }, [documents])
 
@@ -301,34 +299,20 @@ export default function DataExplorerTab() {
     )
   }
 
-  // Handle password verification
-  const handleUnlock = async () => {
-    setVerifying(true)
-    setPasswordError('')
-
-    try {
-      const isValid = await verifyPassword(password)
-      if (isValid) {
-        setDevMode(true)
-        sessionStorage.setItem('devModeUnlocked', 'true')
-        setShowPasswordModal(false)
-        setPassword('')
-        toast.success('Developer Mode активиран!')
-      } else {
-        setPasswordError('Грешна парола')
-      }
-    } catch {
-      setPasswordError('Грешка при проверка')
+  // Toggle developer mode (no password needed — protected by DEV env + admin role)
+  const handleToggleDevMode = () => {
+    if (!canUseDevMode) {
+      return
     }
-
-    setVerifying(false)
-  }
-
-  // Lock developer mode
-  const handleLock = () => {
-    setDevMode(false)
-    sessionStorage.removeItem('devModeUnlocked')
-    toast.success('Developer Mode деактивиран')
+    if (devMode) {
+      setDevMode(false)
+      sessionStorage.removeItem('devModeUnlocked')
+      toast.success('Developer Mode деактивиран')
+    } else {
+      setDevMode(true)
+      sessionStorage.setItem('devModeUnlocked', 'true')
+      toast.success('Developer Mode активиран!')
+    }
   }
 
   // Start editing a document
@@ -352,7 +336,9 @@ export default function DataExplorerTab() {
 
   // Save edited document
   const handleSaveEdit = async () => {
-    if (!editingDoc || !selectedCollection) {return}
+    if (!editingDoc || !selectedCollection) {
+      return
+    }
 
     setSaving(true)
     try {
@@ -397,7 +383,9 @@ export default function DataExplorerTab() {
 
   // Delete document
   const handleDelete = async (docId: string) => {
-    if (!selectedCollection) {return}
+    if (!selectedCollection) {
+      return
+    }
 
     setDeleting(true)
     try {
@@ -419,7 +407,9 @@ export default function DataExplorerTab() {
 
   // Add new document
   const handleAddDocument = async () => {
-    if (!selectedCollection) {return}
+    if (!selectedCollection) {
+      return
+    }
 
     setAddingDoc(true)
     try {
@@ -465,39 +455,45 @@ export default function DataExplorerTab() {
           </div>
         </div>
 
-        {/* Mode toggle */}
-        <div className="flex items-center">
-          {devMode ? (
+        {/* Mode toggle — only visible in DEV environment for admin users */}
+        {canUseDevMode && (
+          <div className="flex items-center">
             <button
-              onClick={handleLock}
-              className="flex items-center gap-2 px-3 py-2 bg-red-100 text-red-700 rounded-full text-xs sm:text-sm font-medium hover:bg-red-200 transition"
+              onClick={handleToggleDevMode}
+              className={`flex items-center gap-2 px-3 py-2 rounded-full text-xs sm:text-sm font-medium transition ${
+                devMode
+                  ? 'bg-red-100 text-red-700 hover:bg-red-200'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
             >
-              <Unlock className="w-4 h-4" />
-              <span className="hidden sm:inline">Developer Mode</span> (Заключи)
+              {devMode ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+              {devMode ? (
+                <>
+                  <span className="hidden sm:inline">Developer Mode</span> (Заключи)
+                </>
+              ) : (
+                <>
+                  <span className="hidden sm:inline">Отключи</span> Dev Mode
+                </>
+              )}
             </button>
-          ) : (
-            <button
-              onClick={() => setShowPasswordModal(true)}
-              className="flex items-center gap-2 px-3 py-2 bg-gray-100 text-gray-700 rounded-full text-xs sm:text-sm font-medium hover:bg-gray-200 transition"
-            >
-              <Lock className="w-4 h-4" />
-              <span className="hidden sm:inline">Отключи</span> Dev Mode
-            </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Warning */}
       <div
         className={`flex items-start gap-2 sm:gap-3 p-3 sm:p-4 rounded-xl border ${
-          devMode
-            ? 'bg-red-50 border-red-200'
-            : 'bg-amber-50 border-amber-200'
+          devMode ? 'bg-red-50 border-red-200' : 'bg-amber-50 border-amber-200'
         }`}
       >
-        <AlertTriangle className={`w-5 h-5 flex-shrink-0 ${devMode ? 'text-red-600' : 'text-amber-600'}`} />
+        <AlertTriangle
+          className={`w-5 h-5 flex-shrink-0 ${devMode ? 'text-red-600' : 'text-amber-600'}`}
+        />
         <div>
-          <p className={`font-medium text-sm sm:text-base ${devMode ? 'text-red-800' : 'text-amber-800'}`}>
+          <p
+            className={`font-medium text-sm sm:text-base ${devMode ? 'text-red-800' : 'text-amber-800'}`}
+          >
             {devMode ? 'Developer Mode активен!' : 'Внимание: Сурови данни'}
           </p>
           <p className={`text-xs sm:text-sm ${devMode ? 'text-red-700' : 'text-amber-700'}`}>
@@ -546,13 +542,27 @@ export default function DataExplorerTab() {
                   >
                     <span className="text-lg">{meta.icon}</span>
                     <div className="flex-1 min-w-0">
-                      <p className={`font-medium text-sm truncate ${isSelected ? 'text-white' : 'text-gray-900'}`}>
+                      <p
+                        className={`font-medium text-sm truncate ${isSelected ? 'text-white' : 'text-gray-900'}`}
+                      >
                         {meta.name}
                       </p>
-                      <p className={`text-xs truncate ${isSelected ? 'text-white/70' : 'text-gray-500'}`}>{col}</p>
+                      <p
+                        className={`text-xs truncate ${isSelected ? 'text-white/70' : 'text-gray-500'}`}
+                      >
+                        {col}
+                      </p>
                     </div>
-                    <div className={`text-xs font-medium ${isSelected ? 'text-white' : 'text-gray-500'}`}>
-                      {loadingCounts ? <RefreshCw className="w-3 h-3 animate-spin" /> : count === -1 ? '!' : count}
+                    <div
+                      className={`text-xs font-medium ${isSelected ? 'text-white' : 'text-gray-500'}`}
+                    >
+                      {loadingCounts ? (
+                        <RefreshCw className="w-3 h-3 animate-spin" />
+                      ) : count === -1 ? (
+                        '!'
+                      ) : (
+                        count
+                      )}
                     </div>
                   </button>
                 )
@@ -567,14 +577,18 @@ export default function DataExplorerTab() {
             <div className="card text-center py-16">
               <Folder className="w-16 h-16 text-gray-300 mx-auto mb-4" />
               <h3 className="text-lg font-medium text-gray-900 mb-2">Изберете колекция</h3>
-              <p className="text-gray-600">Изберете колекция от списъка вляво, за да видите документите в нея.</p>
+              <p className="text-gray-600">
+                Изберете колекция от списъка вляво, за да видите документите в нея.
+              </p>
             </div>
           ) : (
             <div className="card">
               {/* Collection header */}
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-3">
-                  <span className="text-2xl">{COLLECTION_META[selectedCollection]?.icon || '📁'}</span>
+                  <span className="text-2xl">
+                    {COLLECTION_META[selectedCollection]?.icon || '📁'}
+                  </span>
                   <div>
                     <h3 className="font-bold text-gray-900">
                       {COLLECTION_META[selectedCollection]?.name || selectedCollection}
@@ -642,7 +656,9 @@ export default function DataExplorerTab() {
                               {key}
                             </th>
                           ))}
-                          <th className="px-4 py-3 text-right font-medium text-gray-600">Действия</th>
+                          <th className="px-4 py-3 text-right font-medium text-gray-600">
+                            Действия
+                          </th>
                         </tr>
                       </thead>
                       <tbody>
@@ -659,7 +675,9 @@ export default function DataExplorerTab() {
                                     <TypeIcon type={type} />
                                     <span
                                       className={`truncate max-w-[180px] ${
-                                        type === 'null' || type === 'undefined' ? 'text-gray-400 italic' : 'text-gray-900'
+                                        type === 'null' || type === 'undefined'
+                                          ? 'text-gray-400 italic'
+                                          : 'text-gray-900'
                                       }`}
                                     >
                                       {display}
@@ -708,7 +726,8 @@ export default function DataExplorerTab() {
                     <div className="flex items-center justify-between mt-4 pt-4 border-t">
                       <p className="text-sm text-gray-600">
                         Показва {currentPage * pageSize + 1} -{' '}
-                        {Math.min((currentPage + 1) * pageSize, documents.length)} от {documents.length}
+                        {Math.min((currentPage + 1) * pageSize, documents.length)} от{' '}
+                        {documents.length}
                       </p>
                       <div className="flex items-center gap-2">
                         <button
@@ -734,7 +753,9 @@ export default function DataExplorerTab() {
                 </>
               ) : (
                 <div className="bg-gray-900 rounded-xl p-4 overflow-x-auto">
-                  <pre className="text-green-400 text-sm font-mono whitespace-pre-wrap">{formatJson(paginatedDocs)}</pre>
+                  <pre className="text-green-400 text-sm font-mono whitespace-pre-wrap">
+                    {formatJson(paginatedDocs)}
+                  </pre>
                 </div>
               )}
             </div>
@@ -742,64 +763,12 @@ export default function DataExplorerTab() {
         </div>
       </div>
 
-      {/* Password Modal */}
-      {showPasswordModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-3 sm:p-4" role="presentation">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-4 sm:p-6">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-12 h-12 bg-gradient-to-br from-red-500 to-orange-500 rounded-xl flex items-center justify-center">
-                <Shield className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold text-gray-900">Developer Mode</h3>
-                <p className="text-sm text-gray-600">Въведете паролата за достъп</p>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Парола</label>
-                <div className="relative">
-                  <Key className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value)
-                      setPasswordError('')
-                    }}
-                    onKeyDown={(e) => e.key === 'Enter' && handleUnlock()}
-                    placeholder="••••••••"
-                    className={`input pl-11 ${passwordError ? 'border-red-500' : ''}`}
-                    autoFocus
-                  />
-                </div>
-                {passwordError && <p className="text-sm text-red-600 mt-1">{passwordError}</p>}
-              </div>
-
-              <div className="flex gap-3">
-                <button
-                  onClick={() => {
-                    setShowPasswordModal(false)
-                    setPassword('')
-                    setPasswordError('')
-                  }}
-                  className="btn btn-secondary flex-1"
-                >
-                  Отказ
-                </button>
-                <button onClick={handleUnlock} disabled={verifying || !password} className="btn btn-primary flex-1">
-                  {verifying ? <RefreshCw className="w-4 h-4 animate-spin" /> : 'Отключи'}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* View Document Modal */}
       {selectedDoc && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-3 sm:p-4" role="presentation">
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-3 sm:p-4"
+          role="presentation"
+        >
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-[95vw] sm:max-w-2xl lg:max-w-3xl max-h-[90dvh] overflow-hidden">
             <div className="flex items-center justify-between px-6 py-4 border-b bg-gradient-to-r from-indigo-500 to-purple-600">
               <div className="flex items-center gap-3">
@@ -821,7 +790,8 @@ export default function DataExplorerTab() {
               <div className="space-y-3">
                 {Object.entries(selectedDoc).map(([key, value]) => {
                   const { type } = formatValue(value)
-                  const fullValue = type === 'object' || type === 'array' ? formatJson(value) : String(value)
+                  const fullValue =
+                    type === 'object' || type === 'array' ? formatJson(value) : String(value)
 
                   return (
                     <div key={key} className="flex items-start gap-4 p-3 bg-gray-50 rounded-xl">
@@ -835,7 +805,9 @@ export default function DataExplorerTab() {
                             {fullValue}
                           </pre>
                         ) : (
-                          <span className={`text-sm ${type === 'null' ? 'text-gray-400 italic' : 'text-gray-900'}`}>
+                          <span
+                            className={`text-sm ${type === 'null' ? 'text-gray-400 italic' : 'text-gray-900'}`}
+                          >
                             {String(value)}
                           </span>
                         )}
@@ -844,7 +816,11 @@ export default function DataExplorerTab() {
                         onClick={() => handleCopy(fullValue, key)}
                         className="p-1.5 text-gray-400 hover:text-primary hover:bg-primary/10 rounded-lg transition"
                       >
-                        {copiedField === key ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+                        {copiedField === key ? (
+                          <Check className="w-4 h-4 text-green-500" />
+                        ) : (
+                          <Copy className="w-4 h-4" />
+                        )}
                       </button>
                     </div>
                   )
@@ -855,7 +831,10 @@ export default function DataExplorerTab() {
             <div className="flex justify-between gap-3 px-6 py-4 border-t bg-gray-50">
               <div>
                 {devMode && (
-                  <button onClick={() => handleStartEdit(selectedDoc)} className="btn btn-secondary">
+                  <button
+                    onClick={() => handleStartEdit(selectedDoc)}
+                    className="btn btn-secondary"
+                  >
                     <Edit3 className="w-4 h-4" />
                     Редактирай
                   </button>
@@ -864,7 +843,7 @@ export default function DataExplorerTab() {
               <div className="flex gap-3">
                 <button
                   onClick={() => {
-                    handleCopy(formatJson(selectedDoc), 'full-doc')
+                    void handleCopy(formatJson(selectedDoc), 'full-doc')
                     toast.success('Документът е копиран!')
                   }}
                   className="btn btn-secondary"
@@ -883,7 +862,10 @@ export default function DataExplorerTab() {
 
       {/* Edit Document Modal */}
       {editingDoc && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-3 sm:p-4" role="presentation">
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-3 sm:p-4"
+          role="presentation"
+        >
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-[95vw] sm:max-w-2xl lg:max-w-3xl max-h-[90dvh] overflow-hidden">
             <div className="flex items-center justify-between px-6 py-4 border-b bg-gradient-to-r from-blue-500 to-cyan-600">
               <div className="flex items-center gap-3">
@@ -908,11 +890,15 @@ export default function DataExplorerTab() {
               <div className="space-y-4">
                 {Object.entries(editedFields).map(([key, value]) => (
                   <div key={key}>
-                    <label className="block text-sm font-medium text-gray-700 mb-1 font-mono">{key}</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1 font-mono">
+                      {key}
+                    </label>
                     {value.includes('\n') || value.length > 100 ? (
                       <textarea
                         value={value}
-                        onChange={(e) => setEditedFields((prev) => ({ ...prev, [key]: e.target.value }))}
+                        onChange={(e) =>
+                          setEditedFields((prev) => ({ ...prev, [key]: e.target.value }))
+                        }
                         rows={5}
                         className="input font-mono text-sm"
                       />
@@ -920,7 +906,9 @@ export default function DataExplorerTab() {
                       <input
                         type="text"
                         value={value}
-                        onChange={(e) => setEditedFields((prev) => ({ ...prev, [key]: e.target.value }))}
+                        onChange={(e) =>
+                          setEditedFields((prev) => ({ ...prev, [key]: e.target.value }))
+                        }
                         className="input font-mono text-sm"
                       />
                     )}
@@ -940,7 +928,11 @@ export default function DataExplorerTab() {
                 Отказ
               </button>
               <button onClick={handleSaveEdit} disabled={saving} className="btn btn-primary">
-                {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                {saving ? (
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Save className="w-4 h-4" />
+                )}
                 Запази
               </button>
             </div>
@@ -950,14 +942,19 @@ export default function DataExplorerTab() {
 
       {/* Add Document Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-3 sm:p-4" role="presentation">
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-3 sm:p-4"
+          role="presentation"
+        >
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-[95vw] sm:max-w-xl lg:max-w-2xl max-h-[90dvh] overflow-hidden">
             <div className="flex items-center justify-between px-6 py-4 border-b bg-gradient-to-r from-green-500 to-emerald-600">
               <div className="flex items-center gap-3">
                 <Plus className="w-5 h-5 text-white" />
                 <div>
                   <h3 className="font-bold text-white">Добави документ</h3>
-                  <p className="text-sm text-white/70">{COLLECTION_META[selectedCollection!]?.name}</p>
+                  <p className="text-sm text-white/70">
+                    {COLLECTION_META[selectedCollection!]?.name}
+                  </p>
                 </div>
               </div>
               <button
@@ -987,7 +984,11 @@ export default function DataExplorerTab() {
                 Отказ
               </button>
               <button onClick={handleAddDocument} disabled={addingDoc} className="btn btn-primary">
-                {addingDoc ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+                {addingDoc ? (
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Plus className="w-4 h-4" />
+                )}
                 Добави
               </button>
             </div>
@@ -997,7 +998,10 @@ export default function DataExplorerTab() {
 
       {/* Delete Confirmation Modal */}
       {deleteConfirm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="presentation">
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+          role="presentation"
+        >
           <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center">
@@ -1010,7 +1014,8 @@ export default function DataExplorerTab() {
             </div>
 
             <p className="text-gray-700 mb-6">
-              Сигурни ли сте, че искате да изтриете документ <code className="bg-gray-100 px-2 py-1 rounded">{deleteConfirm}</code>?
+              Сигурни ли сте, че искате да изтриете документ{' '}
+              <code className="bg-gray-100 px-2 py-1 rounded">{deleteConfirm}</code>?
             </p>
 
             <div className="flex gap-3">
@@ -1022,7 +1027,11 @@ export default function DataExplorerTab() {
                 disabled={deleting}
                 className="btn bg-red-600 text-white hover:bg-red-700 flex-1"
               >
-                {deleting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                {deleting ? (
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Trash2 className="w-4 h-4" />
+                )}
                 Изтрий
               </button>
             </div>

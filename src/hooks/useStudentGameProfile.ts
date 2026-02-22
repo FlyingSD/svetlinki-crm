@@ -171,7 +171,12 @@ export function useInitGameProfile() {
         throw new Error('Game profile already exists for this student')
       }
 
-      const initialProfile = createInitialGameProfile(studentId, ageGroup, isIndividual, settings || undefined)
+      const initialProfile = createInitialGameProfile(
+        studentId,
+        ageGroup,
+        isIndividual,
+        settings || undefined
+      )
 
       await setDoc(profileRef, {
         ...initialProfile,
@@ -182,13 +187,13 @@ export function useInitGameProfile() {
       return studentId
     },
     onSuccess: (studentId) => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.studentProgress(studentId) })
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.students })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.studentProgress(studentId) })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.students })
       toast.success('Game profile created!')
     },
     onError: (error: Error) => {
       console.error('Error initializing game profile:', error)
-      toast.error(error.message)
+      toast.error('Грешка при създаване на игрови профил. Моля, опитайте отново.')
     },
   })
 }
@@ -254,8 +259,10 @@ export function useUpdateLessonProgress() {
       }
     },
     onSuccess: (result, variables) => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.studentProgress(variables.studentId) })
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.students })
+      void queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.studentProgress(variables.studentId),
+      })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.students })
 
       if (result.leveledUp) {
         toast.success(SUCCESS_MESSAGES.LEVEL_UP(result.newLevel!))
@@ -263,7 +270,7 @@ export function useUpdateLessonProgress() {
     },
     onError: (error: Error) => {
       console.error('Error updating lesson progress:', error)
-      toast.error(error.message)
+      toast.error('Грешка при обновяване на прогрес. Моля, опитайте отново.')
     },
   })
 }
@@ -335,12 +342,14 @@ export function useUpdateStreak() {
       }
     },
     onSuccess: (newStreak, variables) => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.streakData(variables.studentId) })
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.studentProgress(variables.studentId) })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.streakData(variables.studentId) })
+      void queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.studentProgress(variables.studentId),
+      })
     },
     onError: (error: Error) => {
       console.error('Error updating streak:', error)
-      toast.error(error.message)
+      toast.error('Грешка при обновяване на поредица. Моля, опитайте отново.')
     },
   })
 }
@@ -394,13 +403,7 @@ export function useParentLogHomework() {
       return { previousProgress, previousStudents, studentId, rows }
     },
 
-    mutationFn: async ({
-      studentId,
-      rows,
-    }: {
-      studentId: string
-      rows: number
-    }) => {
+    mutationFn: async ({ studentId, rows }: { studentId: string; rows: number }) => {
       if (!user || !userData) {
         throw new Error(ERROR_MESSAGES.NOT_LOGGED_IN)
       }
@@ -452,15 +455,16 @@ export function useParentLogHomework() {
       // Parse lastHomeworkDate for streak calculation
       const lastHomeworkRaw = profile.lastHomeworkDate
       const lastHomework = lastHomeworkRaw
-        ? (lastHomeworkRaw instanceof Date
-            ? lastHomeworkRaw
-            : 'toDate' in lastHomeworkRaw
-              ? lastHomeworkRaw.toDate()
-              : null)
+        ? lastHomeworkRaw instanceof Date
+          ? lastHomeworkRaw
+          : 'toDate' in lastHomeworkRaw
+            ? lastHomeworkRaw.toDate()
+            : null
         : null
 
       const today = new Date()
-      const isToday = lastHomework &&
+      const isToday =
+        lastHomework &&
         lastHomework.getDate() === today.getDate() &&
         lastHomework.getMonth() === today.getMonth() &&
         lastHomework.getFullYear() === today.getFullYear()
@@ -468,7 +472,8 @@ export function useParentLogHomework() {
       // Check if should continue streak (yesterday) or reset
       const yesterday = new Date()
       yesterday.setDate(yesterday.getDate() - 1)
-      const isYesterday = lastHomework &&
+      const isYesterday =
+        lastHomework &&
         lastHomework.getDate() === yesterday.getDate() &&
         lastHomework.getMonth() === yesterday.getMonth() &&
         lastHomework.getFullYear() === yesterday.getFullYear()
@@ -534,7 +539,7 @@ export function useParentLogHomework() {
     // =========================================================================
     onError: (error: Error, variables, context) => {
       console.error('Error logging homework:', error)
-      toast.error(error.message)
+      toast.error('Грешка при записване на домашно. Моля, опитайте отново.')
 
       // Rollback to previous state if we have context
       if (context?.previousProgress) {
@@ -554,8 +559,10 @@ export function useParentLogHomework() {
     onSettled: (result, error, variables) => {
       // Always invalidate and refetch after mutation settles (success or error)
       // This ensures the UI stays in sync with server state
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.studentProgress(variables.studentId) })
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.students })
+      void queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.studentProgress(variables.studentId),
+      })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.students })
     },
   })
 }

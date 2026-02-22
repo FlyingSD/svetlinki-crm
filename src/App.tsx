@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import ErrorBoundary from '@/components/ErrorBoundary'
+import UpdateModal from '@/components/UpdateModal'
 
 // Eager load critical components (first paint - no spinner)
 import Layout from '@/components/Layout'
@@ -16,6 +17,7 @@ import TeacherLoginPage from '@/pages/TeacherLoginPage'
 const AdminLoginPage = lazy(() => import('@/pages/AdminLoginPage'))
 const ParentRegisterPage = lazy(() => import('@/pages/ParentRegisterPage'))
 const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage'))
+const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage'))
 const LinkStudentPage = lazy(() => import('@/pages/LinkStudentPage'))
 
 // Lazy load all page components for code splitting
@@ -55,7 +57,11 @@ const OfflineIndicator = lazy(() => import('@/components/parent/OfflineIndicator
 const NotFoundRedirect = lazy(() => import('@/components/NotFoundRedirect'))
 
 // Skeleton loaders for better UX
-import { LandingPageSkeleton, ParentHomeSkeleton, DashboardSkeleton } from '@/components/ui/Skeleton'
+import {
+  LandingPageSkeleton,
+  ParentHomeSkeleton,
+  DashboardSkeleton,
+} from '@/components/ui/Skeleton'
 
 // Generic page loader (spinner) - for simple lazy loads
 const PageLoader = () => (
@@ -88,7 +94,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <Router>
-        <Suspense fallback={<PageLoader />}>
+        <Suspense fallback={<LandingPageSkeleton />}>
           <Routes>
             {/* Public routes - Authentication */}
             <Route
@@ -145,6 +151,18 @@ export default function App() {
                 )
               }
             />
+            <Route
+              path="/reset-password"
+              element={
+                !user ? (
+                  <Suspense fallback={<PageLoader />}>
+                    <ResetPasswordPage />
+                  </Suspense>
+                ) : (
+                  <Navigate to="/" replace />
+                )
+              }
+            />
 
             {/* Legacy login route - redirect to new landing page */}
             <Route path="/login" element={<Navigate to="/" replace />} />
@@ -167,11 +185,11 @@ export default function App() {
               <Route
                 path="/dashboard"
                 element={
-                  <ProtectedRoute allowedRoles={['admin', 'teacher']}>
+                  <FeatureProtectedRoute feature="dashboard">
                     <Suspense fallback={<DashboardSkeleton />}>
                       <DashboardPage />
                     </Suspense>
-                  </ProtectedRoute>
+                  </FeatureProtectedRoute>
                 }
               />
 
@@ -179,11 +197,11 @@ export default function App() {
               <Route
                 path="/bento"
                 element={
-                  <ProtectedRoute allowedRoles={['admin', 'teacher']}>
+                  <FeatureProtectedRoute feature="dashboard">
                     <Suspense fallback={<DashboardSkeleton />}>
                       <BentoDashboardPage />
                     </Suspense>
-                  </ProtectedRoute>
+                  </FeatureProtectedRoute>
                 }
               />
 
@@ -191,33 +209,41 @@ export default function App() {
               <Route
                 path="/students"
                 element={
-                  <Suspense fallback={<PageLoader />}>
-                    <StudentsPage />
-                  </Suspense>
+                  <FeatureProtectedRoute feature="students">
+                    <Suspense fallback={<PageLoader />}>
+                      <StudentsPage />
+                    </Suspense>
+                  </FeatureProtectedRoute>
                 }
               />
               <Route
                 path="/groups"
                 element={
-                  <Suspense fallback={<PageLoader />}>
-                    <GroupsPage />
-                  </Suspense>
+                  <FeatureProtectedRoute feature="groups">
+                    <Suspense fallback={<PageLoader />}>
+                      <GroupsPage />
+                    </Suspense>
+                  </FeatureProtectedRoute>
                 }
               />
               <Route
                 path="/homework"
                 element={
-                  <Suspense fallback={<PageLoader />}>
-                    <HomeworkPage />
-                  </Suspense>
+                  <FeatureProtectedRoute feature="homework">
+                    <Suspense fallback={<PageLoader />}>
+                      <HomeworkPage />
+                    </Suspense>
+                  </FeatureProtectedRoute>
                 }
               />
               <Route
                 path="/payments"
                 element={
-                  <Suspense fallback={<PageLoader />}>
-                    <PaymentsPage />
-                  </Suspense>
+                  <FeatureProtectedRoute feature="payments">
+                    <Suspense fallback={<PageLoader />}>
+                      <PaymentsPage />
+                    </Suspense>
+                  </FeatureProtectedRoute>
                 }
               />
               <Route
@@ -233,9 +259,11 @@ export default function App() {
               <Route
                 path="/events"
                 element={
-                  <Suspense fallback={<PageLoader />}>
-                    <EventsPage />
-                  </Suspense>
+                  <FeatureProtectedRoute feature="events">
+                    <Suspense fallback={<PageLoader />}>
+                      <EventsPage />
+                    </Suspense>
+                  </FeatureProtectedRoute>
                 }
               />
               <Route
@@ -251,17 +279,21 @@ export default function App() {
               <Route
                 path="/attendance"
                 element={
-                  <Suspense fallback={<PageLoader />}>
-                    <AttendancePage />
-                  </Suspense>
+                  <FeatureProtectedRoute feature="attendance">
+                    <Suspense fallback={<PageLoader />}>
+                      <AttendancePage />
+                    </Suspense>
+                  </FeatureProtectedRoute>
                 }
               />
               <Route
                 path="/parents"
                 element={
-                  <Suspense fallback={<PageLoader />}>
-                    <ParentsPage />
-                  </Suspense>
+                  <FeatureProtectedRoute feature="parents">
+                    <Suspense fallback={<PageLoader />}>
+                      <ParentsPage />
+                    </Suspense>
+                  </FeatureProtectedRoute>
                 }
               />
               <Route
@@ -317,11 +349,11 @@ export default function App() {
               <Route
                 path="/errors"
                 element={
-                  <ProtectedRoute allowedRoles={['admin']}>
+                  <FeatureProtectedRoute feature="errors">
                     <Suspense fallback={<PageLoader />}>
                       <ErrorDashboardPage />
                     </Suspense>
-                  </ProtectedRoute>
+                  </FeatureProtectedRoute>
                 }
               />
               <Route
@@ -345,11 +377,11 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
-              {/* Seed Data Generator - Admin/Teacher */}
+              {/* Seed Data Generator - Admin only (can delete ALL data) */}
               <Route
                 path="/seed-data"
                 element={
-                  <ProtectedRoute allowedRoles={['admin', 'teacher']}>
+                  <ProtectedRoute allowedRoles={['admin']}>
                     <Suspense fallback={<PageLoader />}>
                       <SeedDataPage />
                     </Suspense>
@@ -385,6 +417,9 @@ export default function App() {
             <Route path="*" element={<NotFoundRedirect />} />
           </Routes>
         </Suspense>
+
+        {/* Update notification modal - shows when new version available */}
+        <UpdateModal />
       </Router>
     </ErrorBoundary>
   )

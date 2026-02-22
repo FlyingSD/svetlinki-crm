@@ -148,10 +148,7 @@ export default function VideoModal({ video, onClose, nextOrder = 1 }: VideoModal
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-white/20 rounded-xl transition-colors"
-          >
+          <button onClick={onClose} className="p-2 hover:bg-white/20 rounded-xl transition-colors">
             <X className="w-6 h-6 text-white" />
           </button>
         </div>
@@ -161,7 +158,6 @@ export default function VideoModal({ video, onClose, nextOrder = 1 }: VideoModal
           <div className="p-6 space-y-4">
             {/* Bento Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-
               {/* Title */}
               <div className="lg:col-span-2 bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
                 <div className="flex items-center gap-2 mb-4">
@@ -224,7 +220,8 @@ export default function VideoModal({ video, onClose, nextOrder = 1 }: VideoModal
                           alt="Video thumbnail"
                           className="w-full max-w-[240px] aspect-video object-cover"
                           onError={(e) => {
-                            (e.target as HTMLImageElement).src = 'https://via.placeholder.com/320x180?text=No+Preview'
+                            ;(e.target as HTMLImageElement).src =
+                              'https://via.placeholder.com/320x180?text=No+Preview'
                           }}
                         />
                         <div className="absolute inset-0 flex items-center justify-center bg-black/30">
@@ -315,9 +312,7 @@ export default function VideoModal({ video, onClose, nextOrder = 1 }: VideoModal
                   value={formData.order || ''}
                   onChange={(e) => setFormData({ ...formData, order: Number(e.target.value) || 1 })}
                 />
-                <p className="text-xs text-gray-500 mt-2">
-                  Определя подредбата в списъка
-                </p>
+                <p className="text-xs text-gray-500 mt-2">Определя подредбата в списъка</p>
               </div>
 
               {/* Active Status */}

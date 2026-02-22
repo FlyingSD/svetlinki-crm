@@ -10,12 +10,17 @@ interface SystemConfigModalProps {
   onSave: (newValues: string[]) => Promise<void>
 }
 
-export default function SystemConfigModal({ title, values, onClose, onSave }: SystemConfigModalProps) {
+export default function SystemConfigModal({
+  title,
+  values,
+  onClose,
+  onSave,
+}: SystemConfigModalProps) {
   // 🔒 Accessibility: ESC key, focus trap, body scroll lock
   const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
 
   // Filter out empty strings from initial values (defensive measure)
-  const [items, setItems] = useState<string[]>(values.filter(v => v && v.trim() !== ''))
+  const [items, setItems] = useState<string[]>(values.filter((v) => v && v.trim() !== ''))
   const [newItem, setNewItem] = useState('')
   const [isSaving, setIsSaving] = useState(false)
 
@@ -78,7 +83,10 @@ export default function SystemConfigModal({ title, values, onClose, onSave }: Sy
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="presentation">
+    <div
+      className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+      role="presentation"
+    >
       <div
         ref={modalRef}
         role="dialog"
@@ -89,7 +97,9 @@ export default function SystemConfigModal({ title, values, onClose, onSave }: Sy
       >
         {/* Header */}
         <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-          <h2 id="system-config-modal-title" className="text-2xl font-bold text-gray-900">Редактиране: {title}</h2>
+          <h2 id="system-config-modal-title" className="text-2xl font-bold text-gray-900">
+            Редактиране: {title}
+          </h2>
           <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
             <X className="w-6 h-6" />
           </button>
@@ -104,7 +114,8 @@ export default function SystemConfigModal({ title, values, onClose, onSave }: Sy
               <h4 className="font-semibold text-blue-900">Внимание</h4>
               <p className="text-sm text-blue-700">
                 Промените в тези настройки ще се отразят на всички dropdown менюта в системата.
-                Внимавайте при изтриване на стойности, които може да се използват в съществуващи записи.
+                Внимавайте при изтриване на стойности, които може да се използват в съществуващи
+                записи.
               </p>
             </div>
           </div>

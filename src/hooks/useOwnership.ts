@@ -19,10 +19,14 @@ import { Payment, Student, Homework } from '@/types'
 export function useCanModifyPayment(payment?: Payment): boolean {
   const { userData, isAdmin } = useAuth()
 
-  if (!userData || !payment) {return false}
+  if (!userData || !payment) {
+    return false
+  }
 
   // Admins can modify anything
-  if (isAdmin) {return true}
+  if (isAdmin) {
+    return true
+  }
 
   // Teachers can modify payments they created
   if (userData?.role === 'teacher') {
@@ -40,7 +44,9 @@ export function useCanViewPayment(payment?: Payment): boolean {
   const { user, userData, isParent } = useAuth()
   const { students: myChildren } = useStudentsByParent(user?.uid || '')
 
-  if (!userData || !payment) {return false}
+  if (!userData || !payment) {
+    return false
+  }
 
   // Admins and teachers can view all payments
   if (userData?.role === 'admin' || userData?.role === 'teacher') {
@@ -62,10 +68,14 @@ export function useCanViewPayment(payment?: Payment): boolean {
 export function useCanModifyStudent(student?: Student): boolean {
   const { userData, isAdmin } = useAuth()
 
-  if (!userData || !student) {return false}
+  if (!userData || !student) {
+    return false
+  }
 
   // Admins can modify anything
-  if (isAdmin) {return true}
+  if (isAdmin) {
+    return true
+  }
 
   // Teachers can modify students ONLY in their assigned groups
   if (userData?.role === 'teacher') {
@@ -88,10 +98,14 @@ export function useCanModifyStudent(student?: Student): boolean {
 export function useCanViewStudent(student?: Student): boolean {
   const { user, userData, isParent, isAdmin } = useAuth()
 
-  if (!userData || !student) {return false}
+  if (!userData || !student) {
+    return false
+  }
 
   // Admins can view all students
-  if (isAdmin) {return true}
+  if (isAdmin) {
+    return true
+  }
 
   // Teachers can view students ONLY in their assigned groups
   if (userData?.role === 'teacher') {
@@ -115,10 +129,14 @@ export function useCanViewStudent(student?: Student): boolean {
 export function useCanModifyHomework(homework?: Homework): boolean {
   const { userData, isAdmin } = useAuth()
 
-  if (!userData || !homework) {return false}
+  if (!userData || !homework) {
+    return false
+  }
 
   // Admins can modify anything
-  if (isAdmin) {return true}
+  if (isAdmin) {
+    return true
+  }
 
   // Teachers can modify homework they created
   if (userData?.role === 'teacher') {
@@ -136,7 +154,9 @@ export function useCanViewHomework(homework?: Homework): boolean {
   const { user, userData, isParent } = useAuth()
   const { students: myChildren } = useStudentsByParent(user?.uid || '')
 
-  if (!userData || !homework) {return false}
+  if (!userData || !homework) {
+    return false
+  }
 
   // Admins and teachers can view all homework
   if (userData?.role === 'admin' || userData?.role === 'teacher') {
@@ -158,10 +178,14 @@ export function useCanViewHomework(homework?: Homework): boolean {
 export function useCanModifyEntity(entity?: { createdBy?: string }): boolean {
   const { userData, isAdmin } = useAuth()
 
-  if (!userData || !entity) {return false}
+  if (!userData || !entity) {
+    return false
+  }
 
   // Admins can modify anything
-  if (isAdmin) {return true}
+  if (isAdmin) {
+    return true
+  }
 
   // Check if user created this entity
   return entity.createdBy === userData?.id

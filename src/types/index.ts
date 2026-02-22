@@ -14,6 +14,7 @@ export interface User {
   isActive: boolean // User account status (default: true)
   assignedGroups?: string[] // For teachers - which groups they teach
   studentIds?: string[] // For parents - their children's IDs
+  parentId?: string // For parents - links to legacy Parent document in 'parents' collection
   lastNotesViewedAt?: Record<string, Date | Timestamp> // For parents - tracks when notes were last viewed per child
   createdAt: Date | Timestamp
   lastLogin?: Date | Timestamp
@@ -944,7 +945,10 @@ export type StudentFormValues = Omit<
 > & {
   studentCode?: string // Optional - auto-generated if not provided
 }
-export type ParentFormValues = Omit<Parent, 'id' | 'createdAt' | 'updatedAt' | 'studentIds' | 'createdBy'>
+export type ParentFormValues = Omit<
+  Parent,
+  'id' | 'createdAt' | 'updatedAt' | 'studentIds' | 'createdBy'
+>
 export type StudentPaymentFormValues = Omit<StudentPayment, 'id' | 'createdAt' | 'createdBy'>
 export type ExpenseFormValues = Omit<Expense, 'id' | 'createdAt' | 'createdBy'>
 export type ClassEventFormValues = Omit<ClassEvent, 'id' | 'createdAt' | 'createdBy'>

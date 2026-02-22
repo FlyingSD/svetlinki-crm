@@ -99,7 +99,9 @@ export function calculateLevelProgress(
   lessonsCompleted: number,
   lessonsForNextLevel: number
 ): number {
-  if (lessonsForNextLevel <= 0) {return 100}
+  if (lessonsForNextLevel <= 0) {
+    return 100
+  }
   const progress = (lessonsCompleted / lessonsForNextLevel) * 100
   return Math.min(Math.round(progress * 10) / 10, 100) // Round to 1 decimal, max 100
 }
@@ -144,7 +146,9 @@ export function getExamReadyBadge(profile: StudentGameProfile): {
   nextLevel: number
   nextLevelName: string
 } | null {
-  if (!isReadyForExam(profile)) {return null}
+  if (!isReadyForExam(profile)) {
+    return null
+  }
 
   const nextLevel = profile.currentLevel + 1
   return {
@@ -294,13 +298,27 @@ export function calculateStreakBonus(
  * @returns Description in Bulgarian
  */
 export function getStreakDescription(streakDays: number): string {
-  if (streakDays === 0) {return 'Няма серия'}
-  if (streakDays === 1) {return '1 ден'}
-  if (streakDays < 5) {return `${streakDays} дни поред`}
-  if (streakDays === 5) {return 'Перфектна седмица! 🔥'}
-  if (streakDays < 10) {return `${streakDays} дни поред!`}
-  if (streakDays === 10) {return '2 перфектни седмици! 🔥🔥'}
-  if (streakDays < 30) {return `${streakDays} дни поред! 🔥`}
+  if (streakDays === 0) {
+    return 'Няма серия'
+  }
+  if (streakDays === 1) {
+    return '1 ден'
+  }
+  if (streakDays < 5) {
+    return `${streakDays} дни поред`
+  }
+  if (streakDays === 5) {
+    return 'Перфектна седмица! 🔥'
+  }
+  if (streakDays < 10) {
+    return `${streakDays} дни поред!`
+  }
+  if (streakDays === 10) {
+    return '2 перфектни седмици! 🔥🔥'
+  }
+  if (streakDays < 30) {
+    return `${streakDays} дни поред! 🔥`
+  }
   return `${streakDays} дни поред! Невероятно! 🔥🔥🔥`
 }
 
@@ -324,7 +342,9 @@ export function calculateTokenBalance(transactions: TokenTransaction[]): number 
  * @param transactions - Array of token transactions
  * @returns Object with totals per type
  */
-export function calculateTokensByType(transactions: TokenTransaction[]): Record<TokenTransactionType, number> {
+export function calculateTokensByType(
+  transactions: TokenTransaction[]
+): Record<TokenTransactionType, number> {
   const result: Record<TokenTransactionType, number> = {
     homework_completed: 0,
     homework_row_completed: 0,
@@ -351,7 +371,12 @@ export function calculateTokensByType(transactions: TokenTransaction[]): Record<
  */
 export function createTransactionDescription(
   type: TokenTransactionType,
-  details?: { homeworkTitle?: string; streakDays?: number; rewardName?: string; teacherName?: string }
+  details?: {
+    homeworkTitle?: string
+    streakDays?: number
+    rewardName?: string
+    teacherName?: string
+  }
 ): string {
   switch (type) {
     case 'homework_completed':
@@ -363,19 +388,13 @@ export function createTransactionDescription(
         ? `Ред от домашно: ${details.homeworkTitle}`
         : 'Ред от домашно завършен'
     case 'streak_bonus':
-      return details?.streakDays
-        ? `Бонус за ${details.streakDays}-дневна серия`
-        : 'Бонус за серия'
+      return details?.streakDays ? `Бонус за ${details.streakDays}-дневна серия` : 'Бонус за серия'
     case 'level_up_bonus':
       return 'Бонус за ново ниво'
     case 'teacher_bonus':
-      return details?.teacherName
-        ? `Бонус от ${details.teacherName}`
-        : 'Бонус от учител'
+      return details?.teacherName ? `Бонус от ${details.teacherName}` : 'Бонус от учител'
     case 'reward_purchase':
-      return details?.rewardName
-        ? `Закупена награда: ${details.rewardName}`
-        : 'Закупена награда'
+      return details?.rewardName ? `Закупена награда: ${details.rewardName}` : 'Закупена награда'
     case 'admin_adjustment':
       return 'Корекция от администратор'
     default:
@@ -443,8 +462,12 @@ export function getAgeGroupFromBirthDate(birthDate: Date): StudyAgeGroup {
     age--
   }
 
-  if (age <= 6) {return '5-6'}
-  if (age <= 8) {return '7-8'}
+  if (age <= 6) {
+    return '5-6'
+  }
+  if (age <= 8) {
+    return '7-8'
+  }
   return '9-12'
 }
 
@@ -463,7 +486,9 @@ export function getAgeGroupFromBirthDate(birthDate: Date): StudyAgeGroup {
  * formatTokenAmount(-3) // Returns '-3'
  */
 export function formatTokenAmount(amount: number): string {
-  if (amount > 0) {return `+${amount}`}
+  if (amount > 0) {
+    return `+${amount}`
+  }
   return amount.toString()
 }
 
@@ -481,16 +506,16 @@ export function formatLevel(level: number): string {
  * Level names in Bulgarian (themed around light/fire progression)
  */
 const LEVEL_NAMES: Record<number, string> = {
-  1: 'ИСКРИЦА',      // Little Spark
-  2: 'ПЛАМЪЧЕ',      // Little Flame
-  3: 'ОГЪНЧЕ',       // Little Fire
-  4: 'СВЕТУЛКА',     // Firefly
-  5: 'ФАКЛА',        // Torch
-  6: 'ОГНЕНА БУРЯ',  // Fire Storm
-  7: 'СЛЪНЦЕ',       // Sun
-  8: 'СВРЪХНОВА',    // Supernova
-  9: 'ГАЛАКТИКА',    // Galaxy
-  10: 'КОСМОС',      // Cosmos
+  1: 'ИСКРИЦА', // Little Spark
+  2: 'ПЛАМЪЧЕ', // Little Flame
+  3: 'ОГЪНЧЕ', // Little Fire
+  4: 'СВЕТУЛКА', // Firefly
+  5: 'ФАКЛА', // Torch
+  6: 'ОГНЕНА БУРЯ', // Fire Storm
+  7: 'СЛЪНЦЕ', // Sun
+  8: 'СВРЪХНОВА', // Supernova
+  9: 'ГАЛАКТИКА', // Galaxy
+  10: 'КОСМОС', // Cosmos
 }
 
 /**
@@ -505,8 +530,12 @@ const LEVEL_NAMES: Record<number, string> = {
  * getLevelName(15) // Returns 'ЛЕГЕНДА 15'
  */
 export function getLevelName(level: number): string {
-  if (level <= 0) {return 'ИСКРИЦА'}
-  if (level <= 10) {return LEVEL_NAMES[level] || 'ИСКРИЦА'}
+  if (level <= 0) {
+    return 'ИСКРИЦА'
+  }
+  if (level <= 10) {
+    return LEVEL_NAMES[level] || 'ИСКРИЦА'
+  }
   return `ЛЕГЕНДА ${level}` // For levels beyond 10
 }
 
@@ -517,11 +546,21 @@ export function getLevelName(level: number): string {
  * @returns Tailwind color class
  */
 export function getLevelColor(level: number): string {
-  if (level <= 1) {return 'bg-gray-500'}
-  if (level <= 3) {return 'bg-green-500'}
-  if (level <= 5) {return 'bg-blue-500'}
-  if (level <= 7) {return 'bg-purple-500'}
-  if (level <= 10) {return 'bg-yellow-500'}
+  if (level <= 1) {
+    return 'bg-gray-500'
+  }
+  if (level <= 3) {
+    return 'bg-green-500'
+  }
+  if (level <= 5) {
+    return 'bg-blue-500'
+  }
+  if (level <= 7) {
+    return 'bg-purple-500'
+  }
+  if (level <= 10) {
+    return 'bg-yellow-500'
+  }
   return 'bg-red-500' // Level 11+
 }
 
@@ -532,10 +571,18 @@ export function getLevelColor(level: number): string {
  * @returns Fire emoji string (more fires = longer streak)
  */
 export function getStreakEmoji(streakDays: number): string {
-  if (streakDays === 0) {return ''}
-  if (streakDays < 3) {return '🔥'}
-  if (streakDays < 5) {return '🔥🔥'}
-  if (streakDays < 10) {return '🔥🔥🔥'}
+  if (streakDays === 0) {
+    return ''
+  }
+  if (streakDays < 3) {
+    return '🔥'
+  }
+  if (streakDays < 5) {
+    return '🔥🔥'
+  }
+  if (streakDays < 10) {
+    return '🔥🔥🔥'
+  }
   return '🔥🔥🔥🔥'
 }
 
@@ -582,23 +629,31 @@ export function createInitialGameProfile(
  * Bulgarian day of week names to JS day index mapping
  */
 const BULGARIAN_DAY_TO_INDEX: Record<string, number> = {
-  'Неделя': 0,
-  'Понеделник': 1,
-  'Вторник': 2,
-  'Сряда': 3,
-  'Четвъртък': 4,
-  'Петък': 5,
-  'Събота': 6,
+  Неделя: 0,
+  Понеделник: 1,
+  Вторник: 2,
+  Сряда: 3,
+  Четвъртък: 4,
+  Петък: 5,
+  Събота: 6,
 }
 
 /**
  * Convert Firestore Timestamp or Date to Date object
  */
 function toDate(value: Date | { toDate: () => Date } | string | undefined | null): Date | null {
-  if (!value) {return null}
-  if (value instanceof Date) {return value}
-  if (typeof value === 'string') {return new Date(value)}
-  if (typeof value === 'object' && 'toDate' in value) {return value.toDate()}
+  if (!value) {
+    return null
+  }
+  if (value instanceof Date) {
+    return value
+  }
+  if (typeof value === 'string') {
+    return new Date(value)
+  }
+  if (typeof value === 'object' && 'toDate' in value) {
+    return value.toDate()
+  }
   return null
 }
 
@@ -619,18 +674,24 @@ function isDateWithinPeriod(
   const start = toDate(startDate)
   const end = toDate(endDate)
 
-  if (!start && !end) {return true}
+  if (!start && !end) {
+    return true
+  }
 
   const dateOnly = new Date(date.getFullYear(), date.getMonth(), date.getDate())
 
   if (start) {
     const startDate = new Date(start.getFullYear(), start.getMonth(), start.getDate())
-    if (dateOnly < startDate) {return false}
+    if (dateOnly < startDate) {
+      return false
+    }
   }
 
   if (end) {
     const endDate = new Date(end.getFullYear(), end.getMonth(), end.getDate())
-    if (dateOnly > endDate) {return false}
+    if (dateOnly > endDate) {
+      return false
+    }
   }
 
   return true
@@ -666,18 +727,23 @@ export function getTodaysLessons(
 
   // Filter active groups with schedule on today AND within period
   groups.forEach((group) => {
-    if (group.status !== 'active' || !group.schedule) {return}
+    if (group.status !== 'active' || !group.schedule) {
+      return
+    }
 
     // Check if today is within the group's period
-    if (!isDateWithinPeriod(today, group.startDate, group.endDate)) {return}
+    if (!isDateWithinPeriod(today, group.startDate, group.endDate)) {
+      return
+    }
 
-    // Find schedule entry for today
-    const todaySchedule = group.schedule.find((s) => {
+    // Find ALL schedule entries for today (a group can have multiple lessons per day)
+    const todaySchedules = group.schedule.filter((s) => {
       const dayIndex = BULGARIAN_DAY_TO_INDEX[s.dayOfWeek]
       return dayIndex === todayDayIndex
     })
 
-    if (todaySchedule) {
+    // Create a lesson for EACH schedule entry
+    todaySchedules.forEach((todaySchedule) => {
       // Get students in this group for lesson range calculation
       // NOTE: Students store group NAME (not ID), so we use group.name here
       const groupStudents = studentsByGroup.get(group.name) || []
@@ -695,7 +761,7 @@ export function getTodaysLessons(
         teacherName: group.teacherName,
         status: 'scheduled',
       })
-    }
+    })
   })
 
   // TODO: Add individual students with individualSchedule on today
@@ -712,7 +778,9 @@ export function getTodaysLessons(
  * @returns Lesson range string (e.g., "12-14" or "12" if all same)
  */
 function calculateLessonRange(students: Student[]): string | undefined {
-  if (students.length === 0) {return undefined}
+  if (students.length === 0) {
+    return undefined
+  }
 
   // TODO: This would require StudentGameProfile to be loaded
   // For now, return undefined - will be enhanced when game profiles are loaded

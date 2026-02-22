@@ -2,7 +2,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   collection,
   doc,
-  getDocs,
   getDoc,
   addDoc,
   updateDoc,
@@ -14,6 +13,7 @@ import {
   onSnapshot,
   serverTimestamp,
   Timestamp,
+  runTransaction,
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { Invoice, InvoiceFormValues } from '@/types'
@@ -197,21 +197,30 @@ export function useInvoicesByParent(parentId: string) {
 }
 
 /**
- * Hook to get next invoice number
+ * Get next invoice number using atomic Firestore transaction
+ * 🔒 SECURITY FIX: Prevents duplicate invoice numbers (TOCTOU race condition)
+ * Uses a counter document with increment(1) inside a transaction
+ * This guarantees unique sequential numbers even with concurrent requests
  */
 export async function getNextInvoiceNumber(): Promise<string> {
-  const q = query(invoicesCollection, orderBy('invoiceNumber', 'desc'))
-  const snapshot = await getDocs(q)
+  const counterRef = doc(db, COLLECTIONS.SETTINGS, 'invoiceCounter')
 
-  if (snapshot?.empty) {
-    return '0000001'
-  }
+  const nextNumber = await runTransaction(db, async (transaction) => {
+    const counterDoc = await transaction.get(counterRef)
 
-  const lastInvoice = snapshot?.docs[0].data() as Invoice
-  const lastNumber = parseInt(lastInvoice?.invoiceNumber)
-  const nextNumber = lastNumber + 1
+    if (!counterDoc.exists()) {
+      // Initialize counter document on first use
+      transaction.set(counterRef, { lastNumber: 1 })
+      return 1
+    }
 
-  return nextNumber?.toString().padStart(7, '0')
+    const currentNumber = counterDoc.data().lastNumber || 0
+    const newNumber = currentNumber + 1
+    transaction.update(counterRef, { lastNumber: newNumber })
+    return newNumber
+  })
+
+  return nextNumber.toString().padStart(7, '0')
 }
 
 /**
@@ -276,7 +285,7 @@ export function useAddInvoice() {
       return docRef?.id
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.invoices })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.invoices })
       toast?.success(SUCCESS_MESSAGES?.INVOICE_ADDED)
     },
     onError: (error: Error) => {
@@ -333,8 +342,8 @@ export function useUpdateInvoice() {
       await updateDoc(docRef, updateData)
     },
     onSuccess: (_, variables) => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.invoices })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.invoice(variables?.id) })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.invoices })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.invoice(variables?.id) })
       toast?.success(SUCCESS_MESSAGES?.INVOICE_UPDATED)
     },
     onError: (error: Error) => {
@@ -374,7 +383,7 @@ export function useDeleteInvoice() {
       await deleteDoc(docRef)
     },
     onSuccess: () => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.invoices })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.invoices })
       toast?.success(SUCCESS_MESSAGES?.INVOICE_DELETED)
     },
     onError: (error: Error) => {
@@ -423,8 +432,8 @@ export function useMarkInvoicePaid() {
       })
     },
     onSuccess: (_, invoiceId) => {
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.invoices })
-      queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.invoice(invoiceId) })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.invoices })
+      void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.invoice(invoiceId) })
       toast?.success(SUCCESS_MESSAGES?.INVOICE_MARKED_PAID)
     },
     onError: (error: Error) => {

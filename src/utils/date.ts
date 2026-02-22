@@ -402,10 +402,18 @@ export function formatRelativeTime(date: Date | Timestamp): string {
   const diffMs = d?.getTime() - now?.getTime()
   const diffDays = Math?.round(diffMs / DATE_TIME?.MS_PER_DAY)
 
-  if (diffDays === 0) {return 'днес'}
-  if (diffDays === 1) {return 'утре'}
-  if (diffDays === -1) {return 'вчера'}
-  if (diffDays > 0) {return `след ${diffDays} дни`}
+  if (diffDays === 0) {
+    return 'днес'
+  }
+  if (diffDays === 1) {
+    return 'утре'
+  }
+  if (diffDays === -1) {
+    return 'вчера'
+  }
+  if (diffDays > 0) {
+    return `след ${diffDays} дни`
+  }
   return `преди ${Math?.abs(diffDays)} дни`
 }
 

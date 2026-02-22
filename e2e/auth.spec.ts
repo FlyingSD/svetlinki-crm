@@ -6,7 +6,7 @@ test.describe('Authentication Flow', () => {
   })
 
   test('should display login page', async ({ page }) => {
-    await expect(page).toHaveTitle(/Светлинки CRM/)
+    await expect(page).toHaveTitle(/Светлинки/)
 
     // Should show login form
     await expect(page.getByTestId('login-email-input')).toBeVisible()

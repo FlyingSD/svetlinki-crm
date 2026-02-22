@@ -69,8 +69,8 @@ export default function AdminLoginPage() {
             <div className="w-12 h-12 bg-red-600 rounded-lg flex items-center justify-center mx-auto mb-4">
               <Shield className="w-6 h-6 text-white" />
             </div>
-            <h1 className="text-2xl font-bold text-gray-900 mb-1">Admin Access</h1>
-            <p className="text-sm text-gray-500">Authorized personnel only</p>
+            <h1 className="text-2xl font-bold text-gray-900 mb-1">Администрация</h1>
+            <p className="text-sm text-gray-500">Само за оторизиран персонал</p>
           </div>
 
           {/* Form */}
@@ -80,7 +80,7 @@ export default function AdminLoginPage() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e?.target.value)}
-                placeholder="Email"
+                placeholder="Имейл"
                 className="w-full px-4 py-3 bg-cream-50 border border-cream-400 rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
                 disabled={loading}
                 autoFocus
@@ -93,7 +93,10 @@ export default function AdminLoginPage() {
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e?.target.value)}
-                placeholder="Password"
+                placeholder="Парола"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck="false"
                 className="w-full px-4 py-3 pr-12 bg-cream-50 border border-cream-400 rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
                 disabled={loading}
                 data-testid="login-password-input"
@@ -104,11 +107,7 @@ export default function AdminLoginPage() {
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
                 tabIndex={-1}
               >
-                {showPassword ? (
-                  <EyeOff className="w-5 h-5" />
-                ) : (
-                  <Eye className="w-5 h-5" />
-                )}
+                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
               </button>
             </div>
 
@@ -120,7 +119,7 @@ export default function AdminLoginPage() {
                   onChange={(e) => setRememberMe(e.target.checked)}
                   className="w-4 h-4 text-red-600 bg-cream-50 border-cream-400 rounded focus:ring-red-500"
                 />
-                <span className="text-gray-600">Remember Me</span>
+                <span className="text-gray-600">Запомни ме</span>
               </label>
             </div>
 
@@ -130,7 +129,7 @@ export default function AdminLoginPage() {
               className="w-full py-3 px-4 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               data-testid="login-submit-button"
             >
-              {loading ? 'Authenticating...' : 'Login'}
+              {loading ? 'Влизане...' : 'Вход'}
             </button>
           </form>
         </div>

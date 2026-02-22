@@ -15,19 +15,19 @@ import type { Timestamp } from 'firebase/firestore'
  * Types of notifications in the system
  */
 export type NotificationType =
-  | 'lesson'           // Upcoming lesson reminder
-  | 'event'            // Event reminder
+  | 'lesson' // Upcoming lesson reminder
+  | 'event' // Event reminder
   | 'payment_reminder' // Payment due date approaching
-  | 'payment_overdue'  // Payment past due date
-  | 'homework'         // Homework deadline reminder
-  | 'inventory_low'    // Low stock alert (admin only)
+  | 'payment_overdue' // Payment past due date
+  | 'homework' // Homework deadline reminder
+  | 'inventory_low' // Low stock alert (admin only)
   | 'event_rescheduled' // Event time changed
-  | 'system'           // System notifications
+  | 'system' // System notifications
   // Parent notifications
-  | 'homework_verified'      // Teacher verified homework → Parent
-  | 'tokens_awarded'         // Tokens awarded to student → Parent
-  | 'homework_logged_daily'  // Parent logged homework → Teacher (daily)
-  | 'teacher_note'           // Teacher added note → Parent
+  | 'homework_verified' // Teacher verified homework → Parent
+  | 'tokens_awarded' // Tokens awarded to student → Parent
+  | 'homework_logged_daily' // Parent logged homework → Teacher (daily)
+  | 'teacher_note' // Teacher added note → Parent
 
 /**
  * Priority levels for notifications
@@ -144,7 +144,7 @@ export interface NotificationPreferences {
 export interface QuietHoursConfig {
   enabled: boolean
   startHour: number // 0-23, e.g., 22 (10 PM)
-  endHour: number   // 0-23, e.g., 7 (7 AM)
+  endHour: number // 0-23, e.g., 7 (7 AM)
 }
 
 /**
@@ -208,9 +208,9 @@ export interface ScheduledReminder {
   referenceTitle: string
 
   // Timing
-  targetTime: Timestamp      // When the event/lesson/deadline occurs
-  reminderTime: Timestamp    // When to send the reminder
-  intervalMinutes: number    // Original interval (for logging/rescheduling)
+  targetTime: Timestamp // When the event/lesson/deadline occurs
+  reminderTime: Timestamp // When to send the reminder
+  intervalMinutes: number // Original interval (for logging/rescheduling)
 
   // Status
   status: ScheduledReminderStatus
@@ -234,10 +234,10 @@ export interface ScheduledReminder {
  * Default reminder settings (system-wide)
  */
 export interface NotificationDefaults {
-  lessonReminders: number[]    // Default reminder minutes for lessons
-  eventReminders: number[]     // Default reminder minutes for events
-  paymentReminders: number[]   // Default reminder days for payments
-  homeworkReminders: number[]  // Default reminder days for homework
+  lessonReminders: number[] // Default reminder minutes for lessons
+  eventReminders: number[] // Default reminder minutes for events
+  paymentReminders: number[] // Default reminder days for payments
+  homeworkReminders: number[] // Default reminder days for homework
 }
 
 /**
@@ -258,9 +258,9 @@ export interface NotificationSystemConfig {
   id: 'notifications'
 
   // Available options for users to choose from
-  lessonReminderOptions: number[]   // Minutes: [15, 30, 60, 120, 1440]
-  eventReminderOptions: number[]    // Minutes: [60, 120, 1440, 10080]
-  paymentReminderOptions: number[]  // Days: [1, 3, 7, 14]
+  lessonReminderOptions: number[] // Minutes: [15, 30, 60, 120, 1440]
+  eventReminderOptions: number[] // Minutes: [60, 120, 1440, 10080]
+  paymentReminderOptions: number[] // Days: [1, 3, 7, 14]
   homeworkReminderOptions: number[] // Days: [1, 2, 3]
 
   // Default preferences for new users
@@ -269,6 +269,11 @@ export interface NotificationSystemConfig {
   // Global quiet hours (system override)
   globalQuietHours: QuietHoursConfig
 
+  // Simplified quiet hours settings (for admin UI)
+  quietHoursEnabled?: boolean
+  quietHoursStart?: number // 0-23
+  quietHoursEnd?: number // 0-23
+
   // Feature toggles
   inventoryAlertEnabled: boolean
   emailNotificationsEnabled: boolean
@@ -276,6 +281,9 @@ export interface NotificationSystemConfig {
   // Email Digest configuration (admin configurable)
   dailyDigest: DigestConfig
   weeklyDigest: DigestConfig
+
+  // Disabled notification templates
+  disabledTemplates?: string[]
 
   // Audit
   updatedBy: string
@@ -358,13 +366,16 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
 export const DEFAULT_QUIET_HOURS: QuietHoursConfig = {
   enabled: true,
   startHour: 22, // 10 PM
-  endHour: 7,    // 7 AM
+  endHour: 7, // 7 AM
 }
 
 /**
  * Default user notification settings
  */
-export const DEFAULT_USER_NOTIFICATION_SETTINGS: Omit<UserNotificationSettings, 'id' | 'updatedAt'> = {
+export const DEFAULT_USER_NOTIFICATION_SETTINGS: Omit<
+  UserNotificationSettings,
+  'id' | 'updatedAt'
+> = {
   fcmTokens: [],
   channels: {
     inApp: true,
@@ -383,7 +394,10 @@ export const DEFAULT_USER_NOTIFICATION_SETTINGS: Omit<UserNotificationSettings, 
 /**
  * Default system notification config
  */
-export const DEFAULT_NOTIFICATION_SYSTEM_CONFIG: Omit<NotificationSystemConfig, 'updatedBy' | 'updatedAt'> = {
+export const DEFAULT_NOTIFICATION_SYSTEM_CONFIG: Omit<
+  NotificationSystemConfig,
+  'updatedBy' | 'updatedAt'
+> = {
   id: 'notifications',
   lessonReminderOptions: [15, 30, 60, 120, 1440],
   eventReminderOptions: [60, 120, 1440, 10080],

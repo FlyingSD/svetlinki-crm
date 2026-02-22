@@ -22,13 +22,13 @@
  */
 :root {
   /* Cream palette - от tailwind.config.js */
-  --color-cream-50: #FFFBF5;
-  --color-cream-100: #FFF8ED;
-  --color-cream-200: #FFF3E0;
-  --color-cream-400: #DDD5C8;
+  --color-cream-50: #fffbf5;
+  --color-cream-100: #fff8ed;
+  --color-cream-200: #fff3e0;
+  --color-cream-400: #ddd5c8;
 
   /* Primary colors */
-  --color-primary: #2F529E;
+  --color-primary: #2f529e;
   --color-primary-light: #e8eef8;
 }
 
@@ -37,7 +37,8 @@
     @apply border-gray-200;
   }
 
-  html, body {
+  html,
+  body {
     overflow-x: hidden; /* Prevent horizontal scroll on mobile */
     max-width: 100vw;
   }

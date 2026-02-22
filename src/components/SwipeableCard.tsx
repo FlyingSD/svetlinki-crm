@@ -83,21 +83,29 @@ export default function SwipeableCard({
   }, [])
 
   const handleTouchStart = (e: React.TouchEvent) => {
-    if (!enableSwipe) {return}
+    if (!enableSwipe) {
+      return
+    }
     startX.current = e?.touches[0].clientX
     currentX.current = startX?.current
     setIsDragging(true)
   }
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    if (!enableSwipe || !isDragging) {return}
+    if (!enableSwipe || !isDragging) {
+      return
+    }
 
     currentX.current = e?.touches[0].clientX
     const diff = currentX?.current - startX?.current
 
     // Only allow swipe if actions are available in that direction
-    if (diff > 0 && !hasRightAction) {return}
-    if (diff < 0 && !hasLeftAction) {return}
+    if (diff > 0 && !hasRightAction) {
+      return
+    }
+    if (diff < 0 && !hasLeftAction) {
+      return
+    }
 
     // Limit swipe distance
     const maxSwipe = 150
@@ -116,7 +124,9 @@ export default function SwipeableCard({
   }
 
   const handleTouchEnd = () => {
-    if (!enableSwipe || !isDragging) {return}
+    if (!enableSwipe || !isDragging) {
+      return
+    }
 
     setIsDragging(false)
     const diff = currentX?.current - startX?.current
@@ -144,7 +154,9 @@ export default function SwipeableCard({
 
   // 🔒 CRITICAL FIX: Keyboard support for accessibility
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (!enableSwipe) {return}
+    if (!enableSwipe) {
+      return
+    }
 
     // Arrow Left: Reveal delete action
     if (e.key === 'ArrowLeft' && hasLeftAction) {

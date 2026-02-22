@@ -61,7 +61,18 @@ export function useFeaturePermissions() {
         if (docSnap?.exists()) {
           const data = docSnap?.data()
           if (data?.featurePermissions) {
-            setPermissions(data?.featurePermissions as RoleFeaturePermissions)
+            // Merge with defaults to ensure new features are included
+            const mergedPermissions: RoleFeaturePermissions = {
+              teacher: {
+                ...DEFAULT_PERMISSIONS.teacher,
+                ...(data.featurePermissions?.teacher || {}),
+              },
+              parent: {
+                ...DEFAULT_PERMISSIONS.parent,
+                ...(data.featurePermissions?.parent || {}),
+              },
+            }
+            setPermissions(mergedPermissions)
           }
         }
         setLoading(false)
@@ -100,7 +111,9 @@ export function useFeaturePermissions() {
    */
   const hasFeatureAccess = (feature: FeatureName, role: UserRole): boolean => {
     // Admins always have access to everything
-    if (role === 'admin') {return true}
+    if (role === 'admin') {
+      return true
+    }
 
     // Check role-specific permissions
     if (role === 'teacher' || role === 'parent') {

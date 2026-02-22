@@ -26,7 +26,8 @@ import {
   Send,
 } from 'lucide-react'
 import { Student, Payment, ParentNote } from '@/types'
-import { formatDate, formatCurrency } from '@/utils/formatters'
+import { formatDate } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { useAuth } from '@/hooks/useAuth'
 import { usePaymentsByStudent } from '@/hooks/usePayments'
 import { useDeleteStudent, useUpdateStudent } from '@/hooks/useStudents'
@@ -59,6 +60,7 @@ function StudentProfileModal({ student, onClose, onEdit, onPay }: StudentProfile
   const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
 
   const { isAdmin, userData } = useAuth()
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
   const { payments, loading: loadingPayments } = usePaymentsByStudent(student.id)
   const { parents, loading: loadingParents } = useParents()
   const deleteStudent = useDeleteStudent()
@@ -674,7 +676,7 @@ function StudentProfileModal({ student, onClose, onEdit, onPay }: StudentProfile
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault()
-                      handleAddParentNote()
+                      void handleAddParentNote()
                     }
                   }}
                 />

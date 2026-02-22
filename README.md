@@ -1,24 +1,34 @@
-# 💡 Светлинки CRM
+# 💡 Учебен център Светлинки - CRM
 
-**Модерна система за управление на образователен център**
+**Модерна система за управление на образователен център** | v1.0.7
+
+[![Firebase](https://img.shields.io/badge/Firebase-12.7.0-orange)](https://firebase.google.com/)
+[![React](https://img.shields.io/badge/React-18.2.0-blue)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9.3-blue)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-5.0.8-purple)](https://vitejs.dev/)
 
 ---
 
 ## 🎯 Какво е Светлинки CRM?
 
-Светлинки CRM е цялостна система за управление на образователен център, специално разработена за центрове за ментална аритметика и извънкласно обучение. Системата предлага пълен набор от инструменти за управление на ученици, родители, плащания, събития, складова база и финансови репорти.
+Цялостна система за управление на образователен център, специално разработена за центрове за ментална аритметика и извънкласно обучение. **241 source файла** с пълен набор от инструменти за управление на ученици, родители, плащания, GameCenter и финансови отчети.
 
 ### ✨ Основни функции
 
-- 👥 **Управление на ученици и родители**
-- 💰 **Проследяване на плащания и приходи**
-- 📦 **Складова база** с автоматично управление на наличности
-- 📅 **Календар и събития** с визуален изглед
-- 🎥 **Качване на видео** към профили на родители
-- 📊 **Финансови репорти** и статистики
-- 🔐 **Role-Based Access Control** (Admin, Teacher, Parent)
-- ☁️ **Google Drive интеграция** за backups и експорти
-- 📱 **Responsive дизайн** - работи на всички устройства
+- 👥 **Управление на ученици** - CRUD, QR кодове, import/export, soft delete
+- 📱 **Parent Portal** - Мобилен изглед за родители с прогрес на детето
+- 🎮 **GameCenter** - Токен система, уроци, верификация на домашни
+- 💰 **Плащания** - Проследяване, масови операции, отстъпки, одит
+- 📊 **Финансови отчети** - Приходи, разходи, графики, експорт
+- 🔔 **Известия** - Real-time нотификации за родители (Cloud Functions)
+- 🔐 **Role-Based Access Control** - Admin, Teacher, Parent роли
+- 📦 **Инвентар** - Управление на учебни материали и наличности
+- 📅 **Събития и календар** - Визуален изглед и планиране
+- 📋 **Присъствие** - Отчитане и проследяване на присъствия
+- 🏷️ **Отстъпки** - Система за управление на отстъпки
+- 📝 **Домашни** - Задаване и верификация на домашни работи
+- 🗄️ **Архив** - Преглед на изтрити записи
+- 📊 **Bento Dashboard** - Модерен dashboard с bento grid
 
 ---
 
@@ -27,54 +37,75 @@
 ### Изисквания
 
 - Node.js 18+
-- Firebase проект
-- Google Cloud проект (за Google Drive)
+- Firebase проект с Firestore, Auth, Storage, Functions
 
 ### Инсталация
 
 ```bash
-# Клониране на проекта
-git clone https://github.com/FlyingSD/Test-Master-worker.git
-cd Test-Master-worker/firebase-crm
+# Клониране
+git clone <repo-url>
+cd crm-ui-redesign
 
-# Инсталиране на зависимости
+# Инсталиране
 npm install
 
-# Стартиране в development режим
+# Стартиране
 npm run dev
 ```
 
-Приложението ще стартира на: `http://localhost:5173`
-
-📖 **За подробни инструкции**: Вижте [SETUP.md](./SETUP.md)
+Приложението стартира на: `http://localhost:5173`
 
 ---
 
 ## 📚 Документация
 
-- **[SETUP.md](./SETUP.md)** - Подробно ръководство за инсталация и конфигурация
-- **[USAGE.md](./USAGE.md)** - Ръководство за ползване на системата
-- **[DEVELOPMENT.md](./DEVELOPMENT.md)** - За разработчици, включително работа с Claude Code
+| Документ                            | Описание                                      |
+| ----------------------------------- | --------------------------------------------- |
+| [APP_MAP.md](docs/APP_MAP.md)       | Пълна карта: 35 страници, 30 модала, 58 hooks |
+| [DEV_GUIDE.md](docs/DEV_GUIDE.md)   | Tech stack, patterns, тестване, команди       |
+| [USER_GUIDE.md](docs/USER_GUIDE.md) | Ръководство за крайни потребители             |
+| [CLAUDE.md](.claude/CLAUDE.md)      | Инструкции за AI асистента                    |
 
 ---
 
-## 🛠️ Технологии
+## 🛠️ Tech Stack
+
+### Build & Development
+
+| Технология | Версия | Описание                        |
+| ---------- | ------ | ------------------------------- |
+| Vite       | 5.0.8  | Build tool с HMR                |
+| SWC        | plugin | Бърза компилация (вместо Babel) |
+| TypeScript | 5.9.3  | Статична типизация              |
 
 ### Frontend
 
-- React 18 + TypeScript
-- TailwindCSS
-- Vite
-- React Router
-- React Query
+| Технология     | Версия   | Описание                |
+| -------------- | -------- | ----------------------- |
+| React          | 18.2.0   | UI framework            |
+| TanStack Query | 5.13.4   | Server state management |
+| Zustand        | 4.4.7    | Client state management |
+| TailwindCSS    | 3.3.6    | Utility-first CSS       |
+| Framer Motion  | 12.23.26 | Анимации                |
+| Lucide React   | 0.294.0  | Икони                   |
 
-### Backend & Services
+### Backend (Firebase 12.7.0)
 
-- Firebase Authentication
-- Cloud Firestore
-- Firebase Storage
-- Firebase Hosting
-- Google Drive API
+| Услуга          | Описание           |
+| --------------- | ------------------ |
+| Firestore       | NoSQL база данни   |
+| Authentication  | User management    |
+| Storage         | Файлове и медия    |
+| Cloud Functions | Serverless backend |
+| Hosting         | Web hosting        |
+
+### Тестване
+
+| Инструмент      | Версия | Описание                   |
+| --------------- | ------ | -------------------------- |
+| Vitest          | 4.0.8  | Unit & integration тестове |
+| Playwright      | 1.56.1 | E2E тестове                |
+| Testing Library | 16.3.0 | Component testing          |
 
 ---
 
@@ -83,56 +114,57 @@ npm run dev
 ### 👨‍🎓 Ученици
 
 - Добавяне и редактиране на ученици
-- Групиране (Група 1, Група 2, и т.н.)
-- Месечни такси в BGN и EUR
-- Статус (активен/неактивен)
-- Групово или индивидуално обучение
+- Групиране в различни групи
+- Месечни такси с отстъпки
+- QR кодове за бързо сканиране
+- Import/Export в CSV
+- Soft delete (архивиране)
 
-### 👪 Родители
+### 👪 Родители (Parent Portal)
 
-- Пълна контактна информация
-- Връзки с множество деца
-- Качване на видео клипове от събития
-- Фирмена информация (за фактури)
-- Предпочитан метод на плащане
+- Мобилен изглед с прогрес на детето
+- Преглед на плащания и токени
+- Видео уроци
+- Real-time известия
+- Бележки от учителите
 
 ### 💳 Плащания
 
 - Проследяване на всички плащания
-- Методи: Кеш, ПОС, Банков път, Фактура
-- Автоматични изчисления
+- Методи: Кеш, Карта, Банков превод
+- Масови операции (bulk payments)
+- Автоматични изчисления с отстъпки
+- Пълен audit trail
 - Експорт в Excel
 
-### 📦 Склад
+### 🎮 GameCenter
+
+- Токен система за награди
+- Отбелязване на уроци (нов/повторен/прескочен)
+- Верификация на домашни
+- Присъствие и история
+
+### 📦 Инвентар
 
 - Управление на учебни материали
-- SKU кодове
+- Проследяване на наличности
 - Входни и продажни цени
 - Известия за нисък запас
-- Stock transactions (IN/OUT)
 
 ### 📅 Събития и календар
 
-- Визуален календар (месечен/седмичен/дневен изглед)
-- Типове: Урок, Събитие, Ваканция
+- Визуален календар (месечен/седмичен изглед)
+- Типове събития
 - Групи и локации
-- Бизнес описания
+- Описания
 
-### 📊 Репорти
+### 📊 Финансови отчети
 
 - Месечни и годишни репорти
 - По ученик и по група
-- Финансови анализи
-- Експорт в Excel и PDF
-- Автоматично качване в Google Drive
-
-### 🔐 Admin Panel
-
-- Управление на потребители и роли
-- Системни настройки
-- Audit log (журнал на промени)
-- Експорт и импорт на данни
-- Backup и restore
+- Приходи vs разходи
+- Графики и анализи
+- Експорт в Excel
 
 ---
 
@@ -141,174 +173,130 @@ npm run dev
 ### 🔴 Admin (Администратор)
 
 - Пълен достъп до всички функции
-- Управление на потребители
+- Управление на потребители и роли
 - Системни настройки
 - Експорт и backup
+- Audit log
 
 ### 🔵 Teacher (Учител)
 
 - Достъп до назначените групи
-- Може да добавя плащания
-- Създаване на събития
-- Read-only отстъпки
+- Управление на ученици и плащания
+- GameCenter функции
+- Домашни и присъствие
 
 ### 🟢 Parent (Родител)
 
 - Вижда само своите деца
-- Преглед на плащания
-- Преглед на събития
-- Персонален dashboard
-
----
-
-## 🚀 Deployment
-
-### Production
-
-```bash
-# Build
-npm run build
-
-# Deploy to Firebase
-npm run deploy
-```
-
-Live URL: `https://your-firebase-project.web.app`
-
-### Staging
-
-```bash
-firebase use staging
-npm run build
-firebase deploy
-```
-
----
-
-## 🔒 Security
-
-- Firebase Authentication за потребители
-- Firestore Security Rules за достъп до данни
-- Role-Based Access Control (RBAC)
-- Firebase Storage Rules за файлове
-- Environment variables за secrets
+- Преглед на плащания и токени
+- Видео уроци
+- Известия и бележки
 
 ---
 
 ## 📦 Структура на проекта
 
 ```
-firebase-crm/
-├── src/
-│   ├── components/     # React компоненти
-│   ├── hooks/          # Custom hooks
-│   ├── pages/          # Page компоненти
-│   ├── types/          # TypeScript types
-│   ├── utils/          # Utility функции
-│   ├── lib/            # Config (Firebase)
-│   └── App.tsx         # Main app
-├── public/             # Static assets
-├── docs/               # Документация
-├── SETUP.md            # Setup инструкции
-├── USAGE.md            # User guide
-├── DEVELOPMENT.md      # Dev guide
-└── package.json
+src/
+├── pages/           # 35 страници (routes)
+├── components/      # UI компоненти
+│   ├── modals/      # 30 модални прозорци
+│   ├── admin/       # Административни панели
+│   └── parent/      # Parent Portal UI
+├── hooks/           # 58 custom hooks
+├── contexts/        # React contexts
+├── stores/          # Zustand stores
+├── constants/       # Константи и конфигурация
+├── utils/           # Utility функции
+├── types/           # TypeScript типове
+├── styles/          # Глобални стилове
+├── plugins/         # Vite plugins
+└── lib/             # Firebase, collections
+
+functions/           # Cloud Functions
+docs/                # Документация
 ```
 
 ---
 
-## 🐛 Bug Reports & Feature Requests
+## 🔧 Основни команди
 
-За да докладвате бъг или да поискате нова функция:
+```bash
+# Development
+npm run dev              # Dev сървър (port 5173)
+npm run build            # Production build
+npm run preview          # Preview build
 
-1. Отидете на [GitHub Issues](https://github.com/FlyingSD/Test-Master-worker/issues)
-2. Кликнете **"New Issue"**
-3. Опишете проблема/функцията детайлно
+# Quality
+npm run type-check       # TypeScript проверка
+npm run lint             # ESLint
+npm run lint:fix         # Auto-fix
 
----
-
-## 🤝 Contributing
-
-Приемаме contributions! За да допринесете:
-
-1. Fork проекта
-2. Създайте feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit промените (`git commit -m 'feat: Add amazing feature'`)
-4. Push към branch (`git push origin feature/amazing-feature`)
-5. Отворете Pull Request
-
----
-
-## 📈 Roadmap
-
-### ✅ Завършени (Ноември 2025)
-
-- [x] Expenses Management
-- [x] Attendance Tracking
-- [x] Settings Page
-- [x] Discounts System (с автоматично изчисление)
-- [x] Homework Management
-- [x] Events & Calendar
-- [x] Inventory Management
-- [x] Soft Delete за ученици
-- [x] Flexible Payment System (такса + материали)
-- [x] DueDate Auto-Update след плащане
-- [x] Parent-Student двупосочно свързване
-- [x] Group Auto-Sync (брой ученици)
-
-### 🔴 Critical Blockers (За поправка)
-
-- [ ] AdminPanel - Hardcoded users list
-- [ ] AdminPanel - Hardcoded audit logs
-- [ ] MyChildDetailPage - Липсващ компонент
-
-### 📋 Планирани
-
-- [ ] Email integration
-- [ ] SMS notifications
-- [ ] Mobile app
-- [ ] НАП integration
-- [ ] Advanced analytics
+# Testing
+npm run test             # Vitest watch mode
+npm run test:run         # Единично изпълнение
+npm run test:e2e         # Playwright E2E
+```
 
 ---
 
-## 📄 License
+## 🚀 Deployment
 
-Този проект е private и е собственост на Светлинки.
+```bash
+# Build & deploy
+npm run build
+firebase deploy
 
----
+# Само functions
+firebase deploy --only functions
+```
 
-## 👨‍💻 За разработчиците
-
-### Разработено от
-
-- **Kristian** - Lead Developer & System Admin
-
-### Технологична подръжка
-
-- Built with ❤️ using React, TypeScript, and Firebase
-- Асистиран от Claude AI (Anthropic)
+**Production URL:** `https://your-firebase-project.web.app`
 
 ---
 
-## 📞 Контакти
+## 🔒 Сигурност
 
-- **Website**: [your-firebase-project.web.app](https://your-firebase-project.web.app)
-- **GitHub**: [FlyingSD/Test-Master-worker](https://github.com/FlyingSD/Test-Master-worker)
+- Firebase Authentication за потребители
+- Firestore Security Rules за достъп до данни
+- Role-Based Access Control (RBAC)
+- Environment variables за secrets
+- Soft delete за критични данни
+- Security validation преди delete/update
+
+---
+
+## 📈 Статистики
+
+| Метрика      | Стойност |
+| ------------ | -------- |
+| Source файла | 241      |
+| Страници     | 35       |
+| Custom Hooks | 58       |
+| Модали       | 30       |
+| Колекции     | 28+      |
+
+---
+
+## 👨‍💻 Разработено с
+
+- React + TypeScript + Vite
+- Firebase (Firestore, Auth, Functions, Storage)
+- TailwindCSS + Framer Motion
+- TanStack Query + Zustand
+- Асистирано от Claude AI (Anthropic)
 
 ---
 
 ## 🙏 Благодарности
 
-- Firebase за невероятната платформа
+- Firebase за платформата
 - Anthropic за Claude AI
 - React и TypeScript communities
-- Всички contributors
+- TailwindCSS и Lucide React
 
 ---
 
-**🎓 Светлинки CRM - Модерна CRM система за образователни центрове**
+**💡 Учебен център Светлинки** - Модерна система за образователни центрове
 
-_Version 2.5.0 - December 2025_
-
-**System Health:** 85/100 | **Pages Working:** 13/16 (81%)
+_Version 1.0.7 - February 2026_

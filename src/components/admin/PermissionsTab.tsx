@@ -53,7 +53,7 @@ export default function PermissionsTab() {
   })
 
   useEffect(() => {
-    loadSettings()
+    void loadSettings()
   }, [])
 
   const loadSettings = async () => {
@@ -63,8 +63,19 @@ export default function PermissionsTab() {
 
       if (docSnap?.exists()) {
         const data = docSnap?.data() as SystemSettings
+        // Merge stored permissions with defaults to ensure new features are included
+        const mergedPermissions: RoleFeaturePermissions = {
+          teacher: {
+            ...defaultFeaturePermissions.teacher,
+            ...(data.featurePermissions?.teacher || {}),
+          },
+          parent: {
+            ...defaultFeaturePermissions.parent,
+            ...(data.featurePermissions?.parent || {}),
+          },
+        }
         setSettings({
-          featurePermissions: data.featurePermissions || defaultFeaturePermissions,
+          featurePermissions: mergedPermissions,
         })
       }
     } catch (error) {
@@ -76,7 +87,9 @@ export default function PermissionsTab() {
   }
 
   const handleSave = async () => {
-    if (!user) {return}
+    if (!user) {
+      return
+    }
 
     setSaving(true)
     try {

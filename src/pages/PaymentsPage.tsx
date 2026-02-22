@@ -18,7 +18,7 @@ import {
   Wallet,
   Receipt,
   Clock,
-  Filter
+  Filter,
 } from 'lucide-react'
 import { usePayments, useDeletePayment } from '@/hooks/usePayments'
 import { usePullToRefresh } from '@/hooks/usePullToRefresh'
@@ -27,7 +27,8 @@ import PullToRefreshIndicator from '@/components/PullToRefresh'
 import { useAuth } from '@/hooks/useAuth'
 import { useStudentsByParent, useStudents } from '@/hooks/useStudents'
 import { useSystemConfig } from '@/hooks/useSystemConfig'
-import { formatDate, formatCurrency } from '@/utils/formatters'
+import { formatDate } from '@/utils/formatters'
+import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { exportPaymentsToExcel } from '@/utils/excelExport'
 import PaymentModal from '@/components/PaymentModal'
 import BulkPaymentModal from '@/components/BulkPaymentModal'
@@ -45,6 +46,7 @@ function PaymentsPage() {
   const { students: myChildren } = useStudentsByParent(user?.uid || '')
   const { students: allStudents } = useStudents()
   const { config } = useSystemConfig()
+  const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
   const location = useLocation()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -78,14 +80,18 @@ function PaymentsPage() {
   // Pull-to-refresh (data is real-time via Firestore, this provides native-like feedback)
   const { isRefreshing, pullDistance, pullProgress, containerRef } = usePullToRefresh({
     onRefresh: async () => {
-      await new Promise(resolve => setTimeout(resolve, 500))
+      await new Promise((resolve) => setTimeout(resolve, 500))
     },
     disabled: loading,
   })
 
   // Auto-open modal if navigated from Dashboard QuickActions
   useEffect(() => {
-    const state = location.state as { openModal?: boolean; filterStudentId?: string; preselectedStudentId?: string } | null
+    const state = location.state as {
+      openModal?: boolean
+      filterStudentId?: string
+      preselectedStudentId?: string
+    } | null
     if (state?.openModal) {
       setShouldOpenModal(true)
       if (state?.preselectedStudentId) {
@@ -109,11 +115,13 @@ function PaymentsPage() {
 
   // Handle highlight parameter from notification navigation
   useEffect(() => {
-    if (loading || highlightProcessed.current) {return}
+    if (loading || highlightProcessed.current) {
+      return
+    }
 
     const highlightId = searchParams.get('highlight')
     if (highlightId && payments && payments.length > 0) {
-      const paymentToHighlight = payments.find(p => p.id === highlightId)
+      const paymentToHighlight = payments.find((p) => p.id === highlightId)
       if (paymentToHighlight) {
         // Open the payment edit modal
         setEditingPayment(paymentToHighlight)
@@ -130,39 +138,54 @@ function PaymentsPage() {
 
   // Filter payments
   const filteredPayments = useMemo(() => {
-    return payments?.filter((payment) => {
-      if (isParent && !myChildrenIds?.includes(payment?.studentId)) {
-        return false
-      }
-      const matchesSearch = payment?.studentName.toLowerCase().includes(searchTerm?.toLowerCase())
-      const matchesMethod = filterMethod === 'all' || payment.method === filterMethod
-      const matchesStudent = filterStudentId === 'all' || payment.studentId === filterStudentId
+    return (
+      payments?.filter((payment) => {
+        if (isParent && !myChildrenIds?.includes(payment?.studentId)) {
+          return false
+        }
+        const matchesSearch = payment?.studentName.toLowerCase().includes(searchTerm?.toLowerCase())
+        const matchesMethod = filterMethod === 'all' || payment.method === filterMethod
+        const matchesStudent = filterStudentId === 'all' || payment.studentId === filterStudentId
 
-      let matchesDateRange = true
-      if (startDate || endDate) {
-        const paymentDate = payment?.date instanceof Date ? payment?.date : payment?.date.toDate()
+        let matchesDateRange = true
+        if (startDate || endDate) {
+          const paymentDate = payment?.date instanceof Date ? payment?.date : payment?.date.toDate()
 
-        // Normalize payment date to start of day for comparison
-        const pDate = new Date(paymentDate)
-        pDate.setHours(0, 0, 0, 0)
+          // Normalize payment date to start of day for comparison
+          const pDate = new Date(paymentDate)
+          pDate.setHours(0, 0, 0, 0)
 
-        if (startDate) {
-          const sDate = new Date(startDate)
-          sDate.setHours(0, 0, 0, 0)
-          if (pDate < sDate) {matchesDateRange = false}
+          if (startDate) {
+            const sDate = new Date(startDate)
+            sDate.setHours(0, 0, 0, 0)
+            if (pDate < sDate) {
+              matchesDateRange = false
+            }
+          }
+
+          if (endDate) {
+            const eDate = new Date(endDate)
+            eDate.setHours(23, 59, 59, 999)
+            const pDateEnd = new Date(paymentDate) // Use original time for end date check
+            if (pDateEnd > eDate) {
+              matchesDateRange = false
+            }
+          }
         }
 
-        if (endDate) {
-          const eDate = new Date(endDate)
-          eDate.setHours(23, 59, 59, 999)
-          const pDateEnd = new Date(paymentDate) // Use original time for end date check
-          if (pDateEnd > eDate) {matchesDateRange = false}
-        }
-      }
-
-      return matchesSearch && matchesMethod && matchesStudent && matchesDateRange
-    }) || []
-  }, [payments, searchTerm, filterMethod, filterStudentId, startDate, endDate, isParent, myChildrenIds])
+        return matchesSearch && matchesMethod && matchesStudent && matchesDateRange
+      }) || []
+    )
+  }, [
+    payments,
+    searchTerm,
+    filterMethod,
+    filterStudentId,
+    startDate,
+    endDate,
+    isParent,
+    myChildrenIds,
+  ])
 
   // Group payments by studentId (merging dates)
   interface PaymentGroup {
@@ -192,14 +215,15 @@ function PaymentsPage() {
           payments: [],
           totalAmount: 0,
           totalAmountEUR: 0,
-          method: payment.method // Initialize with first encountered (will be updated if we find newer)
+          method: payment.method, // Initialize with first encountered (will be updated if we find newer)
         }
       }
 
       const group = groups[studentId]
       group.payments.push(payment)
+      // Use BGN amounts directly (amount field stores BGN values)
+      group.totalAmountEUR += payment.amount ?? 0 // Note: field name kept for compatibility but stores BGN
       group.totalAmount += payment.amount
-      group.totalAmountEUR += (payment.amountEUR || 0)
 
       // Keep track of the latest date and method
       if (paymentDate > group.latestDate) {
@@ -222,34 +246,34 @@ function PaymentsPage() {
     totalItems,
   } = usePagination(groupedPayments, 20)
 
-  // Stats
-  const totalRevenue = isAdmin ? payments?.reduce((sum, p) => sum + p?.amount, 0) : 0
+  // Stats - Use BGN amounts directly (amount field stores BGN values)
+  const totalRevenue = isAdmin ? payments?.reduce((sum, p) => sum + (p?.amount ?? 0), 0) : 0
 
   const thisMonth = isAdmin
     ? payments?.filter((p) => {
-      const paymentDate = p?.date instanceof Date ? p?.date : p?.date.toDate()
-      const now = new Date()
-      return (
-        paymentDate?.getMonth() === now?.getMonth() &&
-        paymentDate?.getFullYear() === now?.getFullYear()
-      )
-    })
+        const paymentDate = p?.date instanceof Date ? p?.date : p?.date.toDate()
+        const now = new Date()
+        return (
+          paymentDate?.getMonth() === now?.getMonth() &&
+          paymentDate?.getFullYear() === now?.getFullYear()
+        )
+      })
     : []
-  const monthRevenue = isAdmin ? thisMonth?.reduce((sum, p) => sum + p?.amount, 0) : 0
+  const monthRevenue = isAdmin ? thisMonth?.reduce((sum, p) => sum + (p?.amount ?? 0), 0) : 0
 
   // 🆕 Day Revenue Calculation for "Daily Recon"
   const todayPayments = isAdmin
     ? payments?.filter((p) => {
-      const paymentDate = p?.date instanceof Date ? p?.date : p?.date.toDate()
-      const now = new Date()
-      return (
-        paymentDate?.getDate() === now.getDate() &&
-        paymentDate?.getMonth() === now.getMonth() &&
-        paymentDate?.getFullYear() === now.getFullYear()
-      )
-    })
+        const paymentDate = p?.date instanceof Date ? p?.date : p?.date.toDate()
+        const now = new Date()
+        return (
+          paymentDate?.getDate() === now.getDate() &&
+          paymentDate?.getMonth() === now.getMonth() &&
+          paymentDate?.getFullYear() === now.getFullYear()
+        )
+      })
     : []
-  const todayRevenue = isAdmin ? todayPayments?.reduce((sum, p) => sum + p?.amount, 0) : 0
+  const todayRevenue = isAdmin ? todayPayments?.reduce((sum, p) => sum + (p?.amount ?? 0), 0) : 0
 
   const handleEdit = (payment: Payment) => {
     setEditingPayment(payment)
@@ -285,7 +309,7 @@ function PaymentsPage() {
   }
 
   const handleStudentClick = (studentId: string) => {
-    const student = allStudents?.find(s => s.id === studentId)
+    const student = allStudents?.find((s) => s.id === studentId)
     if (student) {
       setViewingStudent(student)
       setIsStudentProfileModalOpen(true)
@@ -323,10 +347,10 @@ function PaymentsPage() {
 
   const getMethodIcon = (method: string) => {
     const iconMap: Record<string, JSX.Element> = {
-      'Кеш': <Banknote className="w-4 h-4" />,
-      'ПОС': <CreditCard className="w-4 h-4" />,
+      Кеш: <Banknote className="w-4 h-4" />,
+      ПОС: <CreditCard className="w-4 h-4" />,
       'Банков път': <Wallet className="w-4 h-4" />,
-      'Фактура': <Receipt className="w-4 h-4" />,
+      Фактура: <Receipt className="w-4 h-4" />,
     }
     return iconMap[method] || <CreditCard className="w-4 h-4" />
   }
@@ -335,13 +359,13 @@ function PaymentsPage() {
   // This ensures that even if new methods are added to SystemConfig, they get a consistent color
   const getMethodColorClass = (method: string) => {
     const themes = [
-      'bg-emerald-100 text-emerald-800 border-emerald-200',  // Theme 0: Green (Cash-like)
-      'bg-blue-100 text-blue-800 border-blue-200',          // Theme 1: Blue (Bank-like)
-      'bg-purple-100 text-purple-800 border-purple-200',    // Theme 2: Purple (POS-like)
-      'bg-amber-100 text-amber-800 border-amber-200',       // Theme 3: Amber (Warning/Invoice)
-      'bg-rose-100 text-rose-800 border-rose-200',          // Theme 4: Rose
-      'bg-cyan-100 text-cyan-800 border-cyan-200',          // Theme 5: Cyan
-      'bg-indigo-100 text-indigo-800 border-indigo-200',    // Theme 6: Indigo
+      'bg-emerald-100 text-emerald-800 border-emerald-200', // Theme 0: Green (Cash-like)
+      'bg-blue-100 text-blue-800 border-blue-200', // Theme 1: Blue (Bank-like)
+      'bg-purple-100 text-purple-800 border-purple-200', // Theme 2: Purple (POS-like)
+      'bg-amber-100 text-amber-800 border-amber-200', // Theme 3: Amber (Warning/Invoice)
+      'bg-rose-100 text-rose-800 border-rose-200', // Theme 4: Rose
+      'bg-cyan-100 text-cyan-800 border-cyan-200', // Theme 5: Cyan
+      'bg-indigo-100 text-indigo-800 border-indigo-200', // Theme 6: Indigo
     ]
 
     // Simple hash function to map string -> index 0..6
@@ -355,7 +379,8 @@ function PaymentsPage() {
     return themes[index]
   }
 
-  const hasActiveFilters = searchTerm || filterMethod !== 'all' || filterStudentId !== 'all' || startDate || endDate
+  const hasActiveFilters =
+    searchTerm || filterMethod !== 'all' || filterStudentId !== 'all' || startDate || endDate
 
   if (loading) {
     return (
@@ -369,10 +394,7 @@ function PaymentsPage() {
   }
 
   return (
-    <div
-      ref={containerRef}
-      className="min-h-screen p-4 md:p-6 space-y-6 relative"
-    >
+    <div ref={containerRef} className="min-h-screen p-4 md:p-6 space-y-6 relative">
       {/* Pull-to-refresh indicator */}
       <PullToRefreshIndicator
         progress={pullProgress}
@@ -433,7 +455,9 @@ function PaymentsPage() {
               </div>
             </div>
             <p className="text-3xl font-bold relative z-10">{formatCurrency(todayRevenue)}</p>
-            <p className="text-indigo-200 text-sm mt-1 relative z-10">{todayPayments?.length} транзакции днес</p>
+            <p className="text-indigo-200 text-sm mt-1 relative z-10">
+              {todayPayments?.length} транзакции днес
+            </p>
           </div>
 
           {/* This Month - Blue */}
@@ -480,10 +504,12 @@ function PaymentsPage() {
             {/* 🆕 Today Filter Button */}
             <button
               onClick={handleFilterToday}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition whitespace-nowrap ${startDate?.toDateString() === new Date().toDateString() && endDate?.toDateString() === new Date().toDateString()
-                ? 'bg-indigo-600 text-white shadow-md'
-                : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
-                }`}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition whitespace-nowrap ${
+                startDate?.toDateString() === new Date().toDateString() &&
+                endDate?.toDateString() === new Date().toDateString()
+                  ? 'bg-indigo-600 text-white shadow-md'
+                  : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+              }`}
             >
               <Clock className="w-4 h-4" />
               Днес
@@ -491,10 +517,11 @@ function PaymentsPage() {
 
             <button
               onClick={() => setShowFilters(!showFilters)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition whitespace-nowrap border ${showFilters
-                ? 'bg-gray-800 text-white border-gray-800'
-                : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
-                }`}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition whitespace-nowrap border ${
+                showFilters
+                  ? 'bg-gray-800 text-white border-gray-800'
+                  : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+              }`}
             >
               <Filter className="w-4 h-4" />
               Филтри
@@ -535,7 +562,9 @@ function PaymentsPage() {
             >
               <option value="all">Всички методи на плащане</option>
               {config.paymentMethods.map((method) => (
-                <option key={method} value={method}>{method}</option>
+                <option key={method} value={method}>
+                  {method}
+                </option>
               ))}
             </select>
 
@@ -545,7 +574,10 @@ function PaymentsPage() {
                 endDate={endDate}
                 onStartDateChange={setStartDate}
                 onEndDateChange={setEndDate}
-                onClear={() => { setStartDate(null); setEndDate(null) }}
+                onClear={() => {
+                  setStartDate(null)
+                  setEndDate(null)
+                }}
               />
             </div>
           </div>
@@ -558,7 +590,9 @@ function PaymentsPage() {
           <CreditCard className="w-16 h-16 text-gray-300 mx-auto mb-4" />
           <h3 className="text-lg font-semibold text-gray-900 mb-2">Няма намерени плащания</h3>
           <p className="text-gray-500 mb-6">
-            {hasActiveFilters ? 'Опитайте да промените критериите за търсене' : 'В момента няма записани плащания'}
+            {hasActiveFilters
+              ? 'Опитайте да промените критериите за търсене'
+              : 'В момента няма записани плащания'}
           </p>
           {!hasActiveFilters && !isParent && (
             <button
@@ -575,8 +609,8 @@ function PaymentsPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {paginatedGroups.map((group) => {
               const isExpanded = expandedCards.has(group.groupKey)
-              const student = allStudents?.find(s => s.id === group.studentId)
-              const hasDiscount = student?.baseFee && (student.baseFee > student.fee)
+              const student = allStudents?.find((s) => s.id === group.studentId)
+              const hasDiscount = student?.baseFee && student.baseFee > student.fee
               const isDropdownOpen = openDropdown === group.groupKey
 
               return (
@@ -614,7 +648,7 @@ function PaymentsPage() {
                           </div>
                           <div className="text-right">
                             <div className="text-xl font-bold text-emerald-600">
-                              {formatCurrency(group.totalAmount)}
+                              {formatCurrency(group.totalAmountEUR)}
                             </div>
                             <div className="text-xs text-gray-400">
                               {formatDate(group.latestDate)}
@@ -625,7 +659,9 @@ function PaymentsPage() {
                         {/* Tags Row */}
                         <div className="flex items-center gap-2 flex-wrap mt-2">
                           {/* 🆕 Color Coded Method Tag */}
-                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border ${getMethodColorClass(group.method)}`}>
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border ${getMethodColorClass(group.method)}`}
+                          >
                             {getMethodIcon(group.method)}
                             {group.method}
                           </span>
@@ -680,7 +716,9 @@ function PaymentsPage() {
                                 <div className="border-t border-gray-100 my-1" />
                                 {group.payments.length === 1 && (
                                   <button
-                                    onClick={() => handleDelete(group.payments[0].id, group.studentName)}
+                                    onClick={() =>
+                                      handleDelete(group.payments[0].id, group.studentName)
+                                    }
                                     className="w-full px-4 py-3 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
                                   >
                                     <Trash2 className="w-4 h-4" />
@@ -703,13 +741,17 @@ function PaymentsPage() {
                     {isExpanded ? (
                       <>
                         <ChevronUp className="w-4 h-4" />
-                        <span className="text-xs font-medium uppercase tracking-wider">Скрий детайли</span>
+                        <span className="text-xs font-medium uppercase tracking-wider">
+                          Скрий детайли
+                        </span>
                       </>
                     ) : (
                       <>
                         <ChevronDown className="w-4 h-4" />
                         <span className="text-xs font-medium uppercase tracking-wider">
-                          {group.payments.length > 1 ? `Покажи история (${group.payments.length})` : 'Покажи детайли'}
+                          {group.payments.length > 1
+                            ? `Покажи история (${group.payments.length})`
+                            : 'Покажи детайли'}
                         </span>
                       </>
                     )}
@@ -726,12 +768,18 @@ function PaymentsPage() {
                           <div className="flex flex-col gap-1">
                             <div className="flex items-center gap-2">
                               <span className="text-xs font-mono text-gray-400">#{index + 1}</span>
-                              <span className="text-xs text-gray-500">{formatDate(payment.date)}</span>
+                              <span className="text-xs text-gray-500">
+                                {formatDate(payment.date)}
+                              </span>
                             </div>
-                            <span className="text-sm font-medium text-gray-900">{payment.article || 'Такса обучение'}</span>
+                            <span className="text-sm font-medium text-gray-900">
+                              {payment.article || 'Такса обучение'}
+                            </span>
                           </div>
                           <div className="flex items-center gap-3">
-                            <span className="text-sm font-bold text-gray-900">{formatCurrency(payment.amount)}</span>
+                            <span className="text-sm font-bold text-gray-900">
+                              {formatCurrency(payment.amount)}
+                            </span>
                             {!isParent && (
                               <div className="flex gap-1">
                                 <button
@@ -781,7 +829,13 @@ function PaymentsPage() {
       )}
 
       {/* Payment Modal */}
-      {isModalOpen && <PaymentModal payment={editingPayment} onClose={handleCloseModal} preselectedStudentId={preselectedStudentId} />}
+      {isModalOpen && (
+        <PaymentModal
+          payment={editingPayment}
+          onClose={handleCloseModal}
+          preselectedStudentId={preselectedStudentId}
+        />
+      )}
 
       {/* Bulk Payment Modal */}
       {isBulkModalOpen && <BulkPaymentModal onClose={() => setIsBulkModalOpen(false)} />}

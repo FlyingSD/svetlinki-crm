@@ -33,7 +33,12 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react'
-import { useBackup, type BackupMetadata, type BackupData, type RestoreMode } from '@/hooks/useBackup'
+import {
+  useBackup,
+  type BackupMetadata,
+  type BackupData,
+  type RestoreMode,
+} from '@/hooks/useBackup'
 import { useStudents } from '@/hooks/useStudents'
 import { usePayments } from '@/hooks/usePayments'
 import { useExpenses } from '@/hooks/useExpenses'
@@ -93,7 +98,7 @@ export default function ExportTab() {
   // === EFFECTS ===
   useEffect(() => {
     if (showHistory) {
-      loadBackupHistory()
+      void loadBackupHistory()
     }
   }, [showHistory])
 
@@ -201,7 +206,7 @@ export default function ExportTab() {
         toast.success(result.message, { id: 'restore' })
         // Refresh history
         if (showHistory) {
-          loadBackupHistory()
+          void loadBackupHistory()
         }
       } else {
         toast.error(result.message, { id: 'restore' })
@@ -228,7 +233,7 @@ export default function ExportTab() {
           toast.error('Няма данни')
           return
         }
-        exportStudentsToExcel(students)
+        void exportStudentsToExcel(students)
         toast.success(`Експортирани ${students.length} ученици`)
       },
     },
@@ -242,7 +247,7 @@ export default function ExportTab() {
           toast.error('Няма данни')
           return
         }
-        exportParentsToExcel(parents)
+        void exportParentsToExcel(parents)
         toast.success(`Експортирани ${parents.length} родители`)
       },
     },
@@ -256,7 +261,7 @@ export default function ExportTab() {
           toast.error('Няма данни')
           return
         }
-        exportPaymentsToExcel(payments)
+        void exportPaymentsToExcel(payments)
         toast.success(`Експортирани ${payments.length} плащания`)
       },
     },
@@ -270,7 +275,7 @@ export default function ExportTab() {
           toast.error('Няма данни')
           return
         }
-        exportExpensesToExcel(expenses)
+        void exportExpensesToExcel(expenses)
         toast.success(`Експортирани ${expenses.length} разхода`)
       },
     },
@@ -284,7 +289,7 @@ export default function ExportTab() {
           toast.error('Няма данни')
           return
         }
-        exportInvoicesToExcel(invoices)
+        void exportInvoicesToExcel(invoices)
         toast.success(`Експортирани ${invoices.length} фактури`)
       },
     },
@@ -298,7 +303,7 @@ export default function ExportTab() {
           toast.error('Няма данни')
           return
         }
-        exportAttendanceToExcel(attendance)
+        void exportAttendanceToExcel(attendance)
         toast.success(`Експортирани ${attendance.length} записа`)
       },
     },
@@ -312,7 +317,7 @@ export default function ExportTab() {
           toast.error('Няма данни')
           return
         }
-        exportGroupsToExcel(groups)
+        void exportGroupsToExcel(groups)
         toast.success(`Експортирани ${groups.length} групи`)
       },
     },
@@ -326,7 +331,7 @@ export default function ExportTab() {
           toast.error('Няма данни')
           return
         }
-        exportInventoryToExcel(inventory)
+        void exportInventoryToExcel(inventory)
         toast.success(`Експортирани ${inventory.length} артикула`)
       },
     },
@@ -340,7 +345,7 @@ export default function ExportTab() {
           toast.error('Няма данни')
           return
         }
-        exportDiscountsToExcel(discounts)
+        void exportDiscountsToExcel(discounts)
         toast.success(`Експортирани ${discounts.length} отстъпки`)
       },
     },
@@ -481,7 +486,7 @@ export default function ExportTab() {
             </div>
           </div>
           <button
-            onClick={exportFullBackup}
+            onClick={() => void exportFullBackup()}
             disabled={progress.isBackingUp}
             className="btn btn-primary"
           >
