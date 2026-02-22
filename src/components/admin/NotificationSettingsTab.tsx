@@ -109,7 +109,7 @@ const SAMPLE_VALUES: Record<string, string> = {
   time: '14:00',
   timeUntil: '1 час',
   amount: '80 лв',
-  tokenAmount: '80',  // Tokens without currency
+  tokenAmount: '80', // Tokens without currency
   dueDate: '15.01.2026',
   daysUntil: '3',
   daysOverdue: '2',
@@ -124,7 +124,7 @@ const SAMPLE_VALUES: Record<string, string> = {
 function renderPreview(text: string): string {
   let result = text
   Object.entries(SAMPLE_VALUES).forEach(([key, value]) => {
-    result = result.replace(new RegExp(`\\{${key}\\}`, 'g'), value)
+    result = result.split(`{${key}}`).join(value)
   })
   return result
 }
@@ -157,8 +157,16 @@ const CATEGORIES: CategoryConfig[] = [
     description: 'Родителите получават напомняне преди урок',
     tooltip: 'Системата автоматично изпраща напомняния на родителите преди уроци на техните деца',
     templates: [
-      { key: 'lesson_1h', label: '1 час преди', tooltip: 'Напомняне 1 час преди началото на урока' },
-      { key: 'lesson_3h', label: '3 часа преди', tooltip: 'Напомняне 3 часа преди началото на урока' },
+      {
+        key: 'lesson_1h',
+        label: '1 час преди',
+        tooltip: 'Напомняне 1 час преди началото на урока',
+      },
+      {
+        key: 'lesson_3h',
+        label: '3 часа преди',
+        tooltip: 'Напомняне 3 часа преди началото на урока',
+      },
       { key: 'lesson_1day', label: '1 ден преди', tooltip: 'Напомняне 1 ден преди урока' },
     ],
   },
@@ -171,12 +179,36 @@ const CATEGORIES: CategoryConfig[] = [
     description: 'Родителите получават напомняне за предстоящи плащания',
     tooltip: 'Автоматични напомняния за месечни такси преди и след падежа',
     templates: [
-      { key: 'payment_reminder_7days', label: '7 дни преди', tooltip: 'Първо напомняне - 7 дни преди падежа' },
-      { key: 'payment_reminder_3days', label: '3 дни преди', tooltip: 'Второ напомняне - 3 дни преди падежа' },
-      { key: 'payment_reminder_1day', label: '1 ден преди', tooltip: 'Спешно напомняне - 1 ден преди падежа' },
-      { key: 'payment_overdue_1day', label: '1 ден просрочие', tooltip: 'Известие на първия ден след падежа' },
-      { key: 'payment_overdue_3days', label: '3 дни просрочие', tooltip: 'Известие на третия ден след падежа' },
-      { key: 'payment_overdue_7days', label: '7 дни просрочие', tooltip: 'Известие на седмия ден след падежа' },
+      {
+        key: 'payment_reminder_7days',
+        label: '7 дни преди',
+        tooltip: 'Първо напомняне - 7 дни преди падежа',
+      },
+      {
+        key: 'payment_reminder_3days',
+        label: '3 дни преди',
+        tooltip: 'Второ напомняне - 3 дни преди падежа',
+      },
+      {
+        key: 'payment_reminder_1day',
+        label: '1 ден преди',
+        tooltip: 'Спешно напомняне - 1 ден преди падежа',
+      },
+      {
+        key: 'payment_overdue_1day',
+        label: '1 ден просрочие',
+        tooltip: 'Известие на първия ден след падежа',
+      },
+      {
+        key: 'payment_overdue_3days',
+        label: '3 дни просрочие',
+        tooltip: 'Известие на третия ден след падежа',
+      },
+      {
+        key: 'payment_overdue_7days',
+        label: '7 дни просрочие',
+        tooltip: 'Известие на седмия ден след падежа',
+      },
     ],
   },
   {
@@ -188,7 +220,11 @@ const CATEGORIES: CategoryConfig[] = [
     description: 'Известие когато учител провери домашно',
     tooltip: 'Родителят получава известие когато учителят отбележи редове като проверени',
     templates: [
-      { key: 'homework_verified_default', label: 'При проверка', tooltip: 'Когато учител провери домашна работа' },
+      {
+        key: 'homework_verified_default',
+        label: 'При проверка',
+        tooltip: 'Когато учител провери домашна работа',
+      },
     ],
   },
   {
@@ -198,9 +234,14 @@ const CATEGORIES: CategoryConfig[] = [
     color: 'text-yellow-600',
     bgColor: 'bg-yellow-50',
     description: 'Известие когато ученик получи токени',
-    tooltip: 'Родителят се известява когато детето му получи токени за добро представяне в GameCenter',
+    tooltip:
+      'Родителят се известява когато детето му получи токени за добро представяне в GameCenter',
     templates: [
-      { key: 'tokens_awarded_default', label: 'При получаване', tooltip: 'Когато ученик получи токени' },
+      {
+        key: 'tokens_awarded_default',
+        label: 'При получаване',
+        tooltip: 'Когато ученик получи токени',
+      },
     ],
   },
   {
@@ -212,7 +253,11 @@ const CATEGORIES: CategoryConfig[] = [
     description: 'Известие когато учител добави бележка',
     tooltip: 'Родителят получава известие когато учител напише бележка в профила на ученика',
     templates: [
-      { key: 'teacher_note_default', label: 'При нова бележка', tooltip: 'Когато учител добави бележка за ученика' },
+      {
+        key: 'teacher_note_default',
+        label: 'При нова бележка',
+        tooltip: 'Когато учител добави бележка за ученика',
+      },
     ],
   },
   {
@@ -224,7 +269,11 @@ const CATEGORIES: CategoryConfig[] = [
     description: 'Известие при ниска наличност на материали',
     tooltip: 'Администраторите получават известие когато наличността на артикул падне под минимума',
     templates: [
-      { key: 'inventory_low_default', label: 'Ниска наличност', tooltip: 'Когато наличността падне под минимума' },
+      {
+        key: 'inventory_low_default',
+        label: 'Ниска наличност',
+        tooltip: 'Когато наличността падне под минимума',
+      },
     ],
   },
 ]
@@ -303,7 +352,9 @@ function TemplateEditorModal({
               <Icon className={`w-5 h-5 ${category.color}`} />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-gray-900">{templateConfig?.label || template.name}</h2>
+              <h2 className="text-lg font-bold text-gray-900">
+                {templateConfig?.label || template.name}
+              </h2>
               <p className="text-sm text-gray-600">{category.name}</p>
             </div>
           </div>
@@ -383,11 +434,15 @@ function TemplateEditorModal({
             <div className="p-3 bg-gray-100 rounded-xl">
               <div className="bg-white rounded-lg shadow-sm p-3 max-w-xs">
                 <div className="flex items-start gap-2">
-                  <div className={`w-8 h-8 ${category.bgColor} rounded-lg flex items-center justify-center flex-shrink-0`}>
+                  <div
+                    className={`w-8 h-8 ${category.bgColor} rounded-lg flex items-center justify-center flex-shrink-0`}
+                  >
                     <Bell className={`w-4 h-4 ${category.color}`} />
                   </div>
                   <div className="min-w-0">
-                    <p className="font-medium text-gray-900 text-sm truncate">{renderPreview(title)}</p>
+                    <p className="font-medium text-gray-900 text-sm truncate">
+                      {renderPreview(title)}
+                    </p>
                     <p className="text-gray-600 text-xs mt-0.5">{renderPreview(body)}</p>
                   </div>
                 </div>
@@ -409,21 +464,30 @@ function TemplateEditorModal({
                   <Smartphone className="w-4 h-4 text-blue-600" />
                   <span className="text-sm font-medium">Push известие</span>
                 </div>
-                <Toggle checked={channels.push} onChange={(v) => setChannels({ ...channels, push: v })} />
+                <Toggle
+                  checked={channels.push}
+                  onChange={(v) => setChannels({ ...channels, push: v })}
+                />
               </label>
               <label className="flex items-center justify-between p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors">
                 <div className="flex items-center gap-2">
                   <Mail className="w-4 h-4 text-green-600" />
                   <span className="text-sm font-medium">Имейл</span>
                 </div>
-                <Toggle checked={channels.email} onChange={(v) => setChannels({ ...channels, email: v })} />
+                <Toggle
+                  checked={channels.email}
+                  onChange={(v) => setChannels({ ...channels, email: v })}
+                />
               </label>
               <label className="flex items-center justify-between p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors">
                 <div className="flex items-center gap-2">
                   <BellRing className="w-4 h-4 text-purple-600" />
                   <span className="text-sm font-medium">В приложението</span>
                 </div>
-                <Toggle checked={channels.inApp} onChange={(v) => setChannels({ ...channels, inApp: v })} />
+                <Toggle
+                  checked={channels.inApp}
+                  onChange={(v) => setChannels({ ...channels, inApp: v })}
+                />
               </label>
             </div>
           </div>
@@ -493,7 +557,9 @@ function CategoryCard({
       <div className="p-4 space-y-3">
         {category.templates.map((templateConfig) => {
           const template = templates[templateConfig.key]
-          if (!template) return null
+          if (!template) {
+            return null
+          }
 
           const isEnabled = enabledTemplates.has(templateConfig.key)
 
@@ -513,7 +579,9 @@ function CategoryCard({
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className={`font-medium ${isEnabled ? 'text-gray-900' : 'text-gray-500'}`}>
+                      <span
+                        className={`font-medium ${isEnabled ? 'text-gray-900' : 'text-gray-500'}`}
+                      >
                         {templateConfig.label}
                       </span>
                       <Tooltip text={templateConfig.tooltip}>
@@ -624,7 +692,9 @@ function SettingsCard({
                 disabled={saving}
               >
                 {Array.from({ length: 24 }, (_, i) => (
-                  <option key={i} value={i}>{i.toString().padStart(2, '0')}:00</option>
+                  <option key={i} value={i}>
+                    {i.toString().padStart(2, '0')}:00
+                  </option>
                 ))}
               </select>
               <span className="text-gray-600">до</span>
@@ -635,7 +705,9 @@ function SettingsCard({
                 disabled={saving}
               >
                 {Array.from({ length: 24 }, (_, i) => (
-                  <option key={i} value={i}>{i.toString().padStart(2, '0')}:00</option>
+                  <option key={i} value={i}>
+                    {i.toString().padStart(2, '0')}:00
+                  </option>
                 ))}
               </select>
             </div>
@@ -654,9 +726,17 @@ function SettingsCard({
             </div>
             <Toggle
               checked={systemConfig.weeklyDigest?.enabled ?? false}
-              onChange={(v) => onUpdateConfig({
-                weeklyDigest: { ...systemConfig.weeklyDigest, enabled: v, hour: 9, dayOfWeek: 1, types: ['lesson', 'payment_reminder'] }
-              })}
+              onChange={(v) =>
+                onUpdateConfig({
+                  weeklyDigest: {
+                    ...systemConfig.weeklyDigest,
+                    enabled: v,
+                    hour: 9,
+                    dayOfWeek: 1,
+                    types: ['lesson', 'payment_reminder'],
+                  },
+                })
+              }
               disabled={saving}
             />
           </div>
@@ -666,9 +746,17 @@ function SettingsCard({
               <select
                 className="input w-32 py-1.5"
                 value={systemConfig.weeklyDigest?.dayOfWeek ?? 1}
-                onChange={(e) => onUpdateConfig({
-                  weeklyDigest: { ...systemConfig.weeklyDigest, enabled: true, dayOfWeek: parseInt(e.target.value), hour: systemConfig.weeklyDigest?.hour ?? 9, types: systemConfig.weeklyDigest?.types ?? [] }
-                })}
+                onChange={(e) =>
+                  onUpdateConfig({
+                    weeklyDigest: {
+                      ...systemConfig.weeklyDigest,
+                      enabled: true,
+                      dayOfWeek: parseInt(e.target.value),
+                      hour: systemConfig.weeklyDigest?.hour ?? 9,
+                      types: systemConfig.weeklyDigest?.types ?? [],
+                    },
+                  })
+                }
                 disabled={saving}
               >
                 <option value={1}>Понеделник</option>
@@ -683,13 +771,23 @@ function SettingsCard({
               <select
                 className="input w-24 py-1.5"
                 value={systemConfig.weeklyDigest?.hour ?? 9}
-                onChange={(e) => onUpdateConfig({
-                  weeklyDigest: { ...systemConfig.weeklyDigest, enabled: true, hour: parseInt(e.target.value), dayOfWeek: systemConfig.weeklyDigest?.dayOfWeek ?? 1, types: systemConfig.weeklyDigest?.types ?? [] }
-                })}
+                onChange={(e) =>
+                  onUpdateConfig({
+                    weeklyDigest: {
+                      ...systemConfig.weeklyDigest,
+                      enabled: true,
+                      hour: parseInt(e.target.value),
+                      dayOfWeek: systemConfig.weeklyDigest?.dayOfWeek ?? 1,
+                      types: systemConfig.weeklyDigest?.types ?? [],
+                    },
+                  })
+                }
                 disabled={saving}
               >
                 {Array.from({ length: 24 }, (_, i) => (
-                  <option key={i} value={i}>{i.toString().padStart(2, '0')}:00</option>
+                  <option key={i} value={i}>
+                    {i.toString().padStart(2, '0')}:00
+                  </option>
                 ))}
               </select>
             </div>
@@ -708,9 +806,16 @@ function SettingsCard({
             </div>
             <Toggle
               checked={systemConfig.dailyDigest?.enabled ?? false}
-              onChange={(v) => onUpdateConfig({
-                dailyDigest: { ...systemConfig.dailyDigest, enabled: v, hour: 8, types: ['lesson', 'payment_reminder'] }
-              })}
+              onChange={(v) =>
+                onUpdateConfig({
+                  dailyDigest: {
+                    ...systemConfig.dailyDigest,
+                    enabled: v,
+                    hour: 8,
+                    types: ['lesson', 'payment_reminder'],
+                  },
+                })
+              }
               disabled={saving}
             />
           </div>
@@ -720,13 +825,22 @@ function SettingsCard({
               <select
                 className="input w-24 py-1.5"
                 value={systemConfig.dailyDigest?.hour ?? 8}
-                onChange={(e) => onUpdateConfig({
-                  dailyDigest: { ...systemConfig.dailyDigest, enabled: true, hour: parseInt(e.target.value), types: systemConfig.dailyDigest?.types ?? [] }
-                })}
+                onChange={(e) =>
+                  onUpdateConfig({
+                    dailyDigest: {
+                      ...systemConfig.dailyDigest,
+                      enabled: true,
+                      hour: parseInt(e.target.value),
+                      types: systemConfig.dailyDigest?.types ?? [],
+                    },
+                  })
+                }
                 disabled={saving}
               >
                 {Array.from({ length: 24 }, (_, i) => (
-                  <option key={i} value={i}>{i.toString().padStart(2, '0')}:00</option>
+                  <option key={i} value={i}>
+                    {i.toString().padStart(2, '0')}:00
+                  </option>
                 ))}
               </select>
             </div>
@@ -772,7 +886,9 @@ export default function NotificationSettingsTab() {
           const data = snap.data()
           Object.keys(templates.notificationTemplates || {}).forEach((key) => {
             // Check if explicitly disabled
-            if (data.disabledTemplates?.includes(key)) return
+            if (data.disabledTemplates?.includes(key)) {
+              return
+            }
             enabled.add(key)
           })
           setEnabledTemplates(enabled)
@@ -794,7 +910,9 @@ export default function NotificationSettingsTab() {
   // Save system config
   const saveSystemConfig = useCallback(
     async (updates: Partial<NotificationSystemConfig>) => {
-      if (!user) return
+      if (!user) {
+        return
+      }
       setSaving(true)
       try {
         const docRef = doc(db, 'system_config', 'notifications')
@@ -886,9 +1004,9 @@ export default function NotificationSettingsTab() {
           <div>
             <p className="text-blue-900 font-medium">Как работят известията?</p>
             <p className="text-blue-700 text-sm mt-1">
-              Включете или изключете различни видове известия с toggle бутоните.
-              Кликнете "Редактирай" за да промените текста и каналите за изпращане.
-              Задръжте курсора върху <HelpCircle className="w-4 h-4 inline text-blue-600" /> за повече информация.
+              Включете или изключете различни видове известия с toggle бутоните. Кликнете
+              "Редактирай" за да промените текста и каналите за изпращане. Задръжте курсора върху{' '}
+              <HelpCircle className="w-4 h-4 inline text-blue-600" /> за повече информация.
             </p>
           </div>
         </div>

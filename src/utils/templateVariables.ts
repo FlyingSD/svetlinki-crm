@@ -19,17 +19,13 @@
  * // Returns: 'Hello Ivan, your balance is 80.00 lv.'
  * ```
  */
-export function renderTemplate(
-  templateText: string,
-  variables: Record<string, any>
-): string {
+export function renderTemplate(templateText: string, variables: Record<string, any>): string {
   let result = templateText
 
-  // Replace each variable in the template
+  // Replace each variable in the template (using replaceAll to avoid regex/ReDoS risks)
   for (const [key, value] of Object.entries(variables)) {
     const placeholder = `{${key}}`
-    const regex = new RegExp(placeholder.replace(/[{}]/g, '\\$&'), 'g')
-    result = result.replace(regex, String(value ?? ''))
+    result = result.split(placeholder).join(String(value ?? ''))
   }
 
   return result
