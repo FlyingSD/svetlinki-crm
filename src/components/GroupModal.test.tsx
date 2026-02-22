@@ -1,18 +1,24 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import GroupModal from './GroupModal'
-import { QueryClient, QueryClientProvider } from '@tanstack:@tanstack/react-query'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 
-// Mock hooks
+// ============================================================================
+// MOCK SETUP
+// ============================================================================
+
+const mockAddGroupMutateAsync = vi.fn()
+const mockUpdateGroupMutateAsync = vi.fn()
+
 vi.mock('@/hooks/useGroups', () => ({
   useAddGroup: vi.fn(() => ({
-    mutate: vi.fn(),
+    mutateAsync: mockAddGroupMutateAsync,
     isPending: false,
   })),
   useUpdateGroup: vi.fn(() => ({
-    mutate: vi.fn(),
+    mutateAsync: mockUpdateGroupMutateAsync,
     isPending: false,
   })),
 }))
@@ -20,12 +26,48 @@ vi.mock('@/hooks/useGroups', () => ({
 vi.mock('@/hooks/useTeachers', () => ({
   useTeachers: vi.fn(() => ({
     teachers: [
-      { id: 'teacher-1', name: 'Teacher One', email: 'teacher1@example.com' },
-      { id: 'teacher-2', name: 'Teacher Two', email: 'teacher2@example.com' },
+      { id: 'teacher-1', name: 'Иван Учителев', email: 'ivan@test.com' },
+      { id: 'teacher-2', name: 'Мария Преподавателска', email: 'maria@test.com' },
     ],
     loading: false,
   })),
 }))
+
+vi.mock('@/hooks/useVideoSystem', () => ({
+  useVideoProfiles: vi.fn(() => ({
+    profiles: [],
+    loading: false,
+  })),
+}))
+
+vi.mock('@/hooks/useModalAccessibility', () => ({
+  useModalAccessibility: vi.fn(() => ({
+    modalRef: { current: null },
+  })),
+}))
+
+vi.mock('@/utils/formatters', () => ({
+  bgnToEur: vi.fn((bgn: number) => Number((bgn / 1.9558).toFixed(2))),
+  eurToBgn: vi.fn((eur: number) => Number((eur * 1.9558).toFixed(2))),
+}))
+
+vi.mock('firebase/firestore', () => {
+  class MockTimestamp {
+    seconds: number
+    nanoseconds: number
+    constructor(seconds: number, nanoseconds: number) {
+      this.seconds = seconds
+      this.nanoseconds = nanoseconds
+    }
+    toDate() {
+      return new Date(this.seconds * 1000)
+    }
+    static fromDate(date: Date) {
+      return new MockTimestamp(Math.floor(date.getTime() / 1000), 0)
+    }
+  }
+  return { Timestamp: MockTimestamp }
+})
 
 const createWrapper = () => {
   const queryClient = new QueryClient({
@@ -36,431 +78,203 @@ const createWrapper = () => {
   )
 }
 
-describe('GroupModal Component', () => {
+// ============================================================================
+// Modal Rendering
+// ============================================================================
+
+describe('GroupModal - Rendering', () => {
   const mockOnClose = vi.fn()
 
   beforeEach(() => {
     vi.clearAllMocks()
   })
 
-  describe('Modal Display', () => {
-    it('should render group modal', () => {
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
+  it('renders modal with dialog role', () => {
+    render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
 
-      expect(screen.getByText(/Добави група/i)).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('shows "Добави група" button in add mode', () => {
+    render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
+
+    expect(screen.getByText('Добави група')).toBeInTheDocument()
+  })
+
+  it('shows "Запази" button in edit mode', () => {
+    const existingGroup = {
+      id: 'group-123',
+      name: 'Тестова група',
+      level: 'beginner',
+      price: 160,
+      priceEUR: 81.79,
+      currentStudents: 5,
+      status: 'active',
+      schedule: [],
+    }
+
+    render(<GroupModal group={existingGroup as any} onClose={mockOnClose} />, {
+      wrapper: createWrapper(),
     })
 
-    it('should show all form fields', () => {
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
+    expect(screen.getByText('Запази')).toBeInTheDocument()
+  })
 
-      // Check for group name input
-      const nameInput = screen.queryByLabelText(/име/i) || screen.queryByPlaceholderText(/име/i)
-      expect(nameInput).toBeInTheDocument()
-    })
+  it('shows name input with placeholder', () => {
+    render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
 
-    it('should show level dropdown', () => {
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
+    expect(screen.getByPlaceholderText('Група по китара - напреднали')).toBeInTheDocument()
+  })
 
-      // Check for level select
-      const levelSelect = screen.queryByLabelText(/ниво/i) || screen.queryByRole('combobox')
-      expect(levelSelect || screen.getByRole('dialog')).toBeInTheDocument()
-    })
+  it('shows price input with placeholder', () => {
+    render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
 
-    it('should show schedule input', () => {
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
+    const priceInputs = screen.getAllByPlaceholderText('0.00')
+    expect(priceInputs.length).toBeGreaterThan(0)
+  })
 
-      // Check for schedule input
-      const scheduleInput =
-        screen.queryByLabelText(/график/i) || screen.queryByPlaceholderText(/график/i)
-      expect(scheduleInput || screen.getByRole('dialog')).toBeInTheDocument()
-    })
+  it('shows Отказ button', () => {
+    render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
 
-    it('should show max capacity input', () => {
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
+    expect(screen.getByText('Отказ')).toBeInTheDocument()
+  })
+})
 
-      // Check for capacity input
-      const capacityInput =
-        screen.queryByLabelText(/капацитет/i) || screen.queryByPlaceholderText(/капацитет/i)
-      expect(capacityInput || screen.getByRole('dialog')).toBeInTheDocument()
-    })
+// ============================================================================
+// Form Submission
+// ============================================================================
 
-    it('should show teacher selection', () => {
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
+describe('GroupModal - Form Submission', () => {
+  const mockOnClose = vi.fn()
 
-      // Should show teacher dropdown or selection
-      expect(screen.getByRole('dialog')).toBeInTheDocument()
-    })
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
 
-    it('should show color picker', () => {
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
+  it('calls addGroup.mutateAsync on valid submit', async () => {
+    mockAddGroupMutateAsync.mockResolvedValue({ id: 'new-group' })
+    const user = userEvent.setup()
 
-      // Check for color input
-      const colorInput = screen.queryByLabelText(/цвят/i) || screen.queryByType('color')
-      expect(colorInput || screen.getByRole('dialog')).toBeInTheDocument()
+    render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
+
+    const nameInput = screen.getByPlaceholderText('Група по китара - напреднали')
+    await user.type(nameInput, 'Група А1')
+
+    const submitButton = screen.getByText('Добави група')
+    await user.click(submitButton)
+
+    await waitFor(() => {
+      expect(mockAddGroupMutateAsync).toHaveBeenCalledTimes(1)
+      const calledData = mockAddGroupMutateAsync.mock.calls[0][0]
+      expect(calledData.name).toBe('Група А1')
+      expect(calledData.status).toBe('active')
     })
   })
 
-  describe('Form Input Handling', () => {
-    it('should allow typing in name field', async () => {
-      const user = userEvent.setup()
+  it('calls updateGroup.mutateAsync in edit mode', async () => {
+    mockUpdateGroupMutateAsync.mockResolvedValue(undefined)
+    const user = userEvent.setup()
 
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
+    const existingGroup = {
+      id: 'group-123',
+      name: 'Стара група',
+      level: 'beginner',
+      price: 100,
+      priceEUR: 51.12,
+      currentStudents: 3,
+      status: 'active',
+      schedule: [],
+    }
 
-      const nameInput = screen.queryByLabelText(/име/i) || screen.queryByPlaceholderText(/име/i)
-      if (nameInput) {
-        await user.type(nameInput, 'Group A1')
-        expect((nameInput as HTMLInputElement).value).toBe('Group A1')
-      }
+    render(<GroupModal group={existingGroup as any} onClose={mockOnClose} />, {
+      wrapper: createWrapper(),
     })
 
-    it('should allow selecting group level', async () => {
-      const user = userEvent.setup()
+    const nameInput = screen.getByPlaceholderText('Група по китара - напреднали')
+    await user.clear(nameInput)
+    await user.type(nameInput, 'Обновена група')
 
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
+    const submitButton = screen.getByText('Запази')
+    await user.click(submitButton)
 
-      const levelSelect = screen.queryByLabelText(/ниво/i) || screen.queryByRole('combobox')
-      if (levelSelect) {
-        await user.selectOptions(levelSelect, 'beginner')
-        expect((levelSelect as HTMLSelectElement).value).toBe('beginner')
-      }
-    })
-
-    it('should allow typing in schedule field', async () => {
-      const user = userEvent.setup()
-
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
-
-      const scheduleInput =
-        screen.queryByLabelText(/график/i) || screen.queryByPlaceholderText(/график/i)
-      if (scheduleInput) {
-        await user.type(scheduleInput, 'Monday, Wednesday 10:00-11:30')
-        expect((scheduleInput as HTMLInputElement).value).toBe('Monday, Wednesday 10:00-11:30')
-      }
-    })
-
-    it('should allow setting max capacity', async () => {
-      const user = userEvent.setup()
-
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
-
-      const capacityInput =
-        screen.queryByLabelText(/капацитет/i) || screen.queryByPlaceholderText(/капацитет/i)
-      if (capacityInput) {
-        await user.clear(capacityInput)
-        await user.type(capacityInput, '12')
-        expect((capacityInput as HTMLInputElement).value).toBe('12')
-      }
-    })
-
-    it('should allow selecting teacher', async () => {
-      const user = userEvent.setup()
-
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
-
-      const teacherSelect = screen.queryByLabelText(/учител/i) || screen.queryByRole('combobox')
-      if (teacherSelect) {
-        await user.selectOptions(teacherSelect, 'teacher-1')
-        expect((teacherSelect as HTMLSelectElement).value).toBe('teacher-1')
-      }
-    })
-
-    it('should allow picking color', async () => {
-      const user = userEvent.setup()
-
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
-
-      const colorInput = screen.queryByType('color')
-      if (colorInput) {
-        await user.click(colorInput)
-        // Color picker interaction
-      }
+    await waitFor(() => {
+      expect(mockUpdateGroupMutateAsync).toHaveBeenCalledTimes(1)
+      expect(mockUpdateGroupMutateAsync.mock.calls[0][0].id).toBe('group-123')
+      expect(mockUpdateGroupMutateAsync.mock.calls[0][0].data.name).toBe('Обновена група')
     })
   })
 
-  describe('Form Validation', () => {
-    it('should show error for empty name', async () => {
-      const user = userEvent.setup()
+  it('calls onClose after successful submit', async () => {
+    mockAddGroupMutateAsync.mockResolvedValue({ id: 'new-group' })
+    const user = userEvent.setup()
 
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
+    render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
 
-      const submitButton =
-        screen.queryByRole('button', { name: /запази/i }) ||
-        screen.queryByRole('button', { name: /добави/i })
-      if (submitButton) {
-        await user.click(submitButton)
+    const nameInput = screen.getByPlaceholderText('Група по китара - напреднали')
+    await user.type(nameInput, 'Група Б')
 
-        // Form should prevent submission or show validation error
-        await waitFor(() => {
-          expect(mockOnClose).not.toHaveBeenCalled()
-        })
-      }
-    })
+    const submitButton = screen.getByText('Добави група')
+    await user.click(submitButton)
 
-    it('should validate max capacity is positive', async () => {
-      const user = userEvent.setup()
-
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
-
-      const capacityInput = screen.queryByLabelText(/капацитет/i)
-      if (capacityInput) {
-        await user.clear(capacityInput)
-        await user.type(capacityInput, '-5')
-
-        const submitButton = screen.queryByRole('button', { name: /запази/i })
-        if (submitButton) {
-          await user.click(submitButton)
-
-          // Should show validation error
-          await waitFor(() => {
-            expect(mockOnClose).not.toHaveBeenCalled()
-          })
-        }
-      }
-    })
-
-    it('should require group level selection', async () => {
-      const user = userEvent.setup()
-
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
-
-      const nameInput = screen.queryByLabelText(/име/i)
-      if (nameInput) {
-        await user.type(nameInput, 'Test Group')
-
-        const submitButton = screen.queryByRole('button', { name: /запази/i })
-        if (submitButton) {
-          await user.click(submitButton)
-
-          // Should require level
-        }
-      }
+    await waitFor(() => {
+      expect(mockOnClose).toHaveBeenCalledTimes(1)
     })
   })
+})
 
-  describe('Teacher Assignment', () => {
-    it('should list available teachers', () => {
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
+// ============================================================================
+// Edit Mode Data Population
+// ============================================================================
 
-      // Should show teachers in dropdown
-      expect(screen.queryByText(/Teacher One/i) || screen.getByRole('dialog')).toBeTruthy()
-    })
+describe('GroupModal - Edit Mode', () => {
+  const mockOnClose = vi.fn()
 
-    it('should assign selected teacher to group', async () => {
-      const user = userEvent.setup()
-
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
-
-      const teacherSelect = screen.queryByLabelText(/учител/i)
-      if (teacherSelect) {
-        await user.selectOptions(teacherSelect, 'teacher-1')
-        expect((teacherSelect as HTMLSelectElement).value).toBe('teacher-1')
-      }
-    })
-
-    it('should allow unassigning teacher', async () => {
-      const user = userEvent.setup()
-
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
-
-      const teacherSelect = screen.queryByLabelText(/учител/i)
-      if (teacherSelect) {
-        await user.selectOptions(teacherSelect, '')
-        expect((teacherSelect as HTMLSelectElement).value).toBe('')
-      }
-    })
+  beforeEach(() => {
+    vi.clearAllMocks()
   })
 
-  describe('Group Levels', () => {
-    it('should show all available levels', () => {
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
+  it('populates name field with existing group data', () => {
+    const existingGroup = {
+      id: 'group-123',
+      name: 'Съществуваща група',
+      level: 'intermediate',
+      price: 200,
+      priceEUR: 102.25,
+      currentStudents: 8,
+      status: 'active',
+      schedule: [],
+    }
 
-      const levels = ['beginner', 'intermediate', 'advanced', 'pre-beginner']
-      // Should display these options in level dropdown
-      expect(screen.getByRole('dialog')).toBeInTheDocument()
+    render(<GroupModal group={existingGroup as any} onClose={mockOnClose} />, {
+      wrapper: createWrapper(),
     })
 
-    it('should allow selecting beginner level', async () => {
-      const user = userEvent.setup()
+    const nameInput = screen.getByPlaceholderText(
+      'Група по китара - напреднали'
+    ) as HTMLInputElement
+    expect(nameInput.value).toBe('Съществуваща група')
+  })
+})
 
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
+// ============================================================================
+// Close/Cancel
+// ============================================================================
 
-      const levelSelect = screen.queryByLabelText(/ниво/i)
-      if (levelSelect) {
-        await user.selectOptions(levelSelect, 'beginner')
-        expect((levelSelect as HTMLSelectElement).value).toBe('beginner')
-      }
-    })
+describe('GroupModal - Cancel', () => {
+  const mockOnClose = vi.fn()
 
-    it('should allow selecting intermediate level', async () => {
-      const user = userEvent.setup()
-
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
-
-      const levelSelect = screen.queryByLabelText(/ниво/i)
-      if (levelSelect) {
-        await user.selectOptions(levelSelect, 'intermediate')
-        expect((levelSelect as HTMLSelectElement).value).toBe('intermediate')
-      }
-    })
-
-    it('should allow selecting advanced level', async () => {
-      const user = userEvent.setup()
-
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
-
-      const levelSelect = screen.queryByLabelText(/ниво/i)
-      if (levelSelect) {
-        await user.selectOptions(levelSelect, 'advanced')
-        expect((levelSelect as HTMLSelectElement).value).toBe('advanced')
-      }
-    })
+  beforeEach(() => {
+    vi.clearAllMocks()
   })
 
-  describe('Form Submission', () => {
-    it('should submit form with valid data', async () => {
-      const user = userEvent.setup()
-      const { useAddGroup } = await import('@/hooks/useGroups')
-      const mockMutate = vi.fn()
-      vi.mocked(useAddGroup).mockReturnValue({
-        mutate: mockMutate,
-        isPending: false,
-      } as any)
+  it('calls onClose when Отказ button clicked', async () => {
+    const user = userEvent.setup()
 
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
+    render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
 
-      const nameInput = screen.queryByLabelText(/име/i)
-      if (nameInput) {
-        await user.type(nameInput, 'Valid Group')
-      }
+    const cancelButton = screen.getByText('Отказ')
+    await user.click(cancelButton)
 
-      const submitButton =
-        screen.queryByRole('button', { name: /запази/i }) ||
-        screen.queryByRole('button', { name: /добави/i })
-      if (submitButton) {
-        await user.click(submitButton)
-
-        await waitFor(() => {
-          // Form submission logic
-        })
-      }
-    })
-
-    it('should disable submit button while submitting', async () => {
-      const { useAddGroup } = await import('@/hooks/useGroups')
-      vi.mocked(useAddGroup).mockReturnValue({
-        mutate: vi.fn(),
-        isPending: true,
-      } as any)
-
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
-
-      const submitButton = screen.queryByRole('button', { name: /запази/i })
-      if (submitButton) {
-        expect(submitButton).toBeDisabled()
-      }
-    })
-  })
-
-  describe('Edit Mode', () => {
-    it('should populate form with group data in edit mode', () => {
-      const existingGroup = {
-        id: 'group-123',
-        name: 'Existing Group',
-        level: 'intermediate',
-        schedule: 'Monday, Wednesday 10:00-11:30',
-        teacherId: 'teacher-1',
-        studentCount: 8,
-        maxCapacity: 12,
-        color: '#4F46E5',
-        active: true,
-        createdAt: { seconds: 1234567890, nanoseconds: 0 },
-        createdBy: 'admin-uid',
-      }
-
-      render(<GroupModal group={existingGroup} onClose={mockOnClose} />, {
-        wrapper: createWrapper(),
-      })
-
-      const nameInput = screen.queryByLabelText(/име/i)
-      if (nameInput) {
-        expect((nameInput as HTMLInputElement).value).toBe('Existing Group')
-      }
-    })
-
-    it('should show update button text in edit mode', () => {
-      const existingGroup = {
-        id: 'group-123',
-        name: 'Edit Group',
-        level: 'beginner',
-        schedule: 'Tuesday 14:00',
-        teacherId: 'teacher-1',
-        studentCount: 5,
-        maxCapacity: 10,
-        color: '#10B981',
-        active: true,
-        createdAt: { seconds: 1234567890, nanoseconds: 0 },
-        createdBy: 'admin-uid',
-      }
-
-      render(<GroupModal group={existingGroup} onClose={mockOnClose} />, {
-        wrapper: createWrapper(),
-      })
-
-      // Submit button should show update text
-      const submitButton = screen.queryByRole('button', { name: /запази/i })
-      expect(submitButton || screen.getByRole('dialog')).toBeInTheDocument()
-    })
-
-    it('should display current student count in edit mode', () => {
-      const existingGroup = {
-        id: 'group-123',
-        name: 'Group with Students',
-        level: 'intermediate',
-        schedule: 'Friday 16:00',
-        teacherId: 'teacher-2',
-        studentCount: 10,
-        maxCapacity: 12,
-        color: '#EF4444',
-        active: true,
-        createdAt: { seconds: 1234567890, nanoseconds: 0 },
-        createdBy: 'admin-uid',
-      }
-
-      render(<GroupModal group={existingGroup} onClose={mockOnClose} />, {
-        wrapper: createWrapper(),
-      })
-
-      // Should show student count
-      expect(screen.queryByText(/10/i) || screen.getByRole('dialog')).toBeTruthy()
-    })
-  })
-
-  describe('Close/Cancel Actions', () => {
-    it('should call onClose when cancel button clicked', async () => {
-      const user = userEvent.setup()
-
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
-
-      const cancelButton = screen.queryByRole('button', { name: /отказ/i })
-      if (cancelButton) {
-        await user.click(cancelButton)
-        expect(mockOnClose).toHaveBeenCalledTimes(1)
-      }
-    })
-  })
-
-  describe('Accessibility', () => {
-    it('should have proper ARIA labels', () => {
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
-
-      expect(screen.getByRole('dialog')).toBeInTheDocument()
-    })
-
-    it('should have focusable elements in correct tab order', () => {
-      render(<GroupModal onClose={mockOnClose} />, { wrapper: createWrapper() })
-
-      const dialog = screen.getByRole('dialog')
-      expect(dialog).toBeInTheDocument()
-    })
+    expect(mockOnClose).toHaveBeenCalledTimes(1)
   })
 })

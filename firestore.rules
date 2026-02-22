@@ -69,7 +69,10 @@ service cloud.firestore {
       // List (query): Only admins and teachers can list users (teachers need it for useTeachers dropdown)
       // Parents must NOT be able to enumerate all users (emails, roles, studentIds of others)
       allow list: if isAdminOrTeacher();
-      allow create: if isAdmin() || (request.auth != null && request.auth.uid == userId); // Admins create any user, users create their own profile
+      // Admins create any user; self-created users MUST have role='parent' (prevents privilege escalation)
+      allow create: if isAdmin() ||
+        (request.auth != null && request.auth.uid == userId &&
+         request.resource.data.role == 'parent');
       allow update: if isAdmin() ||
         (isAuthenticated() && request.auth.uid == userId &&
          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'isAdmin', 'assignedGroups'])); // Self-update but cannot change role

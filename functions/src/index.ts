@@ -3056,6 +3056,9 @@ function generateResetToken(): string {
 export const requestPasswordReset = functions
   .region('europe-west1')
   .https.onCall(async (data, context) => {
+    // Rate limit to prevent email bombing
+    await checkRateLimit(context, 'requestPasswordReset', 'auth')
+
     const { email } = data
 
     if (!email || typeof email !== 'string') {

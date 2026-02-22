@@ -14,6 +14,9 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import PaymentModal from './PaymentModal'
+import { useStudents } from '@/hooks/useStudents'
+import { useDiscountsByStudent } from '@/hooks/useDiscounts'
+import { useInventory } from '@/hooks/useInventory'
 import type { Student, Discount, InventoryItem } from '@/types'
 import toast from 'react-hot-toast'
 
@@ -24,6 +27,51 @@ import toast from 'react-hot-toast'
 const mockAddPayment = vi.fn()
 const mockUpdatePayment = vi.fn()
 const mockAddStockTransaction = vi.fn()
+
+// Mock dependencies that PaymentModal imports
+vi.mock('@/hooks/useStudents', () => ({
+  useStudents: vi.fn(() => ({
+    students: [],
+    loading: false,
+  })),
+}))
+
+vi.mock('@/hooks/useModalAccessibility', () => ({
+  useModalAccessibility: vi.fn(() => ({
+    modalRef: { current: null },
+  })),
+}))
+
+vi.mock('@/utils/formatters', () => ({
+  bgnToEur: vi.fn((bgn: number) => Number((bgn / 1.9558).toFixed(2))),
+  eurToBgn: vi.fn((eur: number) => Number((eur * 1.9558).toFixed(2))),
+  timestampToDate: vi.fn((ts: any) => (ts instanceof Date ? ts : new Date())),
+}))
+
+vi.mock('firebase/firestore', () => ({
+  Timestamp: {
+    fromDate: vi.fn((date: Date) => ({
+      toDate: () => date,
+      seconds: Math.floor(date.getTime() / 1000),
+    })),
+    now: vi.fn(() => ({ seconds: Date.now() / 1000 })),
+  },
+  serverTimestamp: vi.fn(() => ({ _serverTimestamp: true })),
+}))
+
+vi.mock('@/utils/errorMessages', () => ({
+  ValidationErrors: {
+    payment: {
+      invalidAmount: 'Невалидна сума',
+      negativeAmount: 'Сумата не може да е отрицателна',
+    },
+  },
+  ErrorMessage: vi.fn(() => null),
+}))
+
+vi.mock('@/components/ErrorAlert', () => ({
+  default: vi.fn(() => null),
+}))
 
 // Mock all hooks with proper types
 vi.mock('@/hooks/usePayments', () => ({
@@ -160,21 +208,21 @@ function renderPaymentModal(props: any = {}) {
 // DISCOUNT CALCULATION TESTS
 // ===========================
 
-// TODO: Fix broken mocks (useCurrencyFormatter, useSystemConfig, useInventory)
+// TODO: These tests need proper mock setup for the complex PaymentModal component
+// The component has deeply nested state management and custom select components
+// that make the standard mock approach insufficient. Needs integration-level testing.
 describe.skip('PaymentModal - Discount Calculations', () => {
   beforeEach(() => {
     vi.clearAllMocks()
 
-    const { useStudents } = vi.mocked(require('@/hooks/useStudents'))
-    useStudents.mockReturnValue({
+    vi.mocked(useStudents).mockReturnValue({
       students: [studentWithDiscount, studentWithoutDiscount],
       isLoading: false,
     })
   })
 
   it('applies 50% percentage discount correctly', async () => {
-    const { useDiscountsByStudent } = vi.mocked(require('@/hooks/useDiscounts'))
-    useDiscountsByStudent.mockReturnValue({
+    vi.mocked(useDiscountsByStudent).mockReturnValue({
       discounts: [percentageDiscount],
       loading: false,
     })
@@ -204,8 +252,7 @@ describe.skip('PaymentModal - Discount Calculations', () => {
   })
 
   it('applies fixed amount discount correctly', async () => {
-    const { useDiscountsByStudent } = vi.mocked(require('@/hooks/useDiscounts'))
-    useDiscountsByStudent.mockReturnValue({
+    vi.mocked(useDiscountsByStudent).mockReturnValue({
       discounts: [fixedDiscount], // 40 BGN off
       loading: false,
     })
@@ -223,10 +270,8 @@ describe.skip('PaymentModal - Discount Calculations', () => {
   })
 
   it('chooses best discount when multiple are active', async () => {
-    const { useDiscountsByStudent } = vi.mocked(require('@/hooks/useDiscounts'))
-
     // 50% = 80 BGN off vs 40 BGN fixed → Should pick 50%
-    useDiscountsByStudent.mockReturnValue({
+    vi.mocked(useDiscountsByStudent).mockReturnValue({
       discounts: [percentageDiscount, fixedDiscount],
       loading: false,
     })
@@ -245,8 +290,7 @@ describe.skip('PaymentModal - Discount Calculations', () => {
   })
 
   it('allows disabling discount override', async () => {
-    const { useDiscountsByStudent } = vi.mocked(require('@/hooks/useDiscounts'))
-    useDiscountsByStudent.mockReturnValue({
+    vi.mocked(useDiscountsByStudent).mockReturnValue({
       discounts: [percentageDiscount],
       loading: false,
     })
@@ -271,8 +315,7 @@ describe.skip('PaymentModal - Discount Calculations', () => {
   })
 
   it('does NOT apply discount to materials purchases', async () => {
-    const { useDiscountsByStudent } = vi.mocked(require('@/hooks/useDiscounts'))
-    useDiscountsByStudent.mockReturnValue({
+    vi.mocked(useDiscountsByStudent).mockReturnValue({
       discounts: [percentageDiscount],
       loading: false,
     })
@@ -285,8 +328,7 @@ describe.skip('PaymentModal - Discount Calculations', () => {
   })
 
   it('saves discount audit trail on payment creation', async () => {
-    const { useDiscountsByStudent } = vi.mocked(require('@/hooks/useDiscounts'))
-    useDiscountsByStudent.mockReturnValue({
+    vi.mocked(useDiscountsByStudent).mockReturnValue({
       discounts: [percentageDiscount],
       loading: false,
     })
@@ -325,20 +367,21 @@ describe.skip('PaymentModal - Discount Calculations', () => {
 // MATERIALS SELECTION TESTS
 // ===========================
 
+// TODO: These tests need proper mock setup for the complex PaymentModal component
+// The component has deeply nested state management and custom select components
+// that make the standard mock approach insufficient. Needs integration-level testing.
 describe.skip('PaymentModal - Materials Selection', () => {
   beforeEach(() => {
     vi.clearAllMocks()
 
-    const { useStudents } = vi.mocked(require('@/hooks/useStudents'))
-    useStudents.mockReturnValue({
+    vi.mocked(useStudents).mockReturnValue({
       students: [studentWithoutDiscount],
       isLoading: false,
     })
   })
 
   it('shows materials when payment type includes materials', async () => {
-    const { useInventory } = vi.mocked(require('@/hooks/useInventory'))
-    useInventory.mockReturnValue({
+    vi.mocked(useInventory).mockReturnValue({
       inventory: [abakusItem, tetradkaItem],
       loading: false,
     })
@@ -367,8 +410,7 @@ describe.skip('PaymentModal - Materials Selection', () => {
   })
 
   it('calculates materials total correctly', async () => {
-    const { useInventory } = vi.mocked(require('@/hooks/useInventory'))
-    useInventory.mockReturnValue({
+    vi.mocked(useInventory).mockReturnValue({
       inventory: [abakusItem, tetradkaItem],
       loading: false,
     })
@@ -407,14 +449,12 @@ describe.skip('PaymentModal - Materials Selection', () => {
   })
 
   it('validates stock availability before submission', async () => {
-    const { useInventory } = vi.mocked(require('@/hooks/useInventory'))
-
     const lowStockItem: InventoryItem = {
       ...abakusItem,
       currentStock: 2, // Only 2 in stock
     }
 
-    useInventory.mockReturnValue({
+    vi.mocked(useInventory).mockReturnValue({
       inventory: [lowStockItem],
       loading: false,
     })
@@ -456,18 +496,15 @@ describe.skip('PaymentModal - Materials Selection', () => {
   })
 
   it('creates both tuition and material payments', async () => {
-    const { useInventory } = vi.mocked(require('@/hooks/useInventory'))
-    const { useDiscountsByStudent } = vi.mocked(require('@/hooks/useDiscounts'))
-
-    useInventory.mockReturnValue({
+    vi.mocked(useInventory).mockReturnValue({
       inventory: [abakusItem],
       loading: false,
     })
 
-    useDiscountsByStudent.mockReturnValue({
+    vi.mocked(useDiscountsByStudent).mockReturnValue({
       discounts: [],
       loading: false,
-    })
+    } as any)
 
     const user = userEvent.setup()
     mockAddPayment.mockResolvedValue('payment-123')
@@ -534,6 +571,9 @@ describe.skip('PaymentModal - Materials Selection', () => {
 // BULGARIAN UI TESTS
 // ===========================
 
+// TODO: These tests need proper mock setup for the complex PaymentModal component
+// The component has deeply nested state management and custom select components
+// that make the standard mock approach insufficient. Needs integration-level testing.
 describe.skip('PaymentModal - Bulgarian UI', () => {
   it('uses Bulgarian text for all labels', () => {
     renderPaymentModal()
@@ -577,24 +617,24 @@ describe.skip('PaymentModal - Bulgarian UI', () => {
 // EDGE CASES
 // ===========================
 
+// TODO: These tests need proper mock setup for the complex PaymentModal component
+// The component has deeply nested state management and custom select components
+// that make the standard mock approach insufficient. Needs integration-level testing.
 describe.skip('PaymentModal - Edge Cases', () => {
   beforeEach(() => {
-    const { useStudents } = vi.mocked(require('@/hooks/useStudents'))
-    useStudents.mockReturnValue({
+    vi.mocked(useStudents).mockReturnValue({
       students: [studentWithDiscount],
       isLoading: false,
     })
   })
 
   it('handles discount greater than base amount', async () => {
-    const { useDiscountsByStudent } = vi.mocked(require('@/hooks/useDiscounts'))
-
     const largeDiscount: Discount = {
       ...fixedDiscount,
       value: 200, // Discount (200) > base amount (160)
     }
 
-    useDiscountsByStudent.mockReturnValue({
+    vi.mocked(useDiscountsByStudent).mockReturnValue({
       discounts: [largeDiscount],
       loading: false,
     })
@@ -614,8 +654,7 @@ describe.skip('PaymentModal - Edge Cases', () => {
   })
 
   it('handles switching students resets amount', async () => {
-    const { useStudents } = vi.mocked(require('@/hooks/useStudents'))
-    useStudents.mockReturnValue({
+    vi.mocked(useStudents).mockReturnValue({
       students: [studentWithDiscount, studentWithoutDiscount],
       isLoading: false,
     })

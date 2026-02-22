@@ -8,6 +8,7 @@ import { useState, useMemo } from 'react'
 import { Link, useSearchParams, useNavigate } from 'react-router-dom'
 import { Lock, ArrowLeft, CheckCircle, Eye, EyeOff, KeyRound } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { validatePassword } from '@/utils/security'
 import SvetlinkiBackground from '@/components/parent/SvetlinkiBackground'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 
@@ -24,15 +25,21 @@ export default function ResetPasswordPage() {
   const navigate = useNavigate()
   const token = searchParams?.get('token')
 
-  // Password validation
+  // Password validation using security.ts validatePassword()
   const validation = useMemo(() => {
+    const result = validatePassword(password)
     return {
-      minLength: password.length >= 6,
+      minLength: password.length >= 8,
+      hasUppercase: /[A-Z]/.test(password),
+      hasNumber: /\d/.test(password),
+      hasSpecial: /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(password),
       passwordsMatch: password === confirmPassword && confirmPassword.length > 0,
+      isPasswordValid: result.isValid,
+      errors: result.errors,
     }
   }, [password, confirmPassword])
 
-  const isValid = validation.minLength && validation.passwordsMatch
+  const isValid = validation.isPasswordValid && validation.passwordsMatch
 
   const handleSubmit = async (e: React.FormEvent) => {
     e?.preventDefault()
@@ -245,7 +252,31 @@ export default function ResetPasswordPage() {
                       <span
                         className={`w-1.5 h-1.5 rounded-full ${validation.minLength ? 'bg-green-400' : 'bg-white/30'}`}
                       />
-                      Минимум 6 символа
+                      Минимум 8 символа
+                    </li>
+                    <li
+                      className={`text-sm flex items-center gap-2 ${validation.hasUppercase ? 'text-green-400' : 'text-white/50'}`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${validation.hasUppercase ? 'bg-green-400' : 'bg-white/30'}`}
+                      />
+                      Главна буква (A-Z)
+                    </li>
+                    <li
+                      className={`text-sm flex items-center gap-2 ${validation.hasNumber ? 'text-green-400' : 'text-white/50'}`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${validation.hasNumber ? 'bg-green-400' : 'bg-white/30'}`}
+                      />
+                      Цифра (0-9)
+                    </li>
+                    <li
+                      className={`text-sm flex items-center gap-2 ${validation.hasSpecial ? 'text-green-400' : 'text-white/50'}`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${validation.hasSpecial ? 'bg-green-400' : 'bg-white/30'}`}
+                      />
+                      Специален символ (!@#$%)
                     </li>
                     <li
                       className={`text-sm flex items-center gap-2 ${validation.passwordsMatch ? 'text-green-400' : 'text-white/50'}`}

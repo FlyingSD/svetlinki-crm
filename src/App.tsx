@@ -391,10 +391,9 @@ export default function App() {
             </Route>
 
             {/* Parent Portal - Separate mobile-first PWA experience */}
-            {/* TODO: Remove 'admin' from allowedRoles before production */}
             <Route
               element={
-                <ProtectedRoute allowedRoles={['parent', 'admin']}>
+                <ProtectedRoute allowedRoles={['parent']}>
                   <Suspense fallback={<ParentHomeSkeleton />}>
                     <ParentErrorBoundary>
                       <OfflineIndicator />

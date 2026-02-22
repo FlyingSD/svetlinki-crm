@@ -93,12 +93,14 @@ export function useAuth() {
     } catch (error: unknown) {
       console.error('Sign in error:', error)
 
-      // User-friendly error messages
+      // User-friendly error messages (unified to prevent user enumeration)
       const err = error as { code?: string; message?: string }
-      if (err.code === 'auth/user-not-found') {
-        toast?.error('Потребителят не е намерен')
-      } else if (err.code === 'auth/wrong-password') {
-        toast?.error('Грешна парола')
+      if (
+        err.code === 'auth/user-not-found' ||
+        err.code === 'auth/wrong-password' ||
+        err.code === 'auth/invalid-credential'
+      ) {
+        toast?.error('Невалиден имейл или парола')
       } else if (err.code === 'auth/invalid-email') {
         toast?.error('Невалиден имейл адрес')
       } else if (err.code === 'auth/too-many-requests') {
