@@ -346,12 +346,15 @@ export function useStudentAccessibleVideos(studentId: string | null) {
  */
 export function useAddVideo() {
   const queryClient = useQueryClient()
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
 
   return useMutation({
     mutationFn: async (data: VideoFormValues) => {
       if (!user) {
         throw new Error(ERROR_MESSAGES.NOT_LOGGED_IN)
+      }
+      if (!isAdmin) {
+        throw new Error('Unauthorized: admin role required')
       }
 
       // Generate thumbnail URL from YouTube ID if not provided
@@ -384,9 +387,13 @@ export function useAddVideo() {
  */
 export function useUpdateVideo() {
   const queryClient = useQueryClient()
+  const { isAdmin } = useAuth()
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<VideoFormValues> }) => {
+      if (!isAdmin) {
+        throw new Error('Unauthorized: admin role required')
+      }
       const docRef = doc(db, COLLECTIONS.VIDEOS, id)
 
       // Update thumbnail URL if YouTube ID changed
@@ -413,9 +420,13 @@ export function useUpdateVideo() {
  */
 export function useDeleteVideo() {
   const queryClient = useQueryClient()
+  const { isAdmin } = useAuth()
 
   return useMutation({
     mutationFn: async (id: string) => {
+      if (!isAdmin) {
+        throw new Error('Unauthorized: admin role required')
+      }
       await deleteDoc(doc(db, COLLECTIONS.VIDEOS, id))
     },
     onSuccess: () => {
@@ -438,12 +449,15 @@ export function useDeleteVideo() {
  */
 export function useAddVideoProfile() {
   const queryClient = useQueryClient()
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
 
   return useMutation({
     mutationFn: async (data: VideoAccessProfileFormValues) => {
       if (!user) {
         throw new Error(ERROR_MESSAGES.NOT_LOGGED_IN)
+      }
+      if (!isAdmin) {
+        throw new Error('Unauthorized: admin role required')
       }
 
       // If this is default, unset other defaults first
@@ -484,6 +498,7 @@ export function useAddVideoProfile() {
  */
 export function useUpdateVideoProfile() {
   const queryClient = useQueryClient()
+  const { isAdmin } = useAuth()
 
   return useMutation({
     mutationFn: async ({
@@ -493,6 +508,9 @@ export function useUpdateVideoProfile() {
       id: string
       data: Partial<VideoAccessProfileFormValues>
     }) => {
+      if (!isAdmin) {
+        throw new Error('Unauthorized: admin role required')
+      }
       const docRef = doc(db, COLLECTIONS.VIDEO_PROFILES, id)
 
       // If setting as default, unset other defaults first
@@ -527,9 +545,13 @@ export function useUpdateVideoProfile() {
  */
 export function useDeleteVideoProfile() {
   const queryClient = useQueryClient()
+  const { isAdmin } = useAuth()
 
   return useMutation({
     mutationFn: async (id: string) => {
+      if (!isAdmin) {
+        throw new Error('Unauthorized: admin role required')
+      }
       // First, remove this profile from all students that have it
       const studentsWithProfile = await getDocs(
         query(collection(db, COLLECTIONS.STUDENTS), where('videoProfileId', '==', id))
@@ -563,9 +585,13 @@ export function useDeleteVideoProfile() {
  */
 export function useAssignProfileToStudents() {
   const queryClient = useQueryClient()
+  const { isAdmin, isTeacher } = useAuth()
 
   return useMutation({
     mutationFn: async ({ profileId, studentIds }: { profileId: string; studentIds: string[] }) => {
+      if (!isAdmin && !isTeacher) {
+        throw new Error('Unauthorized: admin or teacher role required')
+      }
       if (studentIds.length === 0) {
         return 0
       }
@@ -609,12 +635,15 @@ export function useAssignProfileToStudents() {
  */
 export function useUpdateVideoSettings() {
   const queryClient = useQueryClient()
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
 
   return useMutation({
     mutationFn: async (data: Partial<VideoSettings>) => {
       if (!user) {
         throw new Error(ERROR_MESSAGES.NOT_LOGGED_IN)
+      }
+      if (!isAdmin) {
+        throw new Error('Unauthorized: admin role required')
       }
 
       const settingsDocRef = doc(db, COLLECTIONS.SETTINGS, 'video')

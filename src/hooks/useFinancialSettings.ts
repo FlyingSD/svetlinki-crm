@@ -69,7 +69,7 @@ export const DEFAULT_FINANCIAL_SETTINGS: FinancialSettings = {
  * ```
  */
 export function useFinancialSettings() {
-  const { user } = useAuth()
+  const { user, userData } = useAuth()
   const [settings, setSettings] = useState<FinancialSettings>(DEFAULT_FINANCIAL_SETTINGS)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<Error | null>(null)
@@ -136,6 +136,12 @@ export function useFinancialSettings() {
     if (!user) {
       toast.error('Трябва да сте влезли в системата')
       throw new Error('User not authenticated')
+    }
+
+    // Defense-in-depth: only admins can modify financial settings
+    if (userData?.role !== 'admin') {
+      toast.error('Нямате права за промяна на финансовите настройки')
+      throw new Error('Unauthorized: admin role required')
     }
 
     try {

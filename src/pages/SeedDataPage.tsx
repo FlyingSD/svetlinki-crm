@@ -22,7 +22,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { seedDatabase, SeedProgress, SeedConfig } from '@/utils/seedData'
 
 export default function SeedDataPage() {
-  const { userData, user, isAdmin, isTeacherOrAbove, loading } = useAuth()
+  const { userData, user, isAdmin, loading } = useAuth()
 
   const [isRunning, setIsRunning] = useState(false)
   const [progress, setProgress] = useState<SeedProgress | null>(null)
@@ -52,8 +52,8 @@ export default function SeedDataPage() {
     )
   }
 
-  // Allow admin or teacher (dev tool)
-  if (!isTeacherOrAbove) {
+  // Admin only — this page can delete ALL data from 12+ collections
+  if (!isAdmin) {
     return <Navigate to="/dashboard" replace />
   }
 

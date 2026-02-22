@@ -377,11 +377,11 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
-              {/* Seed Data Generator - Admin/Teacher */}
+              {/* Seed Data Generator - Admin only (can delete ALL data) */}
               <Route
                 path="/seed-data"
                 element={
-                  <ProtectedRoute allowedRoles={['admin', 'teacher']}>
+                  <ProtectedRoute allowedRoles={['admin']}>
                     <Suspense fallback={<PageLoader />}>
                       <SeedDataPage />
                     </Suspense>

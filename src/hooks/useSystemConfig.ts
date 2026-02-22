@@ -85,7 +85,7 @@ export const DEFAULT_SYSTEM_CONFIG: Omit<SystemConfig, 'id'> = {
  * ```
  */
 export function useSystemConfig() {
-  const { user } = useAuth()
+  const { user, userData } = useAuth()
   const [config, setConfig] = useState<SystemConfig>({
     id: 'dropdowns',
     ...DEFAULT_SYSTEM_CONFIG,
@@ -207,6 +207,12 @@ export function useSystemConfig() {
     if (!user) {
       toast.error('Трябва да сте влезли в системата')
       throw new Error('User not authenticated')
+    }
+
+    // Defense-in-depth: only admins can modify system config
+    if (userData?.role !== 'admin') {
+      toast.error('Нямате права за промяна на системните настройки')
+      throw new Error('Unauthorized: admin role required')
     }
 
     try {
