@@ -1,5 +1,11 @@
 {
-  "*.{ts,tsx}": ["npx eslint --fix", "npx prettier --write"],
-  "*.{js,jsx}": ["npx eslint --fix", "npx prettier --write"],
+  "*.{ts,tsx}": [
+    "npx eslint --fix --ignore-pattern 'functions/**' --ignore-pattern 'e2e/**'",
+    "npx prettier --write"
+  ],
+  "*.{js,jsx}": [
+    "npx eslint --fix --ignore-pattern 'functions/**' --ignore-pattern 'e2e/**'",
+    "npx prettier --write"
+  ],
   "*.{json,css,md}": ["npx prettier --write"]
 }

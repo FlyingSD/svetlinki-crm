@@ -10,8 +10,8 @@ test.describe('Dashboard Audit', () => {
     await page.waitForSelector('[data-testid="login-email-input"]', { timeout: 15000 })
 
     // Fill login form using data-testid selectors
-    await page.fill('[data-testid="login-email-input"]', 'admin@example.com')
-    await page.fill('[data-testid="login-password-input"]', 'REDACTED_PASSWORD')
+    await page.fill('[data-testid="login-email-input"]', process.env.E2E_ADMIN_EMAIL || '')
+    await page.fill('[data-testid="login-password-input"]', process.env.E2E_ADMIN_PASSWORD || '')
     await page.click('[data-testid="login-submit-button"]')
 
     // Wait for redirect to dashboard

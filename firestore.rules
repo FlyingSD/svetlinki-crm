@@ -139,7 +139,9 @@ service cloud.firestore {
          resource.data.studentId != null &&
          resource.data.studentId in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.studentIds);
       allow create: if isAdminOrTeacher() && isValidPayment(); // Admins and teachers create payments, with data validation
-      allow update: if isAdminOrTeacher(); // Admins and teachers edit payments
+      allow update: if isAdminOrTeacher() &&
+                       request.resource.data.amount is number &&
+                       request.resource.data.amount > 0; // Validate amount on update too
       allow delete: if isAdmin(); // Only admins delete payments
     }
 
