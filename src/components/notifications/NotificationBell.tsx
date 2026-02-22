@@ -20,7 +20,10 @@ interface NotificationBellProps {
   compact?: boolean
 }
 
-export default function NotificationBell({ className = '', compact = false }: NotificationBellProps) {
+export default function NotificationBell({
+  className = '',
+  compact = false,
+}: NotificationBellProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 })
   const bellButtonRef = useRef<HTMLButtonElement>(null)
@@ -53,7 +56,9 @@ export default function NotificationBell({ className = '', compact = false }: No
 
   // Auto mark all as read after 1.5s delay when dropdown is open
   useEffect(() => {
-    if (!isOpen || !hasUnread) {return}
+    if (!isOpen || !hasUnread) {
+      return
+    }
 
     const timer = setTimeout(() => {
       markAllAsRead().catch((error) => {
@@ -104,9 +109,7 @@ export default function NotificationBell({ className = '', compact = false }: No
       {isOpen && (
         <div
           className={`${
-            compact
-              ? 'absolute right-0 top-full mt-2 w-80'
-              : 'fixed w-64'
+            compact ? 'absolute right-0 top-full mt-2 w-80' : 'fixed w-64'
           } max-w-[calc(100vw-2rem)] bg-white rounded-xl shadow-2xl border border-gray-200 overflow-hidden z-50 animate-scale-in`}
           style={compact ? undefined : { top: dropdownPosition.top, left: dropdownPosition.left }}
         >
@@ -157,11 +160,7 @@ export default function NotificationBell({ className = '', compact = false }: No
                   disabled={fcmLoading}
                   className="px-2 py-1 bg-amber-600 text-white text-xs font-medium rounded hover:bg-amber-700 transition-colors disabled:opacity-50 flex-shrink-0"
                 >
-                  {fcmLoading ? (
-                    <Loader2 className="w-3 h-3 animate-spin" />
-                  ) : (
-                    'Активирай'
-                  )}
+                  {fcmLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Активирай'}
                 </button>
               </div>
             </div>

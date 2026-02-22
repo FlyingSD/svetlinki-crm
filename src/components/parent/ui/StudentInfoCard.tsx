@@ -16,10 +16,7 @@ interface StudentInfoCardProps {
   studyType?: string
 }
 
-export function StudentInfoCard({
-  name,
-  group,
-}: StudentInfoCardProps) {
+export function StudentInfoCard({ name, group }: StudentInfoCardProps) {
   return (
     <motion.div
       className="glass-panel p-4 rounded-2xl relative overflow-hidden"
@@ -62,10 +59,7 @@ export function StudentInfoCard({
                 border: '1px solid rgba(110, 142, 240, 0.4)',
               }}
             >
-              <div
-                className="w-1.5 h-1.5 rounded-full"
-                style={{ background: '#6E8EF0' }}
-              />
+              <div className="w-1.5 h-1.5 rounded-full" style={{ background: '#6E8EF0' }} />
               <p
                 className="text-xs font-bold"
                 style={{

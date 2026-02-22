@@ -78,7 +78,9 @@ export function usePullToRefresh({
   const pullProgress = Math.min(pullDistance / threshold, 1)
 
   const refresh = useCallback(async () => {
-    if (isRefreshing) {return}
+    if (isRefreshing) {
+      return
+    }
 
     setIsRefreshing(true)
     if (enableHaptic) {
@@ -100,10 +102,14 @@ export function usePullToRefresh({
   // Use native event listeners with { passive: false } to allow preventDefault
   useEffect(() => {
     const container = containerRef.current
-    if (!container) {return}
+    if (!container) {
+      return
+    }
 
     const handleTouchStart = (e: TouchEvent) => {
-      if (disabled || isRefreshing) {return}
+      if (disabled || isRefreshing) {
+        return
+      }
 
       // Only start pull if at top of scroll
       if (container.scrollTop <= 0) {
@@ -114,7 +120,9 @@ export function usePullToRefresh({
     }
 
     const handleTouchMove = (e: TouchEvent) => {
-      if (disabled || isRefreshing || !isPulling.current) {return}
+      if (disabled || isRefreshing || !isPulling.current) {
+        return
+      }
 
       if (container.scrollTop > 0) {
         isPulling.current = false
@@ -146,7 +154,9 @@ export function usePullToRefresh({
     }
 
     const handleTouchEnd = async () => {
-      if (disabled || isRefreshing || !isPulling.current) {return}
+      if (disabled || isRefreshing || !isPulling.current) {
+        return
+      }
 
       isPulling.current = false
       const currentPullDistance = pullDistanceRef.current

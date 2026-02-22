@@ -945,7 +945,10 @@ export type StudentFormValues = Omit<
 > & {
   studentCode?: string // Optional - auto-generated if not provided
 }
-export type ParentFormValues = Omit<Parent, 'id' | 'createdAt' | 'updatedAt' | 'studentIds' | 'createdBy'>
+export type ParentFormValues = Omit<
+  Parent,
+  'id' | 'createdAt' | 'updatedAt' | 'studentIds' | 'createdBy'
+>
 export type StudentPaymentFormValues = Omit<StudentPayment, 'id' | 'createdAt' | 'createdBy'>
 export type ExpenseFormValues = Omit<Expense, 'id' | 'createdAt' | 'createdBy'>
 export type ClassEventFormValues = Omit<ClassEvent, 'id' | 'createdAt' | 'createdBy'>

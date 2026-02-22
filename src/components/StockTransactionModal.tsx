@@ -1,6 +1,17 @@
 import { useState, memo } from 'react'
 import { useModalAccessibility } from '@/hooks/useModalAccessibility'
-import { X, Save, TrendingUp, TrendingDown, AlertCircle, Package, FileText, DollarSign, Hash, ClipboardList } from 'lucide-react'
+import {
+  X,
+  Save,
+  TrendingUp,
+  TrendingDown,
+  AlertCircle,
+  Package,
+  FileText,
+  DollarSign,
+  Hash,
+  ClipboardList,
+} from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAddStockTransaction } from '@/hooks/useInventory'
 import { useAuth } from '@/hooks/useAuth'
@@ -21,17 +32,31 @@ function StockTransactionModal({ item, type, onClose }: StockTransactionModalPro
   const { user } = useAuth()
   const addTransaction = useAddStockTransaction()
   const { config } = useSystemConfig()
-  const { primaryCurrency, showBothCurrencies, toEur, toBgn, format: formatCurrency } = useCurrencyFormatter()
+  const {
+    primaryCurrency,
+    showBothCurrencies,
+    toEur,
+    toBgn,
+    format: formatCurrency,
+  } = useCurrencyFormatter()
 
   // Get default reasons from config
-  const inReasons = config.stockReasons.filter(r =>
-    ['Покупка от доставчик', 'Инвентаризация', 'Друго'].includes(r) || !['Продажба на ученик', 'Брак'].includes(r)
+  const inReasons = config.stockReasons.filter(
+    (r) =>
+      ['Покупка от доставчик', 'Инвентаризация', 'Друго'].includes(r) ||
+      !['Продажба на ученик', 'Брак'].includes(r)
   )
-  const outReasons = config.stockReasons.filter(r =>
-    ['Продажба на ученик', 'Брак', 'Инвентаризация', 'Друго'].includes(r) || !['Покупка от доставчик'].includes(r)
+  const outReasons = config.stockReasons.filter(
+    (r) =>
+      ['Продажба на ученик', 'Брак', 'Инвентаризация', 'Друго'].includes(r) ||
+      !['Покупка от доставчик'].includes(r)
   )
   const defaultInReason = inReasons[0] || config.stockReasons[0] || 'Покупка от доставчик'
-  const defaultOutReason = outReasons.find(r => r === 'Продажба на ученик') || outReasons[0] || config.stockReasons[0] || 'Продажба на ученик'
+  const defaultOutReason =
+    outReasons.find((r) => r === 'Продажба на ученик') ||
+    outReasons[0] ||
+    config.stockReasons[0] ||
+    'Продажба на ученик'
 
   const defaultPrice = type === 'IN' ? item?.purchasePrice : item?.salePrice
 
@@ -41,7 +66,7 @@ function StockTransactionModal({ item, type, onClose }: StockTransactionModalPro
     quantity: 1,
     pricePerUnit: defaultPrice,
     totalPrice: defaultPrice * 1,
-    reason: (type === 'IN' ? defaultInReason : defaultOutReason),
+    reason: type === 'IN' ? defaultInReason : defaultOutReason,
     notes: '',
   })
 
@@ -141,11 +166,16 @@ function StockTransactionModal({ item, type, onClose }: StockTransactionModalPro
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-6 max-h-[calc(100vh-200px)] overflow-y-auto">
+        <form
+          onSubmit={handleSubmit}
+          className="p-6 space-y-6 max-h-[calc(100vh-200px)] overflow-y-auto"
+        >
           {/* Current Stock Info Section */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-3">
-              <div className={`w-8 h-8 bg-${accentColor}-100 rounded-lg flex items-center justify-center`}>
+              <div
+                className={`w-8 h-8 bg-${accentColor}-100 rounded-lg flex items-center justify-center`}
+              >
                 <Package className={`w-4 h-4 text-${accentColor}-600`} />
               </div>
               <h3 className="font-semibold text-gray-900">Информация за наличност</h3>
@@ -154,23 +184,26 @@ function StockTransactionModal({ item, type, onClose }: StockTransactionModalPro
               <div className="grid grid-cols-2 gap-6">
                 <div className="text-center p-4 bg-gray-50 rounded-xl">
                   <p className="text-sm text-gray-600 mb-1">Текуща наличност</p>
-                  <p className="text-3xl font-bold text-gray-900">{item?.currentStock} <span className="text-lg font-normal text-gray-500">бр.</span></p>
+                  <p className="text-3xl font-bold text-gray-900">
+                    {item?.currentStock}{' '}
+                    <span className="text-lg font-normal text-gray-500">бр.</span>
+                  </p>
                 </div>
-                <div className={`text-center p-4 rounded-xl ${
-                  isOutOfStock
-                    ? 'bg-red-50'
-                    : isLowStock
-                      ? 'bg-orange-50'
-                      : 'bg-green-50'
-                }`}>
+                <div
+                  className={`text-center p-4 rounded-xl ${
+                    isOutOfStock ? 'bg-red-50' : isLowStock ? 'bg-orange-50' : 'bg-green-50'
+                  }`}
+                >
                   <p className="text-sm text-gray-600 mb-1">След операцията</p>
-                  <p className={`text-3xl font-bold ${
-                    isOutOfStock
-                      ? 'text-red-600'
-                      : isLowStock
-                        ? 'text-orange-600'
-                        : 'text-green-600'
-                  }`}>
+                  <p
+                    className={`text-3xl font-bold ${
+                      isOutOfStock
+                        ? 'text-red-600'
+                        : isLowStock
+                          ? 'text-orange-600'
+                          : 'text-green-600'
+                    }`}
+                  >
                     {newStock} <span className="text-lg font-normal opacity-70">бр.</span>
                   </p>
                 </div>
@@ -313,15 +346,23 @@ function StockTransactionModal({ item, type, onClose }: StockTransactionModalPro
           </div>
 
           {/* Total Price Banner */}
-          <div className={`bg-gradient-to-br ${type === 'IN' ? 'from-green-50 to-emerald-50 border-green-200' : 'from-orange-50 to-amber-50 border-orange-200'} rounded-2xl border p-5`}>
+          <div
+            className={`bg-gradient-to-br ${type === 'IN' ? 'from-green-50 to-emerald-50 border-green-200' : 'from-orange-50 to-amber-50 border-orange-200'} rounded-2xl border p-5`}
+          >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 ${type === 'IN' ? 'bg-green-100' : 'bg-orange-100'} rounded-xl flex items-center justify-center`}>
-                  <DollarSign className={`w-5 h-5 ${type === 'IN' ? 'text-green-600' : 'text-orange-600'}`} />
+                <div
+                  className={`w-10 h-10 ${type === 'IN' ? 'bg-green-100' : 'bg-orange-100'} rounded-xl flex items-center justify-center`}
+                >
+                  <DollarSign
+                    className={`w-5 h-5 ${type === 'IN' ? 'text-green-600' : 'text-orange-600'}`}
+                  />
                 </div>
                 <span className="text-gray-700 font-medium">Обща стойност</span>
               </div>
-              <p className={`text-2xl font-bold ${type === 'IN' ? 'text-green-600' : 'text-orange-600'}`}>
+              <p
+                className={`text-2xl font-bold ${type === 'IN' ? 'text-green-600' : 'text-orange-600'}`}
+              >
                 {formatCurrency(totalPrice)}
               </p>
             </div>
@@ -348,7 +389,9 @@ function StockTransactionModal({ item, type, onClose }: StockTransactionModalPro
                 }
               >
                 {config.stockReasons.map((reason) => (
-                  <option key={reason} value={reason}>{reason}</option>
+                  <option key={reason} value={reason}>
+                    {reason}
+                  </option>
                 ))}
               </select>
             </div>
@@ -377,7 +420,9 @@ function StockTransactionModal({ item, type, onClose }: StockTransactionModalPro
           {/* Summary Section */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-3">
-              <div className={`w-8 h-8 ${type === 'IN' ? 'bg-green-100' : 'bg-orange-100'} rounded-lg flex items-center justify-center`}>
+              <div
+                className={`w-8 h-8 ${type === 'IN' ? 'bg-green-100' : 'bg-orange-100'} rounded-lg flex items-center justify-center`}
+              >
                 {type === 'IN' ? (
                   <TrendingUp className={`w-4 h-4 text-green-600`} />
                 ) : (
@@ -389,7 +434,9 @@ function StockTransactionModal({ item, type, onClose }: StockTransactionModalPro
             <div className="p-5 space-y-3">
               <div className="flex justify-between text-sm">
                 <span className="text-gray-600">Операция:</span>
-                <span className={`font-medium ${type === 'IN' ? 'text-green-600' : 'text-orange-600'}`}>
+                <span
+                  className={`font-medium ${type === 'IN' ? 'text-green-600' : 'text-orange-600'}`}
+                >
                   {type === 'IN' ? 'Добавяне (+)' : 'Изписване (-)'}
                 </span>
               </div>
@@ -403,13 +450,15 @@ function StockTransactionModal({ item, type, onClose }: StockTransactionModalPro
               </div>
               <div className="flex justify-between text-lg font-bold border-t border-gray-200 pt-3">
                 <span className="text-gray-900">Нова наличност:</span>
-                <span className={`${
-                  isOutOfStock
-                    ? 'text-red-600'
-                    : isLowStock
-                      ? 'text-orange-600'
-                      : 'text-green-600'
-                }`}>
+                <span
+                  className={`${
+                    isOutOfStock
+                      ? 'text-red-600'
+                      : isLowStock
+                        ? 'text-orange-600'
+                        : 'text-green-600'
+                  }`}
+                >
                   {newStock} бр.
                 </span>
               </div>

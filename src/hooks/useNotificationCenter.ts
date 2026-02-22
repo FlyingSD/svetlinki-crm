@@ -135,10 +135,7 @@ export function useNotificationCenter(
   }, [user, maxNotifications, filterTypes, refreshKey])
 
   // Computed: unread notifications
-  const unreadNotifications = useMemo(
-    () => notifications.filter((n) => !n.isRead),
-    [notifications]
-  )
+  const unreadNotifications = useMemo(() => notifications.filter((n) => !n.isRead), [notifications])
 
   // Computed: unread count
   const unreadCount = useMemo(() => unreadNotifications.length, [unreadNotifications])
@@ -151,7 +148,9 @@ export function useNotificationCenter(
    */
   const markAsRead = useCallback(
     async (notificationId: string): Promise<void> => {
-      if (!user) {return}
+      if (!user) {
+        return
+      }
 
       try {
         const notificationRef = doc(db, COLLECTIONS.NOTIFICATIONS, notificationId)
@@ -171,7 +170,9 @@ export function useNotificationCenter(
    * Mark all notifications as read
    */
   const markAllAsRead = useCallback(async (): Promise<void> => {
-    if (!user || unreadNotifications.length === 0) {return}
+    if (!user || unreadNotifications.length === 0) {
+      return
+    }
 
     try {
       const batch = writeBatch(db)

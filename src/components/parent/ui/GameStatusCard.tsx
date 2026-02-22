@@ -33,9 +33,7 @@ export function GameStatusCard({
   streak,
   loggedToday,
 }: GameStatusCardProps) {
-  const progressPercent = totalLessons > 0
-    ? Math.round((currentLesson / totalLessons) * 100)
-    : 0
+  const progressPercent = totalLessons > 0 ? Math.round((currentLesson / totalLessons) * 100) : 0
 
   return (
     <div
@@ -99,9 +97,7 @@ export function GameStatusCard({
           >
             <AnimatedNumber value={tokens} /> <span className="token-coin">🪙</span>
           </motion.div>
-          <div className="sv-label mt-1 sv-text-progress">
-            БАЛАНС
-          </div>
+          <div className="sv-label mt-1 sv-text-progress">БАЛАНС</div>
           {pendingTokens > 0 && (
             <motion.div
               className="sv-body text-xs sv-text-progress mt-1"
@@ -118,9 +114,12 @@ export function GameStatusCard({
       <div className="space-y-2">
         <div className="sv-body flex justify-between text-xs font-semibold text-white/90">
           <span>
-            Урок <span className="sv-number">{currentLesson}</span> от <span className="sv-number">{totalLessons}</span>
+            Урок <span className="sv-number">{currentLesson}</span> от{' '}
+            <span className="sv-number">{totalLessons}</span>
           </span>
-          <span><span className="sv-number">{progressPercent}%</span> завършени</span>
+          <span>
+            <span className="sv-number">{progressPercent}%</span> завършени
+          </span>
         </div>
         <div className="sv-progress">
           <motion.div

@@ -63,18 +63,20 @@ export default function GroupsPage() {
   // Pull-to-refresh
   const { isRefreshing, pullDistance, pullProgress, containerRef } = usePullToRefresh({
     onRefresh: async () => {
-      await new Promise(resolve => setTimeout(resolve, 500))
+      await new Promise((resolve) => setTimeout(resolve, 500))
     },
     disabled: loading,
   })
 
   // Handle highlight parameter from notification navigation
   useEffect(() => {
-    if (loading || highlightProcessed.current) {return}
+    if (loading || highlightProcessed.current) {
+      return
+    }
 
     const highlightId = searchParams.get('highlight')
     if (highlightId && groups && groups.length > 0) {
-      const groupToHighlight = groups.find(g => g.id === highlightId)
+      const groupToHighlight = groups.find((g) => g.id === highlightId)
       if (groupToHighlight) {
         // Open the group edit modal
         setEditingGroup(groupToHighlight)
@@ -213,20 +215,21 @@ export default function GroupsPage() {
 
   // Get students not in this group (for add student dropdown)
   const getAvailableStudentsForGroup = (groupName: string) => {
-    const availableStudents = students?.filter(
-      (s) => s.group !== groupName && !s.isDeleted && s.status === 'active'
-    ) || []
+    const availableStudents =
+      students?.filter((s) => s.group !== groupName && !s.isDeleted && s.status === 'active') || []
 
-    if (!addStudentSearchTerm) {return availableStudents.slice(0, 10)} // Show first 10 by default
+    if (!addStudentSearchTerm) {
+      return availableStudents.slice(0, 10)
+    } // Show first 10 by default
 
     const term = addStudentSearchTerm.toLowerCase()
-    return availableStudents.filter((s) =>
-      s.name.toLowerCase().includes(term)
-    ).slice(0, 10)
+    return availableStudents.filter((s) => s.name.toLowerCase().includes(term)).slice(0, 10)
   }
 
   const formatSchedule = (schedule?: Group['schedule']) => {
-    if (!schedule || schedule.length === 0) {return null}
+    if (!schedule || schedule.length === 0) {
+      return null
+    }
     return schedule.map((s) => `${s.dayOfWeek.slice(0, 3)} ${s.startTime}`).join(', ')
   }
 
@@ -243,10 +246,16 @@ export default function GroupsPage() {
   }
 
   const getCapacityColor = (current: number, max: number) => {
-    if (!max) {return 'bg-gray-400'}
+    if (!max) {
+      return 'bg-gray-400'
+    }
     const ratio = current / max
-    if (ratio >= 1) {return 'bg-red-500'}
-    if (ratio >= 0.8) {return 'bg-amber-500'}
+    if (ratio >= 1) {
+      return 'bg-red-500'
+    }
+    if (ratio >= 0.8) {
+      return 'bg-amber-500'
+    }
     return 'bg-emerald-500'
   }
 
@@ -267,10 +276,7 @@ export default function GroupsPage() {
   }
 
   return (
-    <div
-      ref={containerRef}
-      className="min-h-screen p-4 md:p-6 relative"
-    >
+    <div ref={containerRef} className="min-h-screen p-4 md:p-6 relative">
       <PullToRefreshIndicator
         progress={pullProgress}
         isRefreshing={isRefreshing}
@@ -303,15 +309,23 @@ export default function GroupsPage() {
           }`}
         >
           <div className="flex items-center gap-2 mb-2">
-            <Users className={`w-5 h-5 ${activeFilter === 'all' ? 'text-blue-200' : 'text-gray-500'}`} />
-            <span className={`text-sm font-medium ${activeFilter === 'all' ? 'text-blue-100' : 'text-gray-500'}`}>
+            <Users
+              className={`w-5 h-5 ${activeFilter === 'all' ? 'text-blue-200' : 'text-gray-500'}`}
+            />
+            <span
+              className={`text-sm font-medium ${activeFilter === 'all' ? 'text-blue-100' : 'text-gray-500'}`}
+            >
               Всички
             </span>
           </div>
-          <p className={`text-2xl font-bold ${activeFilter === 'all' ? 'text-gray-900' : 'text-gray-900'}`}>
+          <p
+            className={`text-2xl font-bold ${activeFilter === 'all' ? 'text-gray-900' : 'text-gray-900'}`}
+          >
             {stats.total}
           </p>
-          <p className={`text-xs ${activeFilter === 'all' ? 'text-blue-200' : 'text-gray-400'}`}>групи</p>
+          <p className={`text-xs ${activeFilter === 'all' ? 'text-blue-200' : 'text-gray-400'}`}>
+            групи
+          </p>
         </button>
 
         {/* Active Groups */}
@@ -324,15 +338,25 @@ export default function GroupsPage() {
           }`}
         >
           <div className="flex items-center gap-2 mb-2">
-            <CheckCircle className={`w-5 h-5 ${activeFilter === 'active' ? 'text-emerald-200' : 'text-gray-500'}`} />
-            <span className={`text-sm font-medium ${activeFilter === 'active' ? 'text-emerald-100' : 'text-gray-500'}`}>
+            <CheckCircle
+              className={`w-5 h-5 ${activeFilter === 'active' ? 'text-emerald-200' : 'text-gray-500'}`}
+            />
+            <span
+              className={`text-sm font-medium ${activeFilter === 'active' ? 'text-emerald-100' : 'text-gray-500'}`}
+            >
               Активни
             </span>
           </div>
-          <p className={`text-2xl font-bold ${activeFilter === 'active' ? 'text-gray-900' : 'text-gray-900'}`}>
+          <p
+            className={`text-2xl font-bold ${activeFilter === 'active' ? 'text-gray-900' : 'text-gray-900'}`}
+          >
             {stats.active}
           </p>
-          <p className={`text-xs ${activeFilter === 'active' ? 'text-emerald-200' : 'text-gray-400'}`}>групи</p>
+          <p
+            className={`text-xs ${activeFilter === 'active' ? 'text-emerald-200' : 'text-gray-400'}`}
+          >
+            групи
+          </p>
         </button>
 
         {/* Today */}
@@ -345,15 +369,25 @@ export default function GroupsPage() {
           }`}
         >
           <div className="flex items-center gap-2 mb-2">
-            <Calendar className={`w-5 h-5 ${activeFilter === 'today' ? 'text-purple-200' : 'text-gray-500'}`} />
-            <span className={`text-sm font-medium ${activeFilter === 'today' ? 'text-purple-100' : 'text-gray-500'}`}>
+            <Calendar
+              className={`w-5 h-5 ${activeFilter === 'today' ? 'text-purple-200' : 'text-gray-500'}`}
+            />
+            <span
+              className={`text-sm font-medium ${activeFilter === 'today' ? 'text-purple-100' : 'text-gray-500'}`}
+            >
               Днес
             </span>
           </div>
-          <p className={`text-2xl font-bold ${activeFilter === 'today' ? 'text-gray-900' : 'text-gray-900'}`}>
+          <p
+            className={`text-2xl font-bold ${activeFilter === 'today' ? 'text-gray-900' : 'text-gray-900'}`}
+          >
             {stats.today}
           </p>
-          <p className={`text-xs ${activeFilter === 'today' ? 'text-purple-200' : 'text-gray-400'}`}>имат час</p>
+          <p
+            className={`text-xs ${activeFilter === 'today' ? 'text-purple-200' : 'text-gray-400'}`}
+          >
+            имат час
+          </p>
         </button>
 
         {/* Monthly Revenue */}
@@ -433,10 +467,7 @@ export default function GroupsPage() {
                     </button>
                     {openDropdown === group.id && (
                       <>
-                        <div
-                          className="fixed inset-0 z-10"
-                          onClick={() => setOpenDropdown(null)}
-                        />
+                        <div className="fixed inset-0 z-10" onClick={() => setOpenDropdown(null)} />
                         <div className="absolute right-0 top-full mt-1 w-48 bg-white border border-cream-400 rounded-xl shadow-xl z-20 py-1">
                           <button
                             onClick={() => handleViewStudents(group.name)}
@@ -498,13 +529,13 @@ export default function GroupsPage() {
                   <div className="flex items-center gap-2">
                     <Users className="w-4 h-4 text-gray-500" />
                     <span className="text-gray-900 font-medium">{group.currentStudents}</span>
-                    {group.capacity && (
-                      <span className="text-gray-400">/ {group.capacity}</span>
-                    )}
+                    {group.capacity && <span className="text-gray-400">/ {group.capacity}</span>}
                     <span className="text-gray-400 text-sm">ученика</span>
                   </div>
                   <div className="text-right">
-                    <span className="text-amber-400 font-semibold">{formatCurrency(group.price ?? 0)}</span>
+                    <span className="text-amber-400 font-semibold">
+                      {formatCurrency(group.price ?? 0)}
+                    </span>
                     <span className="text-gray-400 text-sm">/мес</span>
                   </div>
                 </div>
@@ -514,7 +545,9 @@ export default function GroupsPage() {
                   <div className="w-full bg-cream-100 rounded-full h-1.5">
                     <div
                       className={`h-1.5 rounded-full transition-all ${getCapacityColor(group.currentStudents, group.capacity)}`}
-                      style={{ width: `${Math.min((group.currentStudents / group.capacity) * 100, 100)}%` }}
+                      style={{
+                        width: `${Math.min((group.currentStudents / group.capacity) * 100, 100)}%`,
+                      }}
                     />
                   </div>
                 )}
@@ -541,7 +574,9 @@ export default function GroupsPage() {
                   <div className="relative flex-1">
                     <button
                       onClick={() => {
-                        setOpenAddStudentDropdown(openAddStudentDropdown === group.id ? null : group.id)
+                        setOpenAddStudentDropdown(
+                          openAddStudentDropdown === group.id ? null : group.id
+                        )
                         setAddStudentSearchTerm('')
                       }}
                       className="w-full bg-cream-100 hover:bg-cream-200 text-gray-900 py-2.5 rounded-xl text-sm font-medium transition flex items-center justify-center gap-2"
@@ -578,7 +613,9 @@ export default function GroupsPage() {
                           <div className="max-h-48 overflow-y-auto">
                             {getAvailableStudentsForGroup(group.name).length === 0 ? (
                               <div className="p-4 text-center text-gray-500 text-sm">
-                                {addStudentSearchTerm ? 'Няма намерени ученици' : 'Няма налични ученици'}
+                                {addStudentSearchTerm
+                                  ? 'Няма намерени ученици'
+                                  : 'Няма налични ученици'}
                               </div>
                             ) : (
                               getAvailableStudentsForGroup(group.name).map((student) => (
@@ -591,9 +628,13 @@ export default function GroupsPage() {
                                     {student.name.charAt(0)}
                                   </div>
                                   <div className="flex-1 min-w-0">
-                                    <p className="font-medium text-gray-900 text-sm truncate">{student.name}</p>
+                                    <p className="font-medium text-gray-900 text-sm truncate">
+                                      {student.name}
+                                    </p>
                                     {student.group && (
-                                      <p className="text-xs text-gray-500 truncate">Сега в: {student.group}</p>
+                                      <p className="text-xs text-gray-500 truncate">
+                                        Сега в: {student.group}
+                                      </p>
                                     )}
                                   </div>
                                   <Plus className="w-4 h-4 text-blue-500" />

@@ -55,20 +55,19 @@ export default function InventoryPage() {
     await new Promise((resolve) => setTimeout(resolve, 800))
   }, [])
 
-  const {
-    containerRef,
-    pullProgress,
-    isRefreshing,
-    pullDistance,
-  } = usePullToRefresh({ onRefresh: handleRefresh })
+  const { containerRef, pullProgress, isRefreshing, pullDistance } = usePullToRefresh({
+    onRefresh: handleRefresh,
+  })
 
   // Handle highlight parameter from notification navigation
   useEffect(() => {
-    if (loading || highlightProcessed.current) {return}
+    if (loading || highlightProcessed.current) {
+      return
+    }
 
     const highlightId = searchParams.get('highlight')
     if (highlightId && inventory && inventory.length > 0) {
-      const itemToHighlight = inventory.find(item => item.id === highlightId)
+      const itemToHighlight = inventory.find((item) => item.id === highlightId)
       if (itemToHighlight) {
         // Open the inventory item edit modal
         setEditingItem(itemToHighlight)
@@ -166,10 +165,7 @@ export default function InventoryPage() {
   const hasActiveFilters = searchTerm || categoryFilter !== 'all'
 
   return (
-    <div
-      ref={containerRef}
-      className="p-6 space-y-6 animate-fade-in relative"
-    >
+    <div ref={containerRef} className="p-6 space-y-6 animate-fade-in relative">
       <PullToRefreshIndicator
         progress={pullProgress}
         isRefreshing={isRefreshing}
@@ -471,7 +467,9 @@ export default function InventoryPage() {
 
                 {/* Status */}
                 <div className="pt-3 border-t border-gray-100">
-                  <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${status?.color}`}>
+                  <span
+                    className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${status?.color}`}
+                  >
                     {status?.text}
                   </span>
                 </div>

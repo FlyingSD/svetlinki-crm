@@ -69,7 +69,9 @@ export function useCurrencyFormatter() {
    */
   const toEur = useCallback(
     (bgn: number) => {
-      if (bgn < 0) {return 0}
+      if (bgn < 0) {
+        return 0
+      }
       return Number((bgn / bgnToEurRate).toFixed(2))
     },
     [bgnToEurRate]
@@ -80,7 +82,9 @@ export function useCurrencyFormatter() {
    */
   const toBgn = useCallback(
     (eur: number) => {
-      if (eur < 0) {return 0}
+      if (eur < 0) {
+        return 0
+      }
       return Number((eur * bgnToEurRate).toFixed(2))
     },
     [bgnToEurRate]

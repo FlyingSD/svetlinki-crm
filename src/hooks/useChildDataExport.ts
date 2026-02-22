@@ -369,7 +369,12 @@ export function useChildDataExport() {
       // Get the body of the iframe
       const content = iframeDoc.body
 
-      console.log('[GDPR Export] Content dimensions:', content.scrollWidth, 'x', content.scrollHeight)
+      console.log(
+        '[GDPR Export] Content dimensions:',
+        content.scrollWidth,
+        'x',
+        content.scrollHeight
+      )
 
       // Capture with html2canvas
       const canvas = await html2canvas(content, {
@@ -409,8 +414,15 @@ export function useChildDataExport() {
           position = 10
         }
 
-        pdf.addImage(imgData, 'JPEG', 10, position - (pageCount * (pdfHeight - 20)), imgWidth, imgHeight)
-        heightLeft -= (pdfHeight - 20)
+        pdf.addImage(
+          imgData,
+          'JPEG',
+          10,
+          position - pageCount * (pdfHeight - 20),
+          imgWidth,
+          imgHeight
+        )
+        heightLeft -= pdfHeight - 20
         pageCount++
       }
 

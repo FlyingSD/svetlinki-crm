@@ -1,6 +1,17 @@
 import { useState, useEffect } from 'react'
 import { useModalAccessibility } from '@/hooks/useModalAccessibility'
-import { X, Plus, Trash2, Save, FileText, User, Building2, Calendar, CreditCard, Percent } from 'lucide-react'
+import {
+  X,
+  Plus,
+  Trash2,
+  Save,
+  FileText,
+  User,
+  Building2,
+  Calendar,
+  CreditCard,
+  Percent,
+} from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAddInvoice, useUpdateInvoice } from '@/hooks/useInvoices'
 import { useSystemConfig } from '@/hooks/useSystemConfig'
@@ -37,10 +48,15 @@ export default function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
   const addInvoice = useAddInvoice()
   const updateInvoice = useUpdateInvoice()
   const { config } = useSystemConfig()
-  const { primaryCurrency, showBothCurrencies, toEur, format: formatCurrency } = useCurrencyFormatter()
+  const {
+    primaryCurrency,
+    showBothCurrencies,
+    toEur,
+    format: formatCurrency,
+  } = useCurrencyFormatter()
 
   // Filter payment methods for invoices (exclude 'Фактура' from payment methods)
-  const invoicePaymentMethods = config.paymentMethods.filter(m => m !== 'Фактура')
+  const invoicePaymentMethods = config.paymentMethods.filter((m) => m !== 'Фактура')
 
   const [formData, setFormData] = useState<InvoiceFormValues>({
     type: 'Фактура',
@@ -123,7 +139,9 @@ export default function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
   }
 
   const removeItem = (index: number) => {
-    if (formData.items.length === 1) {return}
+    if (formData.items.length === 1) {
+      return
+    }
     const newItems = formData?.items.filter((_, i) => i !== index)
     setFormData({ ...formData, items: newItems })
   }
@@ -204,14 +222,13 @@ export default function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
                 {invoice ? 'Редактиране на документ' : 'Нов документ'}
               </h2>
               <p className="text-white/80 text-sm">
-                {invoice ? 'Променете данните за документа' : 'Създайте нова фактура, касова бележка или разписка'}
+                {invoice
+                  ? 'Променете данните за документа'
+                  : 'Създайте нова фактура, касова бележка или разписка'}
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-white/20 rounded-xl transition-colors"
-          >
+          <button onClick={onClose} className="p-2 hover:bg-white/20 rounded-xl transition-colors">
             <X className="w-6 h-6 text-white" />
           </button>
         </div>
@@ -221,7 +238,6 @@ export default function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
           <div className="p-6 space-y-4">
             {/* Bento Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-
               {/* Document Type */}
               <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
                 <div className="flex items-center gap-2 mb-4">
@@ -324,7 +340,9 @@ export default function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
 
                 {formData.clientType === 'Фирма' && (
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">ЕИК/БУЛСТАТ</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      ЕИК/БУЛСТАТ
+                    </label>
                     <input
                       type="text"
                       className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all bg-gray-50"
@@ -390,7 +408,9 @@ export default function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
                   <div key={index} className="p-4 bg-gray-50 rounded-xl border border-gray-200">
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
                       <div className="md:col-span-5">
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Описание *</label>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">
+                          Описание *
+                        </label>
                         <input
                           type="text"
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all bg-white"
@@ -401,7 +421,9 @@ export default function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
                       </div>
 
                       <div className="md:col-span-2">
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Количество</label>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">
+                          Количество
+                        </label>
                         <input
                           type="number"
                           min="1"
@@ -415,7 +437,9 @@ export default function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
                       </div>
 
                       <div className="md:col-span-2">
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Ед. цена ({primaryCurrency})</label>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">
+                          Ед. цена ({primaryCurrency})
+                        </label>
                         <input
                           type="number"
                           min="0"
@@ -429,7 +453,9 @@ export default function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
                       </div>
 
                       <div className="md:col-span-2">
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Стойност</label>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">
+                          Стойност
+                        </label>
                         <input
                           type="text"
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-gray-100 text-gray-700 font-medium"
@@ -467,21 +493,33 @@ export default function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
                   <span className="text-gray-600">Сума без ДДС:</span>
                   <span className="font-medium">
                     {formatCurrency(subtotal)}
-                    {showBothCurrencies && <span className="text-gray-500 ml-1">({formatCurrency(toEur(subtotal), 'EUR')})</span>}
+                    {showBothCurrencies && (
+                      <span className="text-gray-500 ml-1">
+                        ({formatCurrency(toEur(subtotal), 'EUR')})
+                      </span>
+                    )}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-600">ДДС ({formData?.vatRate}%):</span>
                   <span className="font-medium">
                     {formatCurrency(vatAmount)}
-                    {showBothCurrencies && <span className="text-gray-500 ml-1">({formatCurrency(toEur(vatAmount), 'EUR')})</span>}
+                    {showBothCurrencies && (
+                      <span className="text-gray-500 ml-1">
+                        ({formatCurrency(toEur(vatAmount), 'EUR')})
+                      </span>
+                    )}
                   </span>
                 </div>
                 <div className="flex justify-between text-lg font-bold border-t border-indigo-300 pt-3 mt-2">
                   <span className="text-indigo-900">ОБЩО:</span>
                   <span className="text-indigo-600">
                     {formatCurrency(total)}
-                    {showBothCurrencies && <span className="text-gray-500 text-sm ml-1">({formatCurrency(toEur(total), 'EUR')})</span>}
+                    {showBothCurrencies && (
+                      <span className="text-gray-500 text-sm ml-1">
+                        ({formatCurrency(toEur(total), 'EUR')})
+                      </span>
+                    )}
                   </span>
                 </div>
               </div>
@@ -508,7 +546,9 @@ export default function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
                   }
                 >
                   {invoicePaymentMethods.map((method) => (
-                    <option key={method} value={method}>{method}</option>
+                    <option key={method} value={method}>
+                      {method}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -525,7 +565,9 @@ export default function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
                   type="date"
                   className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all bg-gray-50"
                   value={formatDate(formData?.issueDate, 'yyyy-MM-dd')}
-                  onChange={(e) => setFormData({ ...formData, issueDate: new Date(e?.target.value) })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, issueDate: new Date(e?.target.value) })
+                  }
                 />
               </div>
 
@@ -574,7 +616,9 @@ export default function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
                       setFormData({ ...formData, vatRate: parseFloat(e?.target.value) || 0 })
                     }
                   />
-                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 font-medium">%</span>
+                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 font-medium">
+                    %
+                  </span>
                 </div>
                 <p className="text-xs text-gray-500 mt-2">Стандартна ставка за България: 20%</p>
               </div>

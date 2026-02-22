@@ -73,7 +73,7 @@ export default function AssignHomeworkModal({
 
   // Calculate potential tokens
   const tokensPerRow = settings?.tokensPerHomeworkRow || 1
-  const activeStudentsCount = groupStudents?.filter(s => s.status === 'active').length || 0
+  const activeStudentsCount = groupStudents?.filter((s) => s.status === 'active').length || 0
   const potentialTokens = homeworkRows * tokensPerRow * activeStudentsCount
 
   // Reset form when modal opens
@@ -104,7 +104,7 @@ export default function AssignHomeworkModal({
       return
     }
 
-    const activeStudents = groupStudents?.filter(s => s.status === 'active') || []
+    const activeStudents = groupStudents?.filter((s) => s.status === 'active') || []
     if (activeStudents.length === 0) {
       toast.error('Няма активни ученици в избраната група')
       return
@@ -158,7 +158,9 @@ export default function AssignHomeworkModal({
     }
   }
 
-  if (!isOpen) {return null}
+  if (!isOpen) {
+    return null
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
@@ -295,9 +297,7 @@ export default function AssignHomeworkModal({
                   {activeStudentsCount} ученика × {homeworkRows} реда = до {potentialTokens} токена
                 </span>
               </div>
-              <p className="text-xs text-orange-600 mt-1">
-                + streak бонуси при редовно решаване
-              </p>
+              <p className="text-xs text-orange-600 mt-1">+ streak бонуси при редовно решаване</p>
             </div>
           )}
         </div>
@@ -312,7 +312,9 @@ export default function AssignHomeworkModal({
           </button>
           <button
             onClick={handleSubmit}
-            disabled={isSubmitting || !selectedGroupId || !description.trim() || activeStudentsCount === 0}
+            disabled={
+              isSubmitting || !selectedGroupId || !description.trim() || activeStudentsCount === 0
+            }
             className="flex items-center gap-2 px-6 py-2 bg-orange-500 text-white rounded-xl hover:bg-orange-600 transition disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Save className="w-5 h-5" />

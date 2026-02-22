@@ -24,9 +24,13 @@ class PluginManager {
         console.log(`Plugin registered route: ${path}`)
       },
       notify: (message: string, type: 'success' | 'error' | 'info') => {
-        if (type === 'success') {toast?.success(message)}
-        else if (type === 'error') {toast?.error(message)}
-        else {toast(message)}
+        if (type === 'success') {
+          toast?.success(message)
+        } else if (type === 'error') {
+          toast?.error(message)
+        } else {
+          toast(message)
+        }
       },
       storage: {
         get: (key: string) => {

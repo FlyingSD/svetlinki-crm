@@ -106,7 +106,9 @@ export default function GameSettingsModal({ isOpen, onClose }: GameSettingsModal
     onClose()
   }
 
-  if (!isOpen) {return null}
+  if (!isOpen) {
+    return null
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
@@ -386,10 +388,7 @@ export default function GameSettingsModal({ isOpen, onClose }: GameSettingsModal
             По подразбиране
           </button>
           <div className="flex items-center gap-2">
-            <button
-              onClick={onClose}
-              className="px-4 py-2 text-gray-600 hover:text-gray-900"
-            >
+            <button onClick={onClose} className="px-4 py-2 text-gray-600 hover:text-gray-900">
               Отказ
             </button>
             <button

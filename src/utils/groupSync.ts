@@ -3,7 +3,15 @@
  * Automatically updates group.currentStudents when students are added/removed/moved
  */
 
-import { updateDoc, increment, writeBatch, collection, query, where, getDocs } from 'firebase/firestore'
+import {
+  updateDoc,
+  increment,
+  writeBatch,
+  collection,
+  query,
+  where,
+  getDocs,
+} from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { COLLECTIONS } from '@/lib/collections'
 
@@ -12,7 +20,9 @@ import { COLLECTIONS } from '@/lib/collections'
  * @param groupId - Group ID (can be group name like "Група 1")
  */
 export async function incrementGroupCount(groupId: string) {
-  if (!groupId) {return}
+  if (!groupId) {
+    return
+  }
 
   try {
     // Find group document by name
@@ -23,7 +33,7 @@ export async function incrementGroupCount(groupId: string) {
     if (!snapshot.empty) {
       const groupDoc = snapshot.docs[0]
       await updateDoc(groupDoc.ref, {
-        currentStudents: increment(1)
+        currentStudents: increment(1),
       })
       console.log(`✅ Incremented group "${groupId}" count`)
     }
@@ -37,7 +47,9 @@ export async function incrementGroupCount(groupId: string) {
  * @param groupId - Group ID (can be group name like "Група 1")
  */
 export async function decrementGroupCount(groupId: string) {
-  if (!groupId) {return}
+  if (!groupId) {
+    return
+  }
 
   try {
     // Find group document by name
@@ -51,7 +63,7 @@ export async function decrementGroupCount(groupId: string) {
       const newCount = Math.max(0, (currentData.currentStudents || 0) - 1)
 
       await updateDoc(groupDoc.ref, {
-        currentStudents: newCount
+        currentStudents: newCount,
       })
       console.log(`✅ Decremented group "${groupId}" count`)
     }
@@ -65,8 +77,13 @@ export async function decrementGroupCount(groupId: string) {
  * @param oldGroupId - Previous group ID
  * @param newGroupId - New group ID
  */
-export async function updateGroupCountsOnMove(oldGroupId: string | undefined, newGroupId: string | undefined) {
-  if (oldGroupId === newGroupId) {return} // No change
+export async function updateGroupCountsOnMove(
+  oldGroupId: string | undefined,
+  newGroupId: string | undefined
+) {
+  if (oldGroupId === newGroupId) {
+    return
+  } // No change
 
   const batch = writeBatch(db)
 
@@ -116,7 +133,9 @@ export async function updateGroupCountOnStatusChange(
   oldStatus: 'active' | 'inactive',
   newStatus: 'active' | 'inactive'
 ) {
-  if (!groupId || oldStatus === newStatus) {return} // No change
+  if (!groupId || oldStatus === newStatus) {
+    return
+  } // No change
 
   try {
     // Find group document by name
@@ -139,9 +158,11 @@ export async function updateGroupCountOnStatusChange(
       }
 
       await updateDoc(groupDoc.ref, {
-        currentStudents: newCount
+        currentStudents: newCount,
       })
-      console.log(`✅ Updated group "${groupId}" count on status change: ${oldStatus} → ${newStatus}`)
+      console.log(
+        `✅ Updated group "${groupId}" count on status change: ${oldStatus} → ${newStatus}`
+      )
     }
   } catch (error) {
     console.error(`Error updating group count on status change for "${groupId}":`, error)
@@ -163,7 +184,9 @@ export async function updateGroupCountsOnStudentUpdate(
   newStatus: 'active' | 'inactive'
 ) {
   // No changes at all
-  if (oldGroupId === newGroupId && oldStatus === newStatus) {return}
+  if (oldGroupId === newGroupId && oldStatus === newStatus) {
+    return
+  }
 
   const batch = writeBatch(db)
 
@@ -250,7 +273,9 @@ export async function updateGroupCountsOnStudentUpdate(
     }
 
     await batch.commit()
-    console.log(`✅ Updated group counts: [${oldGroupId}:${oldStatus}] → [${newGroupId}:${newStatus}]`)
+    console.log(
+      `✅ Updated group counts: [${oldGroupId}:${oldStatus}] → [${newGroupId}:${newStatus}]`
+    )
   } catch (error) {
     console.error('Error updating group counts on student update:', error)
   }

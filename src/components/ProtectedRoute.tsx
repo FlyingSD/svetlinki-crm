@@ -166,9 +166,7 @@ export function FeatureProtectedRoute({ children, feature }: FeatureProtectedRou
             </svg>
           </div>
           <h2 className="text-2xl font-bold text-gray-900 mb-2">Функцията е деактивирана</h2>
-          <p className="text-gray-600 mb-4">
-            Нямате достъп до тази функция с вашата текуща роля.
-          </p>
+          <p className="text-gray-600 mb-4">Нямате достъп до тази функция с вашата текуща роля.</p>
           <p className="text-sm text-gray-500 mb-4">
             Текуща роля: <span className="font-semibold capitalize">{effectiveRole}</span>
             <br />
@@ -176,7 +174,8 @@ export function FeatureProtectedRoute({ children, feature }: FeatureProtectedRou
           </p>
           {actualRole === 'admin' && effectiveRole !== 'admin' && (
             <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-800">
-              💡 Гледате като <strong>{effectiveRole}</strong>. Превключете обратно на администратор за пълен достъп.
+              💡 Гледате като <strong>{effectiveRole}</strong>. Превключете обратно на администратор
+              за пълен достъп.
             </div>
           )}
           {effectiveRole !== 'admin' && (

@@ -111,7 +111,9 @@ export function useFeaturePermissions() {
    */
   const hasFeatureAccess = (feature: FeatureName, role: UserRole): boolean => {
     // Admins always have access to everything
-    if (role === 'admin') {return true}
+    if (role === 'admin') {
+      return true
+    }
 
     // Check role-specific permissions
     if (role === 'teacher' || role === 'parent') {

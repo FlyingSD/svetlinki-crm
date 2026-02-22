@@ -13,18 +13,7 @@
  */
 
 import { useState, useEffect, useMemo } from 'react'
-import {
-  X,
-  Users,
-  User,
-  Coins,
-  Minus,
-  Plus,
-  Save,
-  Sparkles,
-  Target,
-  Zap,
-} from 'lucide-react'
+import { X, Users, User, Coins, Minus, Plus, Save, Sparkles, Target, Zap } from 'lucide-react'
 import { useStudentsByGroup, useStudents } from '@/hooks/useStudents'
 import { useGroups } from '@/hooks/useGroups'
 import { useAddTokenTransaction } from '@/hooks/useTokenTransactions'
@@ -43,11 +32,7 @@ interface StudentTokenEntry {
   tokens: number
 }
 
-export default function LessonTokensModal({
-  isOpen,
-  onClose,
-  onComplete,
-}: LessonTokensModalProps) {
+export default function LessonTokensModal({ isOpen, onClose, onComplete }: LessonTokensModalProps) {
   const { user, userData } = useAuth()
   const { groups } = useGroups()
   const addTokenTransaction = useAddTokenTransaction()
@@ -75,7 +60,7 @@ export default function LessonTokensModal({
 
   // Active students in the group
   const activeStudents = useMemo(() => {
-    return groupStudents?.filter(s => s.status === 'active') || []
+    return groupStudents?.filter((s) => s.status === 'active') || []
   }, [groupStudents])
 
   // Initialize student tokens when group changes
@@ -103,7 +88,7 @@ export default function LessonTokensModal({
     if (mode === 'bulk') {
       return bulkTokens > 0 ? activeStudents.length : 0
     }
-    return Array.from(studentTokens.values()).filter(e => e.tokens > 0).length
+    return Array.from(studentTokens.values()).filter((e) => e.tokens > 0).length
   }, [mode, bulkTokens, activeStudents.length, studentTokens])
 
   // Reset form when modal opens
@@ -203,7 +188,9 @@ export default function LessonTokensModal({
     }
   }
 
-  if (!isOpen) {return null}
+  if (!isOpen) {
+    return null
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
@@ -325,7 +312,8 @@ export default function LessonTokensModal({
                     <span className="text-amber-600 font-medium">токена</span>
                   </div>
                   <p className="text-sm text-amber-700">
-                    {activeStudents.length} ученика × {bulkTokens} = <strong>{totalTokens} токена</strong>
+                    {activeStudents.length} ученика × {bulkTokens} ={' '}
+                    <strong>{totalTokens} токена</strong>
                   </p>
                 </div>
               )}
@@ -362,7 +350,9 @@ export default function LessonTokensModal({
                         <div
                           key={student.id}
                           className={`flex items-center gap-3 p-3 rounded-xl border-2 transition ${
-                            tokens > 0 ? 'bg-amber-50 border-amber-300' : 'bg-gray-50 border-gray-200'
+                            tokens > 0
+                              ? 'bg-amber-50 border-amber-300'
+                              : 'bg-gray-50 border-gray-200'
                           }`}
                         >
                           <div className="flex-1 min-w-0">
@@ -381,7 +371,9 @@ export default function LessonTokensModal({
                             <input
                               type="number"
                               value={tokens}
-                              onChange={(e) => setStudentTokenValue(student.id, parseInt(e.target.value) || 0)}
+                              onChange={(e) =>
+                                setStudentTokenValue(student.id, parseInt(e.target.value) || 0)
+                              }
                               className="w-16 text-center font-bold border border-gray-200 rounded-lg py-1 bg-white"
                               min="0"
                             />
@@ -411,9 +403,7 @@ export default function LessonTokensModal({
                       <Zap className="w-5 h-5 text-white" />
                     </div>
                     <div>
-                      <span className="text-lg font-bold text-amber-800">
-                        {totalTokens} токена
-                      </span>
+                      <span className="text-lg font-bold text-amber-800">{totalTokens} токена</span>
                       <p className="text-sm text-amber-600">
                         за {studentsWithTokens} ученика от {selectedGroup?.name}
                       </p>
@@ -446,7 +436,9 @@ export default function LessonTokensModal({
             className="flex items-center gap-2 px-6 py-2 bg-amber-500 text-white rounded-xl hover:bg-amber-600 transition disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Coins className="w-5 h-5" />
-            {isSubmitting ? 'Начисляване...' : `Начисли ${totalTokens > 0 ? totalTokens : ''} токена`}
+            {isSubmitting
+              ? 'Начисляване...'
+              : `Начисли ${totalTokens > 0 ? totalTokens : ''} токена`}
           </button>
         </div>
       </div>

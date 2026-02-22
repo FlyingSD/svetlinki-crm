@@ -53,12 +53,9 @@ export default function DiscountsPage() {
     await new Promise((resolve) => setTimeout(resolve, 800))
   }, [])
 
-  const {
-    containerRef,
-    pullProgress,
-    isRefreshing,
-    pullDistance,
-  } = usePullToRefresh({ onRefresh: handleRefresh })
+  const { containerRef, pullProgress, isRefreshing, pullDistance } = usePullToRefresh({
+    onRefresh: handleRefresh,
+  })
 
   // Handle click on student name to open student profile
   const handleStudentClick = (studentId: string) => {
@@ -91,7 +88,8 @@ export default function DiscountsPage() {
   // Check if discount is active
   const isDiscountActive = (discount: Discount) => {
     const now = new Date()
-    const endDate = discount?.endDate instanceof Date ? discount?.endDate : discount?.endDate.toDate()
+    const endDate =
+      discount?.endDate instanceof Date ? discount?.endDate : discount?.endDate.toDate()
     return discount?.isActive && endDate >= now
   }
 
@@ -162,10 +160,7 @@ export default function DiscountsPage() {
   }
 
   return (
-    <div
-      ref={containerRef}
-      className="p-6 space-y-6 animate-fade-in relative"
-    >
+    <div ref={containerRef} className="p-6 space-y-6 animate-fade-in relative">
       <PullToRefreshIndicator
         progress={pullProgress}
         isRefreshing={isRefreshing}
@@ -343,9 +338,7 @@ export default function DiscountsPage() {
                     <div className="flex items-center gap-2 mt-2">
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                          isActive
-                            ? 'bg-green-100 text-green-700'
-                            : 'bg-gray-100 text-gray-600'
+                          isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'
                         }`}
                       >
                         {isActive ? 'Активна' : 'Изтекла'}

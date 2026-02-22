@@ -543,7 +543,12 @@ export default function ParentLayout() {
     }).length
 
     return unreadCount
-  }, [selectedChildForEvents?.parentNotes, userData?.lastNotesViewedAt, selectedChildId, notesMarkedAsRead])
+  }, [
+    selectedChildForEvents?.parentNotes,
+    userData?.lastNotesViewedAt,
+    selectedChildId,
+    notesMarkedAsRead,
+  ])
 
   // Reset optimistic flag when child changes (new child may have unread notes)
   useEffect(() => {

@@ -74,11 +74,15 @@ export function useNotifications(): NotificationCounts {
     today?.setHours(0, 0, 0, 0)
 
     const overduePayments = students?.filter((student) => {
-      if (!student?.dueDate) {return false}
+      if (!student?.dueDate) {
+        return false
+      }
       const dueDate =
         student?.dueDate instanceof Date ? student?.dueDate : student?.dueDate?.toDate?.()
 
-      if (!dueDate) {return false}
+      if (!dueDate) {
+        return false
+      }
 
       const dueDateOnly = new Date(dueDate)
       dueDateOnly?.setHours(0, 0, 0, 0)

@@ -6,16 +6,7 @@
  */
 
 import { useMemo } from 'react'
-import {
-  Users,
-  User,
-  Clock,
-  MapPin,
-  Play,
-  CheckCircle2,
-  Calendar,
-  RefreshCw,
-} from 'lucide-react'
+import { Users, User, Clock, MapPin, Play, CheckCircle2, Calendar, RefreshCw } from 'lucide-react'
 import { useGroups } from '@/hooks/useGroups'
 import { useStudents } from '@/hooks/useStudents'
 import { getTodaysLessons, getBulgarianDayName, isTimePassedToday } from '@/utils/gamification'
@@ -36,7 +27,11 @@ export default function TodaysLessons({ onStartLesson, compact = false }: Todays
   const studentsByGroup = useMemo(() => {
     const map = new Map<string, Student[]>()
     students.forEach((student) => {
-      const groupIds = student.groups?.length ? student.groups : (student.group ? [student.group] : [])
+      const groupIds = student.groups?.length
+        ? student.groups
+        : student.group
+          ? [student.group]
+          : []
       groupIds.forEach((groupId) => {
         if (!map.has(groupId)) {
           map.set(groupId, [])
@@ -79,13 +74,15 @@ export default function TodaysLessons({ onStartLesson, compact = false }: Todays
             <p className="text-sm">Няма уроци днес</p>
           </div>
         ) : (
-          todaysLessons.slice(0, 3).map((lesson) => (
-            <CompactLessonCard
-              key={`${lesson.type}-${lesson.id}`}
-              lesson={lesson}
-              onStart={() => onStartLesson(lesson)}
-            />
-          ))
+          todaysLessons
+            .slice(0, 3)
+            .map((lesson) => (
+              <CompactLessonCard
+                key={`${lesson.type}-${lesson.id}`}
+                lesson={lesson}
+                onStart={() => onStartLesson(lesson)}
+              />
+            ))
         )}
         {todaysLessons.length > 3 && (
           <p className="text-xs text-center text-gray-400">+{todaysLessons.length - 3} още</p>
@@ -195,7 +192,10 @@ function LessonCard({ lesson, onStart }: LessonCardProps) {
       <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500 mb-3">
         <div className="flex items-center gap-1.5">
           <Clock className="w-4 h-4" />
-          <span>{lesson.time}{lesson.endTime && ` - ${lesson.endTime}`}</span>
+          <span>
+            {lesson.time}
+            {lesson.endTime && ` - ${lesson.endTime}`}
+          </span>
         </div>
         {lesson.location && (
           <div className="flex items-center gap-1.5">
@@ -249,18 +249,12 @@ function CompactLessonCard({ lesson, onStart }: CompactLessonCardProps) {
   return (
     <div
       className={`flex items-center gap-3 p-2.5 rounded-xl ${
-        isCompleted
-          ? 'bg-green-50'
-          : isInProgress
-            ? 'bg-amber-50'
-            : 'bg-gray-50'
+        isCompleted ? 'bg-green-50' : isInProgress ? 'bg-amber-50' : 'bg-gray-50'
       }`}
     >
       <div
         className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${
-          lesson.type === 'group'
-            ? 'bg-blue-500'
-            : 'bg-purple-500'
+          lesson.type === 'group' ? 'bg-blue-500' : 'bg-purple-500'
         }`}
       >
         {lesson.type === 'group' ? (
@@ -279,9 +273,7 @@ function CompactLessonCard({ lesson, onStart }: CompactLessonCardProps) {
         <button
           onClick={onStart}
           className={`p-2 rounded-lg flex-shrink-0 ${
-            isInProgress
-              ? 'bg-amber-500 text-white'
-              : 'bg-blue-500 text-white'
+            isInProgress ? 'bg-amber-500 text-white' : 'bg-blue-500 text-white'
           }`}
         >
           <Play className="w-4 h-4" />

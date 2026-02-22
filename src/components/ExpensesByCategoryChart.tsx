@@ -26,7 +26,9 @@ export default function ExpensesByCategoryChart() {
       {
         label: 'Разходи по категория',
         data: amounts,
-        backgroundColor: categories?.map((cat) => expenseCategoryColors[cat] || statusColors.neutral),
+        backgroundColor: categories?.map(
+          (cat) => expenseCategoryColors[cat] || statusColors.neutral
+        ),
         borderColor: categories?.map((cat) => expenseCategoryColors[cat] || statusColors.neutral),
         borderWidth: 2,
       },

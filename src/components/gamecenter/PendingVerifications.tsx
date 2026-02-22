@@ -32,41 +32,67 @@ function getDayLabel(dateStr: string): string {
   yesterday.setDate(yesterday.getDate() - 1)
   const yesterdayStr = yesterday.toISOString().split('T')[0]
 
-  if (dateStr === todayStr) {return 'Днес'}
-  if (dateStr === yesterdayStr) {return 'Вчера'}
+  if (dateStr === todayStr) {
+    return 'Днес'
+  }
+  if (dateStr === yesterdayStr) {
+    return 'Вчера'
+  }
 
   // Format as "21 дек"
   const date = new Date(dateStr)
   const day = date.getDate()
-  const months = ['яну', 'фев', 'мар', 'апр', 'май', 'юни', 'юли', 'авг', 'сеп', 'окт', 'ное', 'дек']
+  const months = [
+    'яну',
+    'фев',
+    'мар',
+    'апр',
+    'май',
+    'юни',
+    'юли',
+    'авг',
+    'сеп',
+    'окт',
+    'ное',
+    'дек',
+  ]
   return `${day} ${months[date.getMonth()]}`
 }
 
 // Helper: Group and summarize daily entries
-function summarizeDailyEntries(entries: HomeworkDailyEntry[] | undefined): { date: string; rows: number; label: string }[] {
-  if (!entries || entries.length === 0) {return []}
+function summarizeDailyEntries(
+  entries: HomeworkDailyEntry[] | undefined
+): { date: string; rows: number; label: string }[] {
+  if (!entries || entries.length === 0) {
+    return []
+  }
 
   // Group by date and sum rows
-  const grouped = entries.reduce((acc, entry) => {
-    const existing = acc.find(e => e.date === entry.date)
-    if (existing) {
-      existing.rows += entry.rows
-    } else {
-      acc.push({ date: entry.date, rows: entry.rows })
-    }
-    return acc
-  }, [] as { date: string; rows: number }[])
+  const grouped = entries.reduce(
+    (acc, entry) => {
+      const existing = acc.find((e) => e.date === entry.date)
+      if (existing) {
+        existing.rows += entry.rows
+      } else {
+        acc.push({ date: entry.date, rows: entry.rows })
+      }
+      return acc
+    },
+    [] as { date: string; rows: number }[]
+  )
 
   // Sort by date descending (newest first) and add labels
   return grouped
     .sort((a, b) => b.date.localeCompare(a.date))
-    .map(e => ({ ...e, label: getDayLabel(e.date) }))
+    .map((e) => ({ ...e, label: getDayLabel(e.date) }))
 }
 
 // Compact badge showing recent entries (Днес +10 | Вчера +5)
 function DailyEntriesBadges({ entries }: { entries: HomeworkDailyEntry[] | undefined }) {
   const summary = summarizeDailyEntries(entries)
-  if (summary.length === 0) {return null}
+  if (summary.length === 0) {
+    return null
+  }
 
   // Show max 2 recent entries as badges
   const recent = summary.slice(0, 2)
@@ -77,9 +103,7 @@ function DailyEntriesBadges({ entries }: { entries: HomeworkDailyEntry[] | undef
         <span
           key={entry.date}
           className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
-            idx === 0
-              ? 'bg-green-100 text-green-700'
-              : 'bg-gray-100 text-gray-600'
+            idx === 0 ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'
           }`}
         >
           {entry.label} +{entry.rows}
@@ -105,7 +129,10 @@ function DailyEntriesPopup({
   const summary = summarizeDailyEntries(homework.dailyEntries)
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+      onClick={onClose}
+    >
       <div
         className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden"
         onClick={(e) => e.stopPropagation()}
@@ -136,13 +163,15 @@ function DailyEntriesPopup({
                   className="flex items-center justify-between p-3 bg-gray-50 rounded-xl"
                 >
                   <div className="flex items-center gap-3">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${
-                      entry.label === 'Днес'
-                        ? 'bg-green-100 text-green-700'
-                        : entry.label === 'Вчера'
-                          ? 'bg-amber-100 text-amber-700'
-                          : 'bg-gray-100 text-gray-600'
-                    }`}>
+                    <div
+                      className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${
+                        entry.label === 'Днес'
+                          ? 'bg-green-100 text-green-700'
+                          : entry.label === 'Вчера'
+                            ? 'bg-amber-100 text-amber-700'
+                            : 'bg-gray-100 text-gray-600'
+                      }`}
+                    >
                       +{entry.rows}
                     </div>
                     <div>
@@ -203,17 +232,24 @@ function StudentGameData({
 
   // Check if lastHomeworkDate is today
   const isLoggedToday = (() => {
-    if (!profile?.lastHomeworkDate) {return false}
-    const lastDate = 'toDate' in profile.lastHomeworkDate
-      ? profile.lastHomeworkDate.toDate()
-      : profile.lastHomeworkDate instanceof Date
-        ? profile.lastHomeworkDate
-        : null
-    if (!lastDate) {return false}
+    if (!profile?.lastHomeworkDate) {
+      return false
+    }
+    const lastDate =
+      'toDate' in profile.lastHomeworkDate
+        ? profile.lastHomeworkDate.toDate()
+        : profile.lastHomeworkDate instanceof Date
+          ? profile.lastHomeworkDate
+          : null
+    if (!lastDate) {
+      return false
+    }
     const today = new Date()
-    return lastDate.getDate() === today.getDate() &&
+    return (
+      lastDate.getDate() === today.getDate() &&
       lastDate.getMonth() === today.getMonth() &&
       lastDate.getFullYear() === today.getFullYear()
+    )
   })()
 
   return (
@@ -239,7 +275,9 @@ export default function PendingVerifications({
   const { students, loading } = useStudents()
   const [searchTerm, setSearchTerm] = useState('')
   const [groupFilter, setGroupFilter] = useState<string>('')
-  const [gameProfiles, setGameProfiles] = useState<Map<string, StudentGameProfile | null>>(new Map())
+  const [gameProfiles, setGameProfiles] = useState<Map<string, StudentGameProfile | null>>(
+    new Map()
+  )
   const [detailPopupStudent, setDetailPopupStudent] = useState<Student | null>(null)
 
   // Filter to students with activeHomework and markedRows > 0
@@ -252,17 +290,14 @@ export default function PendingVerifications({
 
   // Get unique groups for filter
   const uniqueGroups = useMemo(() => {
-    return Array.from(
-      new Set(pendingStudents.map((s) => s.group).filter(Boolean))
-    )
+    return Array.from(new Set(pendingStudents.map((s) => s.group).filter(Boolean)))
   }, [pendingStudents])
 
   // Filter pending items
   const filteredPending = useMemo(() => {
     return pendingStudents.filter((student) => {
       const matchesSearch =
-        searchTerm === '' ||
-        student.name.toLowerCase().includes(searchTerm.toLowerCase())
+        searchTerm === '' || student.name.toLowerCase().includes(searchTerm.toLowerCase())
 
       const matchesGroup = groupFilter === '' || student.group === groupFilter
 
@@ -272,7 +307,9 @@ export default function PendingVerifications({
 
   // Handle opening verification modal
   const handleOpenModal = (student: Student) => {
-    if (!student.activeHomework) {return}
+    if (!student.activeHomework) {
+      return
+    }
 
     const gameProfile = gameProfiles.get(student.id) || null
 
@@ -346,7 +383,8 @@ export default function PendingVerifications({
       {/* Summary */}
       <div className="bg-amber-50 rounded-xl p-4 border border-amber-200">
         <p className="text-amber-800 font-medium">
-          {filteredPending.length} {filteredPending.length === 1 ? 'ученик чака' : 'ученика чакат'} проверка
+          {filteredPending.length} {filteredPending.length === 1 ? 'ученик чака' : 'ученика чакат'}{' '}
+          проверка
         </p>
       </div>
 
@@ -406,7 +444,10 @@ export default function PendingVerifications({
                       <span>
                         Маркирани: {hw.markedRows}/{hw.totalRows}
                         {hw.bonusRows && hw.bonusRows > 0 && (
-                          <span className="text-purple-600 font-medium"> +{hw.bonusRows} бонус</span>
+                          <span className="text-purple-600 font-medium">
+                            {' '}
+                            +{hw.bonusRows} бонус
+                          </span>
                         )}
                       </span>
                       <span>{progressPercent}%</span>
@@ -435,11 +476,11 @@ export default function PendingVerifications({
                 {/* Action indicator */}
                 <div className="flex items-center gap-2 flex-shrink-0">
                   <div className="flex flex-col items-end gap-1">
-                    <div className={`px-3 py-1.5 rounded-lg font-bold text-sm ${
-                      isComplete
-                        ? 'bg-green-100 text-green-700'
-                        : 'bg-amber-100 text-amber-700'
-                    }`}>
+                    <div
+                      className={`px-3 py-1.5 rounded-lg font-bold text-sm ${
+                        isComplete ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'
+                      }`}
+                    >
                       {hw.markedRows}/{hw.totalRows}
                     </div>
                     {hw.bonusRows && hw.bonusRows > 0 && (

@@ -17,7 +17,7 @@ import {
   updateDoc,
   deleteDoc,
   doc,
-  serverTimestamp
+  serverTimestamp,
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { COLLECTIONS } from '@/lib/collections'
@@ -88,9 +88,7 @@ export async function addPaymentItem(
       paymentId,
       ...itemData,
       totalPrice: itemData.quantity * itemData.unitPrice,
-      totalPriceEUR: itemData.unitPriceEUR
-        ? itemData.quantity * itemData.unitPriceEUR
-        : undefined,
+      totalPriceEUR: itemData.unitPriceEUR ? itemData.quantity * itemData.unitPriceEUR : undefined,
       createdAt: serverTimestamp(),
     }
 

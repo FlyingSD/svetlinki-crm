@@ -28,24 +28,22 @@ import { getNotificationLink } from '@/lib/fcm'
 import type { Notification, NotificationType } from '@/types/notifications'
 
 // Icon and color config for each notification type
-const typeConfig: Record<
-  NotificationType,
-  { icon: typeof Bell; color: string; bgColor: string }
-> = {
-  lesson: { icon: Calendar, color: 'text-blue-500', bgColor: 'bg-blue-50' },
-  event: { icon: Calendar, color: 'text-violet-500', bgColor: 'bg-violet-50' },
-  payment_reminder: { icon: CreditCard, color: 'text-amber-500', bgColor: 'bg-amber-50' },
-  payment_overdue: { icon: AlertTriangle, color: 'text-red-500', bgColor: 'bg-red-50' },
-  homework: { icon: BookOpen, color: 'text-orange-500', bgColor: 'bg-orange-50' },
-  inventory_low: { icon: Package, color: 'text-red-500', bgColor: 'bg-red-50' },
-  event_rescheduled: { icon: RefreshCw, color: 'text-purple-500', bgColor: 'bg-purple-50' },
-  system: { icon: Settings, color: 'text-gray-500', bgColor: 'bg-gray-50' },
-  // Parent notifications
-  homework_verified: { icon: CheckCircle, color: 'text-green-500', bgColor: 'bg-green-50' },
-  tokens_awarded: { icon: Coins, color: 'text-yellow-500', bgColor: 'bg-yellow-50' },
-  homework_logged_daily: { icon: ClipboardList, color: 'text-teal-500', bgColor: 'bg-teal-50' },
-  teacher_note: { icon: MessageSquare, color: 'text-indigo-500', bgColor: 'bg-indigo-50' },
-}
+const typeConfig: Record<NotificationType, { icon: typeof Bell; color: string; bgColor: string }> =
+  {
+    lesson: { icon: Calendar, color: 'text-blue-500', bgColor: 'bg-blue-50' },
+    event: { icon: Calendar, color: 'text-violet-500', bgColor: 'bg-violet-50' },
+    payment_reminder: { icon: CreditCard, color: 'text-amber-500', bgColor: 'bg-amber-50' },
+    payment_overdue: { icon: AlertTriangle, color: 'text-red-500', bgColor: 'bg-red-50' },
+    homework: { icon: BookOpen, color: 'text-orange-500', bgColor: 'bg-orange-50' },
+    inventory_low: { icon: Package, color: 'text-red-500', bgColor: 'bg-red-50' },
+    event_rescheduled: { icon: RefreshCw, color: 'text-purple-500', bgColor: 'bg-purple-50' },
+    system: { icon: Settings, color: 'text-gray-500', bgColor: 'bg-gray-50' },
+    // Parent notifications
+    homework_verified: { icon: CheckCircle, color: 'text-green-500', bgColor: 'bg-green-50' },
+    tokens_awarded: { icon: Coins, color: 'text-yellow-500', bgColor: 'bg-yellow-50' },
+    homework_logged_daily: { icon: ClipboardList, color: 'text-teal-500', bgColor: 'bg-teal-50' },
+    teacher_note: { icon: MessageSquare, color: 'text-indigo-500', bgColor: 'bg-indigo-50' },
+  }
 
 interface NotificationItemProps {
   notification: Notification
@@ -102,7 +100,9 @@ export default function NotificationItem({
           !notification.isRead ? 'bg-blue-50/50' : ''
         }`}
       >
-        <div className={`w-8 h-8 rounded-full ${config.bgColor} flex items-center justify-center flex-shrink-0`}>
+        <div
+          className={`w-8 h-8 rounded-full ${config.bgColor} flex items-center justify-center flex-shrink-0`}
+        >
           <Icon className={`w-4 h-4 ${config.color}`} />
         </div>
         <div className="flex-1 min-w-0">

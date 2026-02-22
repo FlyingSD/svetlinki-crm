@@ -32,7 +32,9 @@ export default function PullToRefreshIndicator({
   isRefreshing,
   pullDistance,
 }: PullToRefreshIndicatorProps) {
-  if (pullDistance === 0 && !isRefreshing) {return null}
+  if (pullDistance === 0 && !isRefreshing) {
+    return null
+  }
 
   const isReady = progress >= 1
 

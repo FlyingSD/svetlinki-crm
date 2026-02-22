@@ -105,10 +105,10 @@ export function useSystemConfig() {
           const data = docSnap.data()
 
           // 🔧 AUTO-FIX: If currency config is wrong (EUR primary or showBoth=false), fix it once
-          const needsFix = !currencyFixApplied && (
-            data.currency?.primaryCurrency === 'EUR' ||
-            data.currency?.showBothCurrencies === false
-          )
+          const needsFix =
+            !currencyFixApplied &&
+            (data.currency?.primaryCurrency === 'EUR' ||
+              data.currency?.showBothCurrencies === false)
 
           if (needsFix) {
             console.log('🔧 Auto-fixing currency config: setting BGN primary + showBothCurrencies')

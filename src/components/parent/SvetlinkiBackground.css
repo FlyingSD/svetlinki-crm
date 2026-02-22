@@ -28,51 +28,51 @@
 :root {
   /* === Character Colors === */
   /* Искрица (Yellow) - Rewards & Tokens */
-  --sv-yellow: #FFD832;
-  --sv-yellow-light: #FFE566;
-  --sv-yellow-dark: #E5C02D;
+  --sv-yellow: #ffd832;
+  --sv-yellow-light: #ffe566;
+  --sv-yellow-dark: #e5c02d;
   --sv-yellow-glow: rgba(255, 216, 50, 0.6);
   --sv-yellow-subtle: rgba(255, 216, 50, 0.15);
 
   /* Жара (Orange) - Homework & Actions */
-  --sv-orange: #FF8C00;
-  --sv-orange-light: #FFA033;
-  --sv-orange-dark: #E57A00;
+  --sv-orange: #ff8c00;
+  --sv-orange-light: #ffa033;
+  --sv-orange-dark: #e57a00;
   --sv-orange-glow: rgba(255, 140, 0, 0.6);
   --sv-orange-subtle: rgba(255, 140, 0, 0.15);
 
   /* Лъчко (Teal) - Progress & Success */
-  --sv-teal: #00CDB8;
-  --sv-teal-light: #33D9C7;
-  --sv-teal-dark: #00B5A2;
+  --sv-teal: #00cdb8;
+  --sv-teal-light: #33d9c7;
+  --sv-teal-dark: #00b5a2;
   --sv-teal-glow: rgba(0, 205, 184, 0.6);
   --sv-teal-subtle: rgba(0, 205, 184, 0.15);
 
   /* Сияна (Blue) - Info & Calm */
-  --sv-blue: #6E8EF0;
-  --sv-blue-light: #8BA5F5;
-  --sv-blue-dark: #5B7DE8;
+  --sv-blue: #6e8ef0;
+  --sv-blue-light: #8ba5f5;
+  --sv-blue-dark: #5b7de8;
   --sv-blue-glow: rgba(110, 142, 240, 0.6);
   --sv-blue-subtle: rgba(110, 142, 240, 0.15);
 
   /* Background colors */
-  --sv-bg-dark: #1A254F;
-  --sv-bg-darker: #141D3D;
+  --sv-bg-dark: #1a254f;
+  --sv-bg-darker: #141d3d;
 
   /* Typography */
   --font-display: 'Nunito', sans-serif;
   --font-body: 'Quicksand', sans-serif;
 
   /* Font sizes - Mobile first scale */
-  --text-xs: 0.625rem;    /* 10px */
-  --text-sm: 0.75rem;     /* 12px */
-  --text-base: 0.875rem;  /* 14px */
-  --text-lg: 1rem;        /* 16px */
-  --text-xl: 1.125rem;    /* 18px */
-  --text-2xl: 1.375rem;   /* 22px */
-  --text-3xl: 1.75rem;    /* 28px */
-  --text-4xl: 2.25rem;    /* 36px */
-  --text-5xl: 3rem;       /* 48px */
+  --text-xs: 0.625rem; /* 10px */
+  --text-sm: 0.75rem; /* 12px */
+  --text-base: 0.875rem; /* 14px */
+  --text-lg: 1rem; /* 16px */
+  --text-xl: 1.125rem; /* 18px */
+  --text-2xl: 1.375rem; /* 22px */
+  --text-3xl: 1.75rem; /* 28px */
+  --text-4xl: 2.25rem; /* 36px */
+  --text-5xl: 3rem; /* 48px */
 }
 
 /* ============================================================================
@@ -192,13 +192,17 @@
 }
 
 @keyframes progress-shine {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(200%); }
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
 }
 
 /* Homework progress - Orange theme */
 .sv-progress-fill-homework {
-  background: linear-gradient(90deg, var(--sv-orange), #FF6B00);
+  background: linear-gradient(90deg, var(--sv-orange), #ff6b00);
   box-shadow:
     0 0 20px var(--sv-orange-glow),
     0 0 40px var(--sv-orange-glow),
@@ -361,8 +365,13 @@
 }
 
 @keyframes urgency-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.7; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
 }
 
 /* ============================================================================
@@ -378,8 +387,18 @@
   pointer-events: none;
   background-color: var(--sv-bg-dark);
   background-image:
-    radial-gradient(circle at 50% 0%, rgba(253, 214, 73, 0.6) 0%, rgba(232, 93, 38, 0.3) 50%, transparent 90%),
-    radial-gradient(circle at 50% 100%, rgba(253, 214, 73, 0.2) 0%, rgba(232, 93, 38, 0.1) 50%, transparent 80%),
+    radial-gradient(
+      circle at 50% 0%,
+      rgba(253, 214, 73, 0.6) 0%,
+      rgba(232, 93, 38, 0.3) 50%,
+      transparent 90%
+    ),
+    radial-gradient(
+      circle at 50% 100%,
+      rgba(253, 214, 73, 0.2) 0%,
+      rgba(232, 93, 38, 0.1) 50%,
+      transparent 80%
+    ),
     radial-gradient(circle at 90% 50%, rgba(47, 82, 158, 0.4) 0%, transparent 60%),
     radial-gradient(circle at 10% 50%, rgba(47, 82, 158, 0.4) 0%, transparent 60%);
 }
@@ -393,7 +412,7 @@
   height: 100vw;
   z-index: -1;
   pointer-events: none;
-  background: radial-gradient(circle at 50% 30%, #FDD649 0%, transparent 60%);
+  background: radial-gradient(circle at 50% 30%, #fdd649 0%, transparent 60%);
   filter: blur(80px);
   opacity: 0.6;
   mix-blend-mode: screen;
@@ -425,7 +444,8 @@
 
 /* Math symbols animation */
 @keyframes symbol-float {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0) rotate(var(--rotate, 0deg));
     opacity: var(--base-opacity, 0.2);
   }
@@ -437,7 +457,7 @@
 
 .academic-symbol {
   position: absolute;
-  color: #FFF38C;
+  color: #fff38c;
   user-select: none;
   pointer-events: none;
   animation: symbol-float 8s ease-in-out infinite;
@@ -467,11 +487,11 @@
 
 .particle {
   position: absolute;
-  background: #FFF;
+  background: #fff;
   border-radius: 50%;
   opacity: 0;
   pointer-events: none;
-  box-shadow: 0 0 15px #FDD649;
+  box-shadow: 0 0 15px #fdd649;
   animation: float linear infinite;
   /* GPU acceleration hints */
   will-change: transform, opacity;
@@ -511,7 +531,7 @@
 
 /* Progress bar gradient */
 .progress-grad {
-  background: linear-gradient(90deg, #FDD649, #E85D26);
+  background: linear-gradient(90deg, #fdd649, #e85d26);
 }
 
 /* Safe area padding for mobile */
@@ -628,7 +648,7 @@
 }
 
 .hw-btn:hover {
-  background: #FDD649;
+  background: #fdd649;
   color: #000000;
 }
 
@@ -639,7 +659,7 @@
 
 /* Teal label - HIGH CONTRAST on yellow gradient background */
 .gradient-text-teal {
-  background: linear-gradient(to right, #00CDB8, #00A89D);
+  background: linear-gradient(to right, #00cdb8, #00a89d);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -647,7 +667,7 @@
 
 /* Blue label - HIGH CONTRAST on yellow gradient background */
 .gradient-text-blue {
-  background: linear-gradient(to right, #6E8EF0, #5B7DE8);
+  background: linear-gradient(to right, #6e8ef0, #5b7de8);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -655,7 +675,7 @@
 
 /* Gold/Orange - use sparingly, add shadow for contrast */
 .gradient-text-gold {
-  background: linear-gradient(to right, #FDD649, #E85D26);
+  background: linear-gradient(to right, #fdd649, #e85d26);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -663,14 +683,14 @@
 }
 
 .gradient-text-purple {
-  background: linear-gradient(to right, #8B5CF6, #A78BFA);
+  background: linear-gradient(to right, #8b5cf6, #a78bfa);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 .gradient-text-green {
-  background: linear-gradient(to right, #10B981, #34D399);
+  background: linear-gradient(to right, #10b981, #34d399);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -682,12 +702,12 @@
 
 /* Teal text - Лъчко color - excellent contrast on yellow */
 .text-sv-teal {
-  color: #00CDB8;
+  color: #00cdb8;
 }
 
 /* Blue text - Сияна color - excellent contrast on yellow */
 .text-sv-blue {
-  color: #6E8EF0;
+  color: #6e8ef0;
 }
 
 /* Muted text with better visibility */
@@ -720,12 +740,15 @@
  * ============================================================================ */
 
 @keyframes fab-pulse {
-  0%, 100% {
+  0%,
+  100% {
     box-shadow: 0 0 20px rgba(253, 214, 73, 0.4);
     transform: scale(1);
   }
   50% {
-    box-shadow: 0 0 40px rgba(253, 214, 73, 0.8), 0 0 60px rgba(232, 93, 38, 0.5);
+    box-shadow:
+      0 0 40px rgba(253, 214, 73, 0.8),
+      0 0 60px rgba(232, 93, 38, 0.5);
     transform: scale(1.05);
   }
 }
@@ -750,7 +773,7 @@
   position: absolute;
   inset: -4px;
   border-radius: 50%;
-  background: linear-gradient(to right, #FDD649, #E85D26);
+  background: linear-gradient(to right, #fdd649, #e85d26);
   animation: fab-ring 2s ease-out infinite;
   z-index: -1;
 }
@@ -798,121 +821,163 @@
 }
 
 /* === Level 0 - OFF === */
-.streak-flame[data-streak="0"] .flame-glow {
+.streak-flame[data-streak='0'] .flame-glow {
   opacity: 0;
 }
-.streak-flame[data-streak="0"] .flame-emoji {
+.streak-flame[data-streak='0'] .flame-emoji {
   --bulb-size: 28px;
   filter: grayscale(100%) brightness(0.35) opacity(0.45);
 }
 
 /* === Level 1-3 - ИСКРИЦА (Yellow) === */
-.streak-flame[data-streak="1"] .flame-glow,
-.streak-flame[data-streak="2"] .flame-glow,
-.streak-flame[data-streak="3"] .flame-glow {
+.streak-flame[data-streak='1'] .flame-glow,
+.streak-flame[data-streak='2'] .flame-glow,
+.streak-flame[data-streak='3'] .flame-glow {
   --glow-size: 44px;
   --glow-blur: 10px;
   --glow-opacity: 0.9;
-  --glow-color: #FFD832;
+  --glow-color: #ffd832;
   --glow-animation: glow-pulse 1.5s ease-in-out infinite;
 }
-.streak-flame[data-streak="1"] .flame-emoji,
-.streak-flame[data-streak="2"] .flame-emoji,
-.streak-flame[data-streak="3"] .flame-emoji {
+.streak-flame[data-streak='1'] .flame-emoji,
+.streak-flame[data-streak='2'] .flame-emoji,
+.streak-flame[data-streak='3'] .flame-emoji {
   --bulb-size: 32px;
   --bulb-filter: drop-shadow(0 0 6px rgba(255, 216, 50, 0.7));
   --bulb-animation: bulb-bounce 1.5s ease-in-out infinite;
 }
 
 /* === Level 4-6 - ЖАРА (Orange) === */
-.streak-flame[data-streak="4"] .flame-glow,
-.streak-flame[data-streak="5"] .flame-glow,
-.streak-flame[data-streak="6"] .flame-glow {
+.streak-flame[data-streak='4'] .flame-glow,
+.streak-flame[data-streak='5'] .flame-glow,
+.streak-flame[data-streak='6'] .flame-glow {
   --glow-size: 50px;
   --glow-blur: 12px;
   --glow-opacity: 0.95;
-  --glow-color: #FF8C00;
+  --glow-color: #ff8c00;
   --glow-animation: glow-pulse 1.2s ease-in-out infinite;
 }
-.streak-flame[data-streak="4"] .flame-emoji,
-.streak-flame[data-streak="5"] .flame-emoji,
-.streak-flame[data-streak="6"] .flame-emoji {
+.streak-flame[data-streak='4'] .flame-emoji,
+.streak-flame[data-streak='5'] .flame-emoji,
+.streak-flame[data-streak='6'] .flame-emoji {
   --bulb-size: 36px;
   --bulb-filter: drop-shadow(0 0 8px rgba(255, 140, 0, 0.8));
   --bulb-animation: bulb-pulse 1.2s ease-in-out infinite;
 }
 
 /* === Level 7-13 - ЛЪЧКО (Teal) === */
-.streak-flame[data-streak="7"] .flame-glow,
-.streak-flame[data-streak="8"] .flame-glow,
-.streak-flame[data-streak="9"] .flame-glow,
-.streak-flame[data-streak="10"] .flame-glow,
-.streak-flame[data-streak="11"] .flame-glow,
-.streak-flame[data-streak="12"] .flame-glow,
-.streak-flame[data-streak="13"] .flame-glow {
+.streak-flame[data-streak='7'] .flame-glow,
+.streak-flame[data-streak='8'] .flame-glow,
+.streak-flame[data-streak='9'] .flame-glow,
+.streak-flame[data-streak='10'] .flame-glow,
+.streak-flame[data-streak='11'] .flame-glow,
+.streak-flame[data-streak='12'] .flame-glow,
+.streak-flame[data-streak='13'] .flame-glow {
   --glow-size: 54px;
   --glow-blur: 14px;
   --glow-opacity: 1;
-  --glow-color: #00CDB8;
+  --glow-color: #00cdb8;
   --glow-animation: glow-pulse 1.8s ease-in-out infinite;
 }
-.streak-flame[data-streak="7"] .flame-emoji,
-.streak-flame[data-streak="8"] .flame-emoji,
-.streak-flame[data-streak="9"] .flame-emoji,
-.streak-flame[data-streak="10"] .flame-emoji,
-.streak-flame[data-streak="11"] .flame-emoji,
-.streak-flame[data-streak="12"] .flame-emoji,
-.streak-flame[data-streak="13"] .flame-emoji {
+.streak-flame[data-streak='7'] .flame-emoji,
+.streak-flame[data-streak='8'] .flame-emoji,
+.streak-flame[data-streak='9'] .flame-emoji,
+.streak-flame[data-streak='10'] .flame-emoji,
+.streak-flame[data-streak='11'] .flame-emoji,
+.streak-flame[data-streak='12'] .flame-emoji,
+.streak-flame[data-streak='13'] .flame-emoji {
   --bulb-size: 40px;
   --bulb-filter: drop-shadow(0 0 10px rgba(0, 205, 184, 0.8));
   --bulb-animation: bulb-glow 1.8s ease-in-out infinite;
 }
 
 /* === Level 14+ - СИЯНА EPIC (Rainbow) === */
-.streak-flame[data-streak="epic"] .flame-glow {
+.streak-flame[data-streak='epic'] .flame-glow {
   --glow-size: 58px;
   --glow-blur: 14px;
   --glow-opacity: 1;
   --glow-animation: glow-rainbow 3s ease-in-out infinite;
 }
-.streak-flame[data-streak="epic"] .flame-emoji {
+.streak-flame[data-streak='epic'] .flame-emoji {
   --bulb-size: 44px;
   --bulb-animation: bulb-rainbow 3s ease-in-out infinite;
 }
 
 /* Shared pulse animation */
 @keyframes glow-pulse {
-  0%, 100% { transform: scale(0.95); opacity: var(--glow-opacity, 0.8); }
-  50% { transform: scale(1.1); opacity: 1; }
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: var(--glow-opacity, 0.8);
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
 }
 
 @keyframes bulb-bounce {
-  0%, 100% { transform: translateY(0) scale(1); }
-  20% { transform: translateY(-4px) scale(1.08); }
-  40% { transform: translateY(0); }
-  60% { transform: translateY(-2px) rotate(4deg); }
-  80% { transform: translateY(0) rotate(-4deg); }
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  20% {
+    transform: translateY(-4px) scale(1.08);
+  }
+  40% {
+    transform: translateY(0);
+  }
+  60% {
+    transform: translateY(-2px) rotate(4deg);
+  }
+  80% {
+    transform: translateY(0) rotate(-4deg);
+  }
 }
 
 @keyframes bulb-pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.1); }
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
 }
 
 @keyframes bulb-glow {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.06); }
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
 }
 
 @keyframes glow-rainbow {
-  0%, 100% { background: #FFD832; transform: scale(1); }
-  25% { background: #FF8C00; transform: scale(1.05); }
-  50% { background: #00CDB8; transform: scale(1.1); }
-  75% { background: #6E8EF0; transform: scale(1.05); }
+  0%,
+  100% {
+    background: #ffd832;
+    transform: scale(1);
+  }
+  25% {
+    background: #ff8c00;
+    transform: scale(1.05);
+  }
+  50% {
+    background: #00cdb8;
+    transform: scale(1.1);
+  }
+  75% {
+    background: #6e8ef0;
+    transform: scale(1.05);
+  }
 }
 
 @keyframes bulb-rainbow {
-  0%, 100% {
+  0%,
+  100% {
     transform: scale(1);
     filter: drop-shadow(0 0 8px rgba(255, 216, 50, 0.8));
   }
@@ -931,7 +996,7 @@
 }
 
 /* Sparkles for EPIC - smaller */
-.streak-flame[data-streak="epic"]::before {
+.streak-flame[data-streak='epic']::before {
   content: '✨';
   position: absolute;
   font-size: 12px;
@@ -942,8 +1007,15 @@
 }
 
 @keyframes sparkle {
-  0%, 100% { opacity: 0.5; transform: scale(0.8); }
-  50% { opacity: 1; transform: scale(1.2); }
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
 }
 
 /* Streak info text - ENHANCED for readability */
@@ -973,7 +1045,7 @@
 .streak-bonus {
   font-family: var(--font-body);
   font-size: 12px;
-  color: #5AD67D;
+  color: #5ad67d;
   font-weight: 700;
   margin-top: 2px;
   text-shadow: 0 0 8px rgba(90, 214, 125, 0.5);
@@ -990,7 +1062,8 @@
 }
 
 @keyframes coin-spin {
-  0%, 100% {
+  0%,
+  100% {
     transform: rotateY(0deg) scale(1);
   }
   25% {

@@ -30,7 +30,10 @@ vi.mock('firebase/firestore', () => ({
   serverTimestamp: vi.fn(() => ({ seconds: 1234567890 })),
   Timestamp: {
     now: vi.fn(() => ({ seconds: 1234567890, nanoseconds: 0 })),
-    fromDate: vi.fn((date: Date) => ({ seconds: Math.floor(date.getTime() / 1000), nanoseconds: 0 })),
+    fromDate: vi.fn((date: Date) => ({
+      seconds: Math.floor(date.getTime() / 1000),
+      nanoseconds: 0,
+    })),
   },
   documentId: vi.fn(() => '__name__'),
 }))

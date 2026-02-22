@@ -1,6 +1,18 @@
 import { useState, useEffect, useMemo, memo } from 'react'
 import { useModalAccessibility } from '@/hooks/useModalAccessibility'
-import { X, Save, Calendar, Tag, AlertCircle, Package, ShoppingCart, CreditCard, User, FileText, Wallet } from 'lucide-react'
+import {
+  X,
+  Save,
+  Calendar,
+  Tag,
+  AlertCircle,
+  Package,
+  ShoppingCart,
+  CreditCard,
+  User,
+  FileText,
+  Wallet,
+} from 'lucide-react'
 import { useAddPayment, useUpdatePayment } from '@/hooks/usePayments'
 import { useStudents } from '@/hooks/useStudents'
 import { useDiscountsByStudent } from '@/hooks/useDiscounts'
@@ -39,7 +51,11 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
   const { inventory, loading: loadingInventory } = useInventory()
   const addStockTransaction = useAddStockTransaction()
   const { config: systemConfig } = useSystemConfig()
-  const { showBothCurrencies, primaryCurrency, formatWithConfig: formatCurrency } = useCurrencyFormatter()
+  const {
+    showBothCurrencies,
+    primaryCurrency,
+    formatWithConfig: formatCurrency,
+  } = useCurrencyFormatter()
 
   // PERFORMANCE FIX: Memoize active students filter to prevent re-computation on every render
   const activeStudents = useMemo(
@@ -53,7 +69,7 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
     amount: 0,
     amountEUR: 0,
     article: '',
-    method: (systemConfig.paymentMethods[0] || 'Кеш'),
+    method: systemConfig.paymentMethods[0] || 'Кеш',
     date: new Date(),
     notes: '',
     receiptNumber: '',
@@ -124,11 +140,15 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
 
   // Filter active discounts for current date
   const activeDiscounts = useMemo(() => {
-    if (!studentDiscounts || studentDiscounts.length === 0) {return []}
+    if (!studentDiscounts || studentDiscounts.length === 0) {
+      return []
+    }
 
     const now = new Date()
     return studentDiscounts.filter((discount) => {
-      if (!discount.isActive) {return false}
+      if (!discount.isActive) {
+        return false
+      }
 
       const startDate = timestampToDate(discount.startDate)
       const endDate = timestampToDate(discount.endDate)
@@ -139,7 +159,9 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
 
   // Find the best discount (highest discount amount)
   const bestDiscount = useMemo(() => {
-    if (activeDiscounts.length === 0 || !baseAmount || baseAmount === 0) {return null}
+    if (activeDiscounts.length === 0 || !baseAmount || baseAmount === 0) {
+      return null
+    }
 
     let maxDiscountAmount = 0
     let bestDiscount: Discount | null = null
@@ -166,7 +188,7 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
   const discountCalculation = useMemo(() => {
     // 🔧 SAFETY CHECK: Only apply discounts to tuition payments (empty article = "Месечна такса")
     // Materials (Абакус, Учебна тетрадка, etc.) should NOT get tuition discounts
-    const isTuitionPayment = !formData?.article || (formData?.article) === ''
+    const isTuitionPayment = !formData?.article || formData?.article === ''
 
     if (!appliedDiscount || !baseAmount || discountOverride || !isTuitionPayment) {
       return {
@@ -215,7 +237,9 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
 
   // 🆕 Filter available inventory items (active items with stock)
   const availableMaterials = useMemo(() => {
-    if (!inventory) {return []}
+    if (!inventory) {
+      return []
+    }
     // Show all active inventory items regardless of category
     return inventory.filter((item) => item.isActive && item.currentStock > 0)
   }, [inventory])
@@ -277,7 +301,14 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
       setBaseAmount(0)
       setUserHasEditedAmount(false)
     }
-  }, [formData?.studentId, students, payment, baseAmount, paymentType.includeTuition, userHasEditedAmount])
+  }, [
+    formData?.studentId,
+    students,
+    payment,
+    baseAmount,
+    paymentType.includeTuition,
+    userHasEditedAmount,
+  ])
 
   // Update form amount when discount calculation changes
   useEffect(() => {
@@ -310,8 +341,14 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
 
     // Validate that selected payment types have data
     // 🔧 FIX: Check for both 0 and empty/NaN values
-    if (!payment && paymentType.includeTuition && (baseAmount === 0 || isNaN(baseAmount) || baseAmount === null)) {
-      toast.error('Моля въведете валидна сума за месечна такса (не може да е 0 или празно)', { duration: 5000 })
+    if (
+      !payment &&
+      paymentType.includeTuition &&
+      (baseAmount === 0 || isNaN(baseAmount) || baseAmount === null)
+    ) {
+      toast.error('Моля въведете валидна сума за месечна такса (не може да е 0 или празно)', {
+        duration: 5000,
+      })
       return
     }
 
@@ -334,9 +371,15 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
       // formData.amount already contains the final discounted amount
     } else if (payment) {
       // EDITING existing payment - preserve original discount audit fields if they exist
-      if (payment.discountId) {dataToSubmit.discountId = payment.discountId}
-      if (payment.originalAmount) {dataToSubmit.originalAmount = payment.originalAmount}
-      if (payment.discountAmount) {dataToSubmit.discountAmount = payment.discountAmount}
+      if (payment.discountId) {
+        dataToSubmit.discountId = payment.discountId
+      }
+      if (payment.originalAmount) {
+        dataToSubmit.originalAmount = payment.originalAmount
+      }
+      if (payment.discountAmount) {
+        dataToSubmit.discountAmount = payment.discountAmount
+      }
     }
 
     if (payment) {
@@ -420,7 +463,9 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
             selectedMaterials.map((material, index) => {
               const inventoryItem = inventory?.find((item) => item.id === material.inventoryItemId)
               if (!inventoryItem) {
-                console.warn(`Inventory item ${material.inventoryItemId} not found, skipping stock transaction`)
+                console.warn(
+                  `Inventory item ${material.inventoryItemId} not found, skipping stock transaction`
+                )
                 return Promise.resolve()
               }
 
@@ -605,10 +650,7 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-white/20 rounded-xl transition-colors"
-          >
+          <button onClick={onClose} className="p-2 hover:bg-white/20 rounded-xl transition-colors">
             <X className="w-6 h-6 text-white" />
           </button>
         </div>
@@ -644,7 +686,6 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
 
             {/* Bento Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-
               {/* Student Selection */}
               <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
                 <div className="flex items-center gap-2 mb-4">
@@ -673,9 +714,7 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
                   ))}
                 </select>
                 {payment && (
-                  <p className="text-xs text-gray-500 mt-2">
-                    Ученикът не може да бъде променен
-                  </p>
+                  <p className="text-xs text-gray-500 mt-2">Ученикът не може да бъде променен</p>
                 )}
               </div>
 
@@ -698,10 +737,14 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
                   }
                   onChange={(e) => {
                     const dateValue = e?.target.value
-                    if (!dateValue) return // Don't update if empty
+                    if (!dateValue) {
+                      return
+                    } // Don't update if empty
 
                     const newDate = new Date(dateValue)
-                    if (isNaN(newDate.getTime())) return // Don't update if invalid date
+                    if (isNaN(newDate.getTime())) {
+                      return
+                    } // Don't update if invalid date
 
                     const newFormData = { ...formData, date: newDate }
                     setFormData(newFormData)
@@ -720,9 +763,13 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
                     <h3 className="font-semibold text-gray-900">Какво иска да плати ученикът?</h3>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <label className={`flex items-start gap-3 p-4 bg-white rounded-xl border-2 cursor-pointer transition-all ${
-                      paymentType.includeTuition ? 'border-emerald-500 bg-emerald-50' : 'border-gray-200 hover:border-emerald-300'
-                    }`}>
+                    <label
+                      className={`flex items-start gap-3 p-4 bg-white rounded-xl border-2 cursor-pointer transition-all ${
+                        paymentType.includeTuition
+                          ? 'border-emerald-500 bg-emerald-50'
+                          : 'border-gray-200 hover:border-emerald-300'
+                      }`}
+                    >
                       <input
                         type="checkbox"
                         checked={paymentType.includeTuition}
@@ -735,7 +782,9 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
                         <div className="flex items-center justify-between">
                           <span className="font-medium text-gray-900">Месечна такса</span>
                           {(() => {
-                            const selectedStudent = students?.find((s) => s.id === formData?.studentId)
+                            const selectedStudent = students?.find(
+                              (s) => s.id === formData?.studentId
+                            )
                             return selectedStudent ? (
                               <span className="font-semibold text-emerald-600">
                                 {formatCurrency(selectedStudent?.fee, 'BGN')}
@@ -749,9 +798,13 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
                       </div>
                     </label>
 
-                    <label className={`flex items-start gap-3 p-4 bg-white rounded-xl border-2 cursor-pointer transition-all ${
-                      paymentType.includeMaterials ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-blue-300'
-                    }`}>
+                    <label
+                      className={`flex items-start gap-3 p-4 bg-white rounded-xl border-2 cursor-pointer transition-all ${
+                        paymentType.includeMaterials
+                          ? 'border-blue-500 bg-blue-50'
+                          : 'border-gray-200 hover:border-blue-300'
+                      }`}
+                    >
                       <input
                         type="checkbox"
                         checked={paymentType.includeMaterials}
@@ -781,79 +834,91 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
               )}
 
               {/* Discount Information - Full Width */}
-              {!payment && activeDiscounts.length > 0 && formData?.studentId && paymentType.includeTuition && (
-                <div className={`lg:col-span-2 rounded-2xl p-5 shadow-sm border ${
-                  formData?.article ? 'bg-amber-50 border-amber-200' : 'bg-green-50 border-green-200'
-                }`}>
-                  <div className="flex items-start gap-3">
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                      formData?.article ? 'bg-amber-100' : 'bg-green-100'
-                    }`}>
-                      <Tag className={`w-4 h-4 ${formData?.article ? 'text-amber-600' : 'text-green-600'}`} />
-                    </div>
-                    <div className="flex-1">
-                      {formData?.article ? (
-                        <div>
-                          <h4 className="font-semibold text-amber-900 mb-2">
-                            Отстъпките не се прилагат
-                          </h4>
-                          <p className="text-sm text-amber-800 flex items-center gap-1">
-                            <AlertCircle className="w-4 h-4" />
-                            Отстъпките се прилагат само към месечни такси, не към материали.
-                          </p>
-                        </div>
-                      ) : (
-                        <>
-                          <div className="flex items-center justify-between mb-2">
-                            <h4 className="font-semibold text-green-900">Активна отстъпка</h4>
-                            <label className="flex items-center gap-2 text-sm">
-                              <input
-                                type="checkbox"
-                                checked={discountOverride}
-                                onChange={(e) => {
-                                  setDiscountOverride(e.target.checked)
-                                  if (e.target.checked) {
-                                    setAppliedDiscount(null)
-                                  } else {
-                                    setAppliedDiscount(bestDiscount)
-                                  }
-                                }}
-                                className="rounded border-gray-300"
-                              />
-                              <span className="text-gray-700">Без отстъпка</span>
-                            </label>
-                          </div>
-
-                          {appliedDiscount && !discountOverride ? (
-                            <div className="space-y-2">
-                              <div className="text-sm text-green-800">
-                                <strong>{appliedDiscount.reason}</strong>
-                                <span className="mx-2">•</span>
-                                <span>
-                                  {appliedDiscount.type === 'Процент'
-                                    ? `${appliedDiscount.value}%`
-                                    : `${formatCurrency(appliedDiscount.value)}`}
-                                </span>
-                              </div>
-
-                              {activeDiscounts.length > 1 && (
-                                <p className="text-xs text-green-700 flex items-center gap-1">
-                                  <AlertCircle className="w-3 h-3" />
-                                  Налични са {activeDiscounts.length} отстъпки. Прилага се най-изгодната.
-                                </p>
-                              )}
-                            </div>
-                          ) : (
-                            <p className="text-sm text-gray-600">
-                              Отстъпката е деактивирана. Ще се използва пълната сума.
+              {!payment &&
+                activeDiscounts.length > 0 &&
+                formData?.studentId &&
+                paymentType.includeTuition && (
+                  <div
+                    className={`lg:col-span-2 rounded-2xl p-5 shadow-sm border ${
+                      formData?.article
+                        ? 'bg-amber-50 border-amber-200'
+                        : 'bg-green-50 border-green-200'
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div
+                        className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                          formData?.article ? 'bg-amber-100' : 'bg-green-100'
+                        }`}
+                      >
+                        <Tag
+                          className={`w-4 h-4 ${formData?.article ? 'text-amber-600' : 'text-green-600'}`}
+                        />
+                      </div>
+                      <div className="flex-1">
+                        {formData?.article ? (
+                          <div>
+                            <h4 className="font-semibold text-amber-900 mb-2">
+                              Отстъпките не се прилагат
+                            </h4>
+                            <p className="text-sm text-amber-800 flex items-center gap-1">
+                              <AlertCircle className="w-4 h-4" />
+                              Отстъпките се прилагат само към месечни такси, не към материали.
                             </p>
-                          )}
-                        </>
-                      )}
+                          </div>
+                        ) : (
+                          <>
+                            <div className="flex items-center justify-between mb-2">
+                              <h4 className="font-semibold text-green-900">Активна отстъпка</h4>
+                              <label className="flex items-center gap-2 text-sm">
+                                <input
+                                  type="checkbox"
+                                  checked={discountOverride}
+                                  onChange={(e) => {
+                                    setDiscountOverride(e.target.checked)
+                                    if (e.target.checked) {
+                                      setAppliedDiscount(null)
+                                    } else {
+                                      setAppliedDiscount(bestDiscount)
+                                    }
+                                  }}
+                                  className="rounded border-gray-300"
+                                />
+                                <span className="text-gray-700">Без отстъпка</span>
+                              </label>
+                            </div>
+
+                            {appliedDiscount && !discountOverride ? (
+                              <div className="space-y-2">
+                                <div className="text-sm text-green-800">
+                                  <strong>{appliedDiscount.reason}</strong>
+                                  <span className="mx-2">•</span>
+                                  <span>
+                                    {appliedDiscount.type === 'Процент'
+                                      ? `${appliedDiscount.value}%`
+                                      : `${formatCurrency(appliedDiscount.value)}`}
+                                  </span>
+                                </div>
+
+                                {activeDiscounts.length > 1 && (
+                                  <p className="text-xs text-green-700 flex items-center gap-1">
+                                    <AlertCircle className="w-3 h-3" />
+                                    Налични са {activeDiscounts.length} отстъпки. Прилага се
+                                    най-изгодната.
+                                  </p>
+                                )}
+                              </div>
+                            ) : (
+                              <p className="text-sm text-gray-600">
+                                Отстъпката е деактивирана. Ще се използва пълната сума.
+                              </p>
+                            )}
+                          </>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
 
               {/* Amount Section - Full Width (only if tuition selected) */}
               {(payment || paymentType.includeTuition) && (
@@ -884,7 +949,9 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
                             value={payment ? formData?.amount || '' : baseAmount || ''}
                             onChange={(e) => handleAmountChange(Number(e?.target.value), 'BGN')}
                           />
-                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 font-medium">лв</span>
+                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 font-medium">
+                            лв
+                          </span>
                         </div>
                       </div>
                       <div>
@@ -899,7 +966,9 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
                             value={payment ? formData?.amountEUR || '' : bgnToEur(baseAmount) || ''}
                             onChange={(e) => handleAmountChange(Number(e?.target.value), 'EUR')}
                           />
-                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 font-medium">€</span>
+                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 font-medium">
+                            €
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -931,9 +1000,15 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
                         </div>
                         <div className="flex justify-between text-green-700">
                           <span>
-                            Отстъпка ({appliedDiscount.type === 'Процент' ? `${appliedDiscount.value}%` : 'фиксирана'}):
+                            Отстъпка (
+                            {appliedDiscount.type === 'Процент'
+                              ? `${appliedDiscount.value}%`
+                              : 'фиксирана'}
+                            ):
                           </span>
-                          <span className="font-medium">-{formatCurrency(discountCalculation.discountAmount)}</span>
+                          <span className="font-medium">
+                            -{formatCurrency(discountCalculation.discountAmount)}
+                          </span>
                         </div>
                         <div className="border-t border-gray-300 pt-2 flex justify-between text-gray-900 font-semibold">
                           <span>Крайна сума:</span>
@@ -980,8 +1055,12 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
                   ) : (
                     <div className="space-y-3">
                       {availableMaterials.map((item) => {
-                        const isSelected = selectedMaterials.some((m) => m.inventoryItemId === item.id)
-                        const selectedMaterial = selectedMaterials.find((m) => m.inventoryItemId === item.id)
+                        const isSelected = selectedMaterials.some(
+                          (m) => m.inventoryItemId === item.id
+                        )
+                        const selectedMaterial = selectedMaterials.find(
+                          (m) => m.inventoryItemId === item.id
+                        )
                         const isOutOfStock = item.currentStock === 0
 
                         return (
@@ -1015,9 +1094,15 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
                                 <div className="flex items-center gap-3 mt-1 text-xs">
                                   <span className="text-gray-600">{item.category}</span>
                                   <span className="text-gray-400">•</span>
-                                  <span className={`font-medium ${
-                                    isOutOfStock ? 'text-red-600' : item.currentStock <= item.minimumStock ? 'text-orange-600' : 'text-green-600'
-                                  }`}>
+                                  <span
+                                    className={`font-medium ${
+                                      isOutOfStock
+                                        ? 'text-red-600'
+                                        : item.currentStock <= item.minimumStock
+                                          ? 'text-orange-600'
+                                          : 'text-green-600'
+                                    }`}
+                                  >
                                     {isOutOfStock ? 'Изчерпан' : `${item.currentStock} бр налични`}
                                   </span>
                                 </div>
@@ -1036,7 +1121,9 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
                                       min="1"
                                       max={item.currentStock}
                                       value={selectedMaterial.quantity}
-                                      onChange={(e) => updateMaterialQuantity(item.id, Number(e.target.value))}
+                                      onChange={(e) =>
+                                        updateMaterialQuantity(item.id, Number(e.target.value))
+                                      }
                                       className="w-16 px-2 py-1.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                                     />
                                   </div>
@@ -1047,7 +1134,10 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
                             {isSelected && selectedMaterial && (
                               <div className="mt-3 pt-3 border-t border-blue-200 flex justify-end">
                                 <span className="text-sm font-medium text-blue-900">
-                                  Сума: {formatCurrency(selectedMaterial.quantity * selectedMaterial.unitPrice)}
+                                  Сума:{' '}
+                                  {formatCurrency(
+                                    selectedMaterial.quantity * selectedMaterial.unitPrice
+                                  )}
                                 </span>
                               </div>
                             )}
@@ -1060,8 +1150,13 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
                         <div className="border-t-2 border-blue-300 pt-4 mt-4">
                           <div className="space-y-2">
                             {selectedMaterials.map((material) => (
-                              <div key={material.inventoryItemId} className="flex justify-between text-sm">
-                                <span className="text-gray-700">{material.name} x{material.quantity}</span>
+                              <div
+                                key={material.inventoryItemId}
+                                className="flex justify-between text-sm"
+                              >
+                                <span className="text-gray-700">
+                                  {material.name} x{material.quantity}
+                                </span>
                                 <span className="font-medium text-gray-900">
                                   {formatCurrency(material.quantity * material.unitPrice)}
                                 </span>
@@ -1104,12 +1199,15 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
                       <>
                         <div className="flex justify-between text-gray-700">
                           <span>Месечна такса:</span>
-                          <span className="font-medium">{formatCurrency(discountCalculation.finalAmount)}</span>
+                          <span className="font-medium">
+                            {formatCurrency(discountCalculation.finalAmount)}
+                          </span>
                         </div>
                         {appliedDiscount && !discountOverride && (
                           <div className="flex justify-between text-green-700 text-xs">
                             <span className="italic">
-                              (базова сума {formatCurrency(baseAmount)} - отстъпка {formatCurrency(discountCalculation.discountAmount)})
+                              (базова сума {formatCurrency(baseAmount)} - отстъпка{' '}
+                              {formatCurrency(discountCalculation.discountAmount)})
                             </span>
                           </div>
                         )}
@@ -1131,25 +1229,33 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
                               ? discountCalculation.finalAmount
                               : materialsTotal
                         )}{' '}
-                        ({formatCurrency(
+                        (
+                        {formatCurrency(
                           paymentType.includeTuition && paymentType.includeMaterials
                             ? grandTotal.totalEUR
                             : paymentType.includeTuition
                               ? discountCalculation.finalAmountEUR
                               : bgnToEur(materialsTotal),
                           'EUR'
-                        )})
+                        )}
+                        )
                       </span>
                     </div>
                   </div>
                   <p className="text-xs text-emerald-800 mt-3 flex items-center gap-1">
                     <AlertCircle className="w-3 h-3" />
                     {paymentType.includeTuition && paymentType.includeMaterials ? (
-                      <>Ще бъдат създадени {1 + selectedMaterials.length} плащания: 1 за такса + {selectedMaterials.length} за материали</>
+                      <>
+                        Ще бъдат създадени {1 + selectedMaterials.length} плащания: 1 за такса +{' '}
+                        {selectedMaterials.length} за материали
+                      </>
                     ) : paymentType.includeTuition ? (
                       <>Ще бъде създадено 1 плащане за месечна такса</>
                     ) : (
-                      <>Ще бъдат създадени {selectedMaterials.length} плащания само за материали (без месечна такса)</>
+                      <>
+                        Ще бъдат създадени {selectedMaterials.length} плащания само за материали
+                        (без месечна такса)
+                      </>
                     )}
                   </p>
                 </div>

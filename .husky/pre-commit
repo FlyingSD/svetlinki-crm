@@ -1,5 +1,31 @@
-# Run lint-staged for formatting and linting
-npx lint-staged
+#!/bin/sh
 
-# Run type check
-npm run type-check
+echo ""
+echo "🔍 Pre-commit checks..."
+echo "========================"
+
+# 1. Lint + format staged files
+echo ""
+echo "📋 [1/2] Lint & Format (lint-staged)..."
+if ! npx lint-staged; then
+  echo ""
+  echo "❌ LINT FAILED — fix ESLint/Prettier errors above and try again."
+  exit 1
+fi
+echo "✅ Lint & Format passed"
+
+# 2. Type check
+echo ""
+echo "📋 [2/2] TypeScript type check..."
+if ! npm run type-check; then
+  echo ""
+  echo "❌ TYPE CHECK FAILED — fix TypeScript errors above and try again."
+  exit 1
+fi
+echo "✅ Type check passed"
+
+echo ""
+echo "========================"
+echo "✅ All pre-commit checks passed!"
+echo "💡 Tests run in CI (GitHub Actions)"
+echo ""

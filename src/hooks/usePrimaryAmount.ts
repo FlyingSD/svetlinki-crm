@@ -59,17 +59,27 @@ export function usePrimaryAmount() {
    */
   const getAmount = useCallback(
     (item: { amount?: number; amountEUR?: number } | null | undefined): number => {
-      if (!item) return 0
+      if (!item) {
+        return 0
+      }
 
       if (primaryCurrency === 'EUR') {
         // EUR primary: prefer amountEUR, fallback to converted amount
-        if (typeof item.amountEUR === 'number') return item.amountEUR
-        if (typeof item.amount === 'number') return Number((item.amount / bgnToEurRate).toFixed(2))
+        if (typeof item.amountEUR === 'number') {
+          return item.amountEUR
+        }
+        if (typeof item.amount === 'number') {
+          return Number((item.amount / bgnToEurRate).toFixed(2))
+        }
         return 0
       } else {
         // BGN primary: prefer amount, fallback to converted amountEUR
-        if (typeof item.amount === 'number') return item.amount
-        if (typeof item.amountEUR === 'number') return Number((item.amountEUR * bgnToEurRate).toFixed(2))
+        if (typeof item.amount === 'number') {
+          return item.amount
+        }
+        if (typeof item.amountEUR === 'number') {
+          return Number((item.amountEUR * bgnToEurRate).toFixed(2))
+        }
         return 0
       }
     },
@@ -81,15 +91,25 @@ export function usePrimaryAmount() {
    */
   const getFee = useCallback(
     (student: { fee?: number; feeEUR?: number } | null | undefined): number => {
-      if (!student) return 0
+      if (!student) {
+        return 0
+      }
 
       if (primaryCurrency === 'EUR') {
-        if (typeof student.feeEUR === 'number') return student.feeEUR
-        if (typeof student.fee === 'number') return Number((student.fee / bgnToEurRate).toFixed(2))
+        if (typeof student.feeEUR === 'number') {
+          return student.feeEUR
+        }
+        if (typeof student.fee === 'number') {
+          return Number((student.fee / bgnToEurRate).toFixed(2))
+        }
         return 0
       } else {
-        if (typeof student.fee === 'number') return student.fee
-        if (typeof student.feeEUR === 'number') return Number((student.feeEUR * bgnToEurRate).toFixed(2))
+        if (typeof student.fee === 'number') {
+          return student.fee
+        }
+        if (typeof student.feeEUR === 'number') {
+          return Number((student.feeEUR * bgnToEurRate).toFixed(2))
+        }
         return 0
       }
     },
@@ -101,15 +121,25 @@ export function usePrimaryAmount() {
    */
   const getPrice = useCallback(
     (group: { price?: number; priceEUR?: number } | null | undefined): number => {
-      if (!group) return 0
+      if (!group) {
+        return 0
+      }
 
       if (primaryCurrency === 'EUR') {
-        if (typeof group.priceEUR === 'number') return group.priceEUR
-        if (typeof group.price === 'number') return Number((group.price / bgnToEurRate).toFixed(2))
+        if (typeof group.priceEUR === 'number') {
+          return group.priceEUR
+        }
+        if (typeof group.price === 'number') {
+          return Number((group.price / bgnToEurRate).toFixed(2))
+        }
         return 0
       } else {
-        if (typeof group.price === 'number') return group.price
-        if (typeof group.priceEUR === 'number') return Number((group.priceEUR * bgnToEurRate).toFixed(2))
+        if (typeof group.price === 'number') {
+          return group.price
+        }
+        if (typeof group.priceEUR === 'number') {
+          return Number((group.priceEUR * bgnToEurRate).toFixed(2))
+        }
         return 0
       }
     },
@@ -121,7 +151,9 @@ export function usePrimaryAmount() {
    */
   const sumAmounts = useCallback(
     <T extends { amount?: number; amountEUR?: number }>(items: T[] | undefined): number => {
-      if (!items?.length) return 0
+      if (!items?.length) {
+        return 0
+      }
       return items.reduce((sum, item) => sum + getAmount(item), 0)
     },
     [getAmount]

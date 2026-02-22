@@ -221,10 +221,14 @@ interface ExpenseRecord {
 
 // Helper to extract Date from Firestore Timestamp or Date
 function toDate(value: FirestoreTimestamp | Date | undefined): Date | null {
-  if (!value) {return null}
-  if (value instanceof Date) {return value}
-  if (typeof (value).toDate === 'function') {
-    return (value).toDate()
+  if (!value) {
+    return null
+  }
+  if (value instanceof Date) {
+    return value
+  }
+  if (typeof value.toDate === 'function') {
+    return value.toDate()
   }
   return null
 }
@@ -295,7 +299,11 @@ export function checkDataConsistency(
 
   // Check payments without receipt number (for non-cash methods)
   payments?.forEach((payment) => {
-    if (payment?.method && ['ПОС', 'Банков път', 'Фактура'].includes(payment.method) && !payment?.receiptNumber) {
+    if (
+      payment?.method &&
+      ['ПОС', 'Банков път', 'Фактура'].includes(payment.method) &&
+      !payment?.receiptNumber
+    ) {
       const student = students?.find((s) => s.id === payment?.studentId)
       issues?.push({
         id: `no-receipt-${payment?.id}`,
@@ -377,11 +385,12 @@ export function getFirebaseErrorMessage(code: string): string {
     'auth/invalid-email': 'Невалиден email адрес',
     'auth/too-many-requests': 'Твърде много опити. Опитайте отново по-късно',
     // Firestore errors
-    'permission-denied': 'Нямате права за тази операция. Влезте в профила си или се свържете с администратор',
+    'permission-denied':
+      'Нямате права за тази операция. Влезте в профила си или се свържете с администратор',
     'not-found': 'Записът не съществува',
     'already-exists': 'Записът вече съществува',
     'failed-precondition': 'Невалидна операция. Проверете условията',
-    'unavailable': 'Услугата е временно недостъпна. Проверете интернет връзката и опитайте отново',
+    unavailable: 'Услугата е временно недостъпна. Проверете интернет връзката и опитайте отново',
     'network-request-failed': 'Грешка в мрежата. Проверете интернет връзката',
   }
 
@@ -396,7 +405,11 @@ export function getFirebaseErrorMessage(code: string): string {
  * @param params - Additional parameters (e.g., { min: 6, max: 100 })
  * @returns Validation error message
  */
-export function getValidationErrorMessage(type: string, field?: string, params?: { min?: number; max?: number }): string {
+export function getValidationErrorMessage(
+  type: string,
+  field?: string,
+  params?: { min?: number; max?: number }
+): string {
   const messages: Record<string, string> = {
     required: `Полето "${field}" е задължително. Попълнете полето преди да запазите`,
     'invalid-email': 'Невалиден email адрес',

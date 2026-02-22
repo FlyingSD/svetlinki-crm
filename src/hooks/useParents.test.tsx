@@ -27,10 +27,19 @@ vi.mock('firebase/firestore', () => ({
     now: vi.fn(() => ({ seconds: 1234567890, nanoseconds: 0 })),
     fromDate: vi.fn((date: Date) => ({ toDate: () => date })),
   },
-  onSnapshot: vi.fn((_query: unknown, callback: (snapshot: { docs: never[], empty: boolean, forEach: (fn: (doc: unknown) => void) => void }) => void) => {
-    callback({ docs: [], empty: true, forEach: vi.fn() })
-    return vi.fn() // unsubscribe
-  }),
+  onSnapshot: vi.fn(
+    (
+      _query: unknown,
+      callback: (snapshot: {
+        docs: never[]
+        empty: boolean
+        forEach: (fn: (doc: unknown) => void) => void
+      }) => void
+    ) => {
+      callback({ docs: [], empty: true, forEach: vi.fn() })
+      return vi.fn() // unsubscribe
+    }
+  ),
   documentId: vi.fn(),
 }))
 

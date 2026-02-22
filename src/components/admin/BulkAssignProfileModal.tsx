@@ -55,7 +55,9 @@ export default function BulkAssignProfileModal({ profile, onClose }: BulkAssignP
 
     // Filter by group
     if (selectedGroup) {
-      filtered = filtered.filter((s) => s.groups?.includes(selectedGroup) || s.group === selectedGroup)
+      filtered = filtered.filter(
+        (s) => s.groups?.includes(selectedGroup) || s.group === selectedGroup
+      )
     }
 
     // Filter by current profile
@@ -70,7 +72,9 @@ export default function BulkAssignProfileModal({ profile, onClose }: BulkAssignP
 
   // Get profile name by ID
   const getProfileName = (profileId: string | undefined) => {
-    if (!profileId) {return 'Няма профил'}
+    if (!profileId) {
+      return 'Няма профил'
+    }
     const p = profiles.find((pr) => pr.id === profileId)
     return p?.name || 'Неизвестен'
   }
@@ -106,7 +110,9 @@ export default function BulkAssignProfileModal({ profile, onClose }: BulkAssignP
 
   // Handle submit
   const handleSubmit = async () => {
-    if (selectedStudentIds.size === 0) {return}
+    if (selectedStudentIds.size === 0) {
+      return
+    }
 
     await assignProfile.mutateAsync({
       profileId: profile.id,
@@ -118,7 +124,8 @@ export default function BulkAssignProfileModal({ profile, onClose }: BulkAssignP
 
   const isLoading = assignProfile.isPending || studentsLoading || groupsLoading
 
-  const allSelected = filteredStudents.length > 0 && filteredStudents.every((s) => selectedStudentIds.has(s.id))
+  const allSelected =
+    filteredStudents.length > 0 && filteredStudents.every((s) => selectedStudentIds.has(s.id))
 
   return (
     <div
@@ -150,10 +157,7 @@ export default function BulkAssignProfileModal({ profile, onClose }: BulkAssignP
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-white/20 rounded-xl transition-colors"
-          >
+          <button onClick={onClose} className="p-2 hover:bg-white/20 rounded-xl transition-colors">
             <X className="w-6 h-6 text-white" />
           </button>
         </div>
@@ -230,9 +234,7 @@ export default function BulkAssignProfileModal({ profile, onClose }: BulkAssignP
                 </>
               )}
             </button>
-            <span className="text-sm text-gray-500">
-              {selectedStudentIds.size} избрани
-            </span>
+            <span className="text-sm text-gray-500">{selectedStudentIds.size} избрани</span>
           </div>
 
           {/* Students Grid */}
@@ -259,8 +261,8 @@ export default function BulkAssignProfileModal({ profile, onClose }: BulkAssignP
                       hasCurrentProfile
                         ? 'bg-emerald-50 border-emerald-200 opacity-75'
                         : isSelected
-                        ? 'bg-violet-50 border-violet-300'
-                        : 'bg-white border-gray-200 hover:bg-gray-50'
+                          ? 'bg-violet-50 border-violet-300'
+                          : 'bg-white border-gray-200 hover:bg-gray-50'
                     }`}
                   >
                     <input
@@ -290,9 +292,7 @@ export default function BulkAssignProfileModal({ profile, onClose }: BulkAssignP
                         <span className="text-gray-300">|</span>
                         <span
                           className={
-                            student.videoProfileId
-                              ? 'text-violet-600'
-                              : 'text-gray-400 italic'
+                            student.videoProfileId ? 'text-violet-600' : 'text-gray-400 italic'
                           }
                         >
                           {getProfileName(student.videoProfileId)}

@@ -1,15 +1,5 @@
 import { useState } from 'react'
-import {
-  Search,
-  Plus,
-  Edit,
-  Trash2,
-  Key,
-  UserCog,
-  CheckCircle,
-  XCircle,
-  Eye,
-} from 'lucide-react'
+import { Search, Plus, Edit, Trash2, Key, UserCog, CheckCircle, XCircle, Eye } from 'lucide-react'
 import {
   useUsers,
   useCreateUser,
@@ -91,11 +81,7 @@ export default function UserManagementTab() {
   }
 
   const handleResetPassword = async (email: string, userName: string) => {
-    if (
-      window.confirm(
-        `Изпрати имейл за reset на парола на ${userName} (${email})?`
-      )
-    ) {
+    if (window.confirm(`Изпрати имейл за reset на парола на ${userName} (${email})?`)) {
       await resetPassword.mutateAsync(email)
     }
   }
@@ -103,9 +89,7 @@ export default function UserManagementTab() {
   const handleChangeRole = async (userId: string, newRole: UserRole, userName: string) => {
     if (newRole === 'admin') {
       if (
-        !window.confirm(
-          `ВНИМАНИЕ: Давате администраторски права на ${userName}. Сигурни ли сте?`
-        )
+        !window.confirm(`ВНИМАНИЕ: Давате администраторски права на ${userName}. Сигурни ли сте?`)
       ) {
         return
       }
@@ -170,10 +154,7 @@ export default function UserManagementTab() {
           <h2 className="text-2xl font-bold text-gray-900">User Management</h2>
           <p className="text-gray-600 mt-1">Управление на потребители и роли</p>
         </div>
-        <button
-          onClick={() => setIsCreateModalOpen(true)}
-          className="btn btn-primary"
-        >
+        <button onClick={() => setIsCreateModalOpen(true)} className="btn btn-primary">
           <Plus className="w-5 h-5" />
           Добави потребител
         </button>
@@ -277,9 +258,7 @@ export default function UserManagementTab() {
         {filteredUsers.length === 0 ? (
           <div className="text-center py-12">
             <UserCog className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">
-              Няма намерени потребители
-            </h3>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">Няма намерени потребители</h3>
             <p className="text-gray-600">Опитайте с друг критерий за търсене</p>
           </div>
         ) : (
@@ -308,9 +287,7 @@ export default function UserManagementTab() {
                           <div>
                             <p className="font-medium text-gray-900">{user.name}</p>
                             {user.id === userData?.id && (
-                              <span className="text-xs text-purple-600 font-medium">
-                                (Вие)
-                              </span>
+                              <span className="text-xs text-purple-600 font-medium">(Вие)</span>
                             )}
                           </div>
                         </div>
@@ -321,11 +298,7 @@ export default function UserManagementTab() {
                         <select
                           value={user.role}
                           onChange={(e) =>
-                            handleChangeRole(
-                              user.id,
-                              e.target.value as UserRole,
-                              user.name
-                            )
+                            handleChangeRole(user.id, e.target.value as UserRole, user.name)
                           }
                           disabled={user.id === userData?.id}
                           className={`select select-sm ${getRoleBadgeColor(user.role)}`}
@@ -337,13 +310,9 @@ export default function UserManagementTab() {
                       </td>
                       <td>
                         <button
-                          onClick={() =>
-                            handleToggleActive(user.id, user.isActive ?? true)
-                          }
+                          onClick={() => handleToggleActive(user.id, user.isActive ?? true)}
                           className={`badge ${
-                            user.isActive !== false
-                              ? 'badge-success'
-                              : 'badge-error'
+                            user.isActive !== false ? 'badge-success' : 'badge-error'
                           } cursor-pointer hover:opacity-80`}
                           disabled={user.id === userData?.id}
                         >
@@ -469,7 +438,10 @@ function CreateUserModal({
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="presentation">
+    <div
+      className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+      role="presentation"
+    >
       <div className="bg-white rounded-2xl shadow-xl max-w-md w-full">
         <div className="p-6 border-b">
           <h3 className="text-xl font-bold text-gray-900">Добави потребител</h3>
@@ -526,9 +498,7 @@ function CreateUserModal({
             <select
               className="select w-full"
               value={formData.role}
-              onChange={(e) =>
-                setFormData({ ...formData, role: e.target.value as UserRole })
-              }
+              onChange={(e) => setFormData({ ...formData, role: e.target.value as UserRole })}
             >
               <option value="teacher">Учител</option>
               <option value="parent">Родител</option>
@@ -573,7 +543,10 @@ function EditUserModal({
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="presentation">
+    <div
+      className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+      role="presentation"
+    >
       <div className="bg-white rounded-2xl shadow-xl max-w-md w-full">
         <div className="p-6 border-b">
           <h3 className="text-xl font-bold text-gray-900">Редактирай потребител</h3>

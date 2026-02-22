@@ -117,13 +117,26 @@ export function QRScanner({ onScan, onClose }: QRScannerProps) {
 
       let errorMessage = 'Грешка при достъп до камерата.'
 
-      if (errorName === 'NotAllowedError' || errorMsg.includes('denied') || errorMsg.includes('Permission')) {
-        errorMessage = 'Достъпът до камерата е отказан. Моля, разрешете достъп в настройките на браузъра.'
-      } else if (errorName === 'NotFoundError' || errorMsg.includes('not found') || errorMsg.includes('Camera')) {
+      if (
+        errorName === 'NotAllowedError' ||
+        errorMsg.includes('denied') ||
+        errorMsg.includes('Permission')
+      ) {
+        errorMessage =
+          'Достъпът до камерата е отказан. Моля, разрешете достъп в настройките на браузъра.'
+      } else if (
+        errorName === 'NotFoundError' ||
+        errorMsg.includes('not found') ||
+        errorMsg.includes('Camera')
+      ) {
         errorMessage = 'Камера не е открита на устройството.'
       } else if (errorName === 'NotReadableError' || errorMsg.includes('Could not start')) {
         errorMessage = 'Камерата се използва от друго приложение или не може да стартира.'
-      } else if (errorMsg.includes('insecure') || errorMsg.includes('secure') || errorMsg.includes('https')) {
+      } else if (
+        errorMsg.includes('insecure') ||
+        errorMsg.includes('secure') ||
+        errorMsg.includes('https')
+      ) {
         errorMessage = 'Камерата изисква HTTPS протокол.'
       } else if (errorMsg) {
         // Show the actual error message for debugging

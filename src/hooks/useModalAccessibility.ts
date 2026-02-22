@@ -58,7 +58,9 @@ export function useModalAccessibility({
   // Focus Management - запазва и връща фокус
   // ==========================================================================
   useEffect(() => {
-    if (!isOpen) {return}
+    if (!isOpen) {
+      return
+    }
 
     // Запазваме текущо фокусирания елемент
     previousActiveElement.current = document.activeElement as HTMLElement
@@ -80,7 +82,9 @@ export function useModalAccessibility({
   // Body Scroll Lock
   // ==========================================================================
   useEffect(() => {
-    if (!isOpen || !lockBodyScroll) {return}
+    if (!isOpen || !lockBodyScroll) {
+      return
+    }
 
     const originalOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -115,7 +119,9 @@ export function useModalAccessibility({
 
         const focusableElements = modalRef.current.querySelectorAll<HTMLElement>(focusableSelectors)
 
-        if (focusableElements.length === 0) {return}
+        if (focusableElements.length === 0) {
+          return
+        }
 
         const firstElement = focusableElements[0]
         const lastElement = focusableElements[focusableElements.length - 1]
@@ -138,7 +144,9 @@ export function useModalAccessibility({
   )
 
   useEffect(() => {
-    if (!isOpen) {return}
+    if (!isOpen) {
+      return
+    }
 
     document.addEventListener('keydown', handleKeyDown)
 

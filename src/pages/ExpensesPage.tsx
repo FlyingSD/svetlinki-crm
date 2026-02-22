@@ -54,12 +54,9 @@ export default function ExpensesPage() {
     await new Promise((resolve) => setTimeout(resolve, 800))
   }, [])
 
-  const {
-    containerRef,
-    pullProgress,
-    isRefreshing,
-    pullDistance,
-  } = usePullToRefresh({ onRefresh: handleRefresh })
+  const { containerRef, pullProgress, isRefreshing, pullDistance } = usePullToRefresh({
+    onRefresh: handleRefresh,
+  })
 
   // Get unique categories from expenses
   const categories = Array.from(new Set(expenses?.map((exp) => exp?.category)))
@@ -75,11 +72,15 @@ export default function ExpensesPage() {
     let matchesDateRange = true
     if (startDate || endDate) {
       const expenseDate = expense?.date instanceof Date ? expense?.date : expense?.date.toDate()
-      if (startDate && expenseDate < startDate) {matchesDateRange = false}
+      if (startDate && expenseDate < startDate) {
+        matchesDateRange = false
+      }
       if (endDate) {
         const endOfDay = new Date(endDate)
         endOfDay?.setHours(23, 59, 59, 999)
-        if (expenseDate > endOfDay) {matchesDateRange = false}
+        if (expenseDate > endOfDay) {
+          matchesDateRange = false
+        }
       }
     }
 
@@ -105,7 +106,8 @@ export default function ExpensesPage() {
     {} as Record<string, number>
   )
 
-  const largestExpense = expenses?.length > 0 ? Math?.max(...expenses?.map((e) => e?.amount ?? 0)) : 0
+  const largestExpense =
+    expenses?.length > 0 ? Math?.max(...expenses?.map((e) => e?.amount ?? 0)) : 0
   const topCategory = Object.entries(expensesByCategory).sort((a, b) => b[1] - a[1])[0]
 
   // This month expenses
@@ -201,10 +203,7 @@ export default function ExpensesPage() {
   }
 
   return (
-    <div
-      ref={containerRef}
-      className="min-h-screen p-4 md:p-6 space-y-6 relative"
-    >
+    <div ref={containerRef} className="min-h-screen p-4 md:p-6 space-y-6 relative">
       <PullToRefreshIndicator
         progress={pullProgress}
         isRefreshing={isRefreshing}
@@ -290,9 +289,7 @@ export default function ExpensesPage() {
               <FileText className="w-5 h-5 text-gray-600" />
             </div>
           </div>
-          <p className="text-xl font-bold text-gray-900">
-            {topCategory ? topCategory[0] : 'N/A'}
-          </p>
+          <p className="text-xl font-bold text-gray-900">{topCategory ? topCategory[0] : 'N/A'}</p>
           <p className="text-gray-500 text-sm mt-1">
             {topCategory ? formatCurrency(topCategory[1]) : ''}
           </p>
@@ -318,10 +315,11 @@ export default function ExpensesPage() {
           <div className="flex gap-2 overflow-x-auto pb-1 md:pb-0">
             <button
               onClick={() => setShowFilters(!showFilters)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition whitespace-nowrap border ${showFilters
-                ? 'bg-gray-800 text-white border-gray-800'
-                : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
-                }`}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition whitespace-nowrap border ${
+                showFilters
+                  ? 'bg-gray-800 text-white border-gray-800'
+                  : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+              }`}
             >
               <Filter className="w-4 h-4" />
               Филтри
@@ -346,10 +344,11 @@ export default function ExpensesPage() {
             <div className="flex gap-2 flex-wrap">
               <button
                 onClick={() => setCategoryFilter('all')}
-                className={`px-4 py-2 rounded-xl text-sm font-semibold transition ${categoryFilter === 'all'
-                  ? 'bg-gray-900 text-white'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
+                className={`px-4 py-2 rounded-xl text-sm font-semibold transition ${
+                  categoryFilter === 'all'
+                    ? 'bg-gray-900 text-white'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                }`}
               >
                 Всички ({expenses?.length})
               </button>
@@ -357,10 +356,11 @@ export default function ExpensesPage() {
                 <button
                   key={category}
                   onClick={() => setCategoryFilter(category)}
-                  className={`px-4 py-2 rounded-xl text-sm font-semibold transition ${categoryFilter === category
-                    ? 'bg-red-500 text-white shadow-lg shadow-red-500/20'
-                    : 'bg-red-50 text-red-600 hover:bg-red-100'
-                    }`}
+                  className={`px-4 py-2 rounded-xl text-sm font-semibold transition ${
+                    categoryFilter === category
+                      ? 'bg-red-500 text-white shadow-lg shadow-red-500/20'
+                      : 'bg-red-50 text-red-600 hover:bg-red-100'
+                  }`}
                 >
                   {category} ({expenses?.filter((e) => e.category === category).length})
                 </button>
@@ -373,7 +373,10 @@ export default function ExpensesPage() {
               endDate={endDate}
               onStartDateChange={setStartDate}
               onEndDateChange={setEndDate}
-              onClear={() => { setStartDate(null); setEndDate(null) }}
+              onClear={() => {
+                setStartDate(null)
+                setEndDate(null)
+              }}
             />
           </div>
         )}
@@ -385,7 +388,9 @@ export default function ExpensesPage() {
           <TrendingDown className="w-16 h-16 text-gray-300 mx-auto mb-4" />
           <h3 className="text-lg font-semibold text-gray-900 mb-2">Няма намерени разходи</h3>
           <p className="text-gray-500 mb-6">
-            {hasActiveFilters ? 'Опитайте да промените критериите за търсене' : 'Започнете като добавите първия разход'}
+            {hasActiveFilters
+              ? 'Опитайте да промените критериите за търсене'
+              : 'Започнете като добавите първия разход'}
           </p>
           {!hasActiveFilters && (
             <button
@@ -403,7 +408,8 @@ export default function ExpensesPage() {
             {paginatedExpenses.map((expense) => {
               const isExpanded = expandedCards.has(expense.id)
               const isDropdownOpen = openDropdown === expense.id
-              const expenseDate = expense?.date instanceof Date ? expense?.date : expense?.date.toDate()
+              const expenseDate =
+                expense?.date instanceof Date ? expense?.date : expense?.date.toDate()
 
               return (
                 <div
@@ -426,7 +432,9 @@ export default function ExpensesPage() {
                               {expense.description}
                             </p>
                             <div className="flex items-center gap-2 mt-1">
-                              <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium border ${getCategoryColorClass(expense.category)}`}>
+                              <span
+                                className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium border ${getCategoryColorClass(expense.category)}`}
+                              >
                                 {expense.category}
                               </span>
                             </div>
@@ -490,12 +498,16 @@ export default function ExpensesPage() {
                       {isExpanded ? (
                         <>
                           <ChevronUp className="w-4 h-4" />
-                          <span className="text-xs font-medium uppercase tracking-wider">Скрий детайли</span>
+                          <span className="text-xs font-medium uppercase tracking-wider">
+                            Скрий детайли
+                          </span>
                         </>
                       ) : (
                         <>
                           <ChevronDown className="w-4 h-4" />
-                          <span className="text-xs font-medium uppercase tracking-wider">Покажи детайли</span>
+                          <span className="text-xs font-medium uppercase tracking-wider">
+                            Покажи детайли
+                          </span>
                         </>
                       )}
                     </button>

@@ -30,7 +30,9 @@ export function useClickOutside<T extends HTMLElement = HTMLElement>(
   const ref = useRef<T>(null)
 
   useEffect(() => {
-    if (!enabled) {return}
+    if (!enabled) {
+      return
+    }
 
     const handleClickOutside = (event: MouseEvent | TouchEvent) => {
       if (ref.current && !ref.current.contains(event.target as Node)) {
@@ -68,7 +70,9 @@ export function useClickOutside<T extends HTMLElement = HTMLElement>(
  */
 export function useEscapeKey(callback: () => void, enabled: boolean = true): void {
   useEffect(() => {
-    if (!enabled) {return}
+    if (!enabled) {
+      return
+    }
 
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {

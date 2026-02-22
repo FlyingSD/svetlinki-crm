@@ -1,5 +1,17 @@
 import { useState } from 'react'
-import { Edit, CreditCard, DollarSign, Calendar, Package, TrendingDown, Users, UserPlus, AlertTriangle, Trash2, Loader2 } from 'lucide-react'
+import {
+  Edit,
+  CreditCard,
+  DollarSign,
+  Calendar,
+  Package,
+  TrendingDown,
+  Users,
+  UserPlus,
+  AlertTriangle,
+  Trash2,
+  Loader2,
+} from 'lucide-react'
 import { collection, getDocs, writeBatch } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { COLLECTIONS } from '@/lib/collections'
@@ -120,7 +132,9 @@ export default function SystemConfigTab() {
   }
 
   const handleSave = async (newValues: string[]) => {
-    if (!editingCategory) {return}
+    if (!editingCategory) {
+      return
+    }
 
     await updateConfig({
       [editingCategory.key]: newValues,
@@ -141,7 +155,7 @@ export default function SystemConfigTab() {
     if (selectedCollections.size === CLEARABLE_COLLECTIONS.length) {
       setSelectedCollections(new Set())
     } else {
-      setSelectedCollections(new Set(CLEARABLE_COLLECTIONS.map(c => c.key)))
+      setSelectedCollections(new Set(CLEARABLE_COLLECTIONS.map((c) => c.key)))
     }
   }
 
@@ -164,7 +178,9 @@ export default function SystemConfigTab() {
         const collectionRef = collection(db, collectionKey)
         const snapshot = await getDocs(collectionRef)
 
-        if (snapshot.empty) {continue}
+        if (snapshot.empty) {
+          continue
+        }
 
         // Delete in batches of 500 (Firestore limit)
         const batchSize = 500
@@ -189,7 +205,9 @@ export default function SystemConfigTab() {
         }
       }
 
-      toast.success(`Успешно изтрити ${totalDeleted} записа от ${selectedCollections.size} колекции!`)
+      toast.success(
+        `Успешно изтрити ${totalDeleted} записа от ${selectedCollections.size} колекции!`
+      )
       setSelectedCollections(new Set())
       setConfirmText('')
       setShowClearSection(false)
@@ -218,8 +236,8 @@ export default function SystemConfigTab() {
       <div className="card bg-blue-50 border-blue-200">
         <h3 className="text-lg font-semibold text-blue-900 mb-2">Системна конфигурация</h3>
         <p className="text-sm text-blue-700">
-          Тук можете да управлявате всички dropdown опции в системата. Промените ще се отразят веднага
-          във всички формуляри и филтри.
+          Тук можете да управлявате всички dropdown опции в системата. Промените ще се отразят
+          веднага във всички формуляри и филтри.
         </p>
       </div>
 
@@ -303,7 +321,8 @@ export default function SystemConfigTab() {
           <div className="mt-6 space-y-4">
             <div className="p-4 bg-red-100 rounded-lg border border-red-300">
               <p className="text-sm text-red-800 font-medium">
-                ⚠️ ВНИМАНИЕ: Тази операция е необратима! Всички избрани данни ще бъдат изтрити завинаги.
+                ⚠️ ВНИМАНИЕ: Тази операция е необратима! Всички избрани данни ще бъдат изтрити
+                завинаги.
               </p>
             </div>
 
@@ -317,7 +336,9 @@ export default function SystemConfigTab() {
                   onClick={selectAllCollections}
                   className="text-sm text-red-600 hover:text-red-800"
                 >
-                  {selectedCollections.size === CLEARABLE_COLLECTIONS.length ? 'Премахни всички' : 'Избери всички'}
+                  {selectedCollections.size === CLEARABLE_COLLECTIONS.length
+                    ? 'Премахни всички'
+                    : 'Избери всички'}
                 </button>
               </div>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">

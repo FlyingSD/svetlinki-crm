@@ -138,7 +138,9 @@ export function useStudentPaymentStats(studentId: string) {
   )
 
   const lastPayment = useMemo(() => {
-    if (studentPayments.length === 0) {return null}
+    if (studentPayments.length === 0) {
+      return null
+    }
 
     return [...studentPayments].sort((a, b) => {
       const dateA = a?.date instanceof Date ? a?.date : a?.date.toDate()

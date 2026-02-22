@@ -666,7 +666,11 @@ export function sanitizeObject<T extends Record<string, any>>(
         }
 
         sanitized[key] = sanitizedValue as any
-      } else if (value !== null && typeof value === 'object' && (value as unknown) instanceof Date) {
+      } else if (
+        value !== null &&
+        typeof value === 'object' &&
+        (value as unknown) instanceof Date
+      ) {
         // Preserve Date objects as-is
         sanitized[key] = value as any
       } else if (typeof value === 'object' && value !== null) {
@@ -810,14 +814,28 @@ export function validatePassword(
   let strength: PasswordStrength = 'weak'
   let strengthScore = 0
 
-  if (password.length >= minLength) {strengthScore++}
-  if (password.length >= 12) {strengthScore++}
-  if (/[A-Z]/.test(password)) {strengthScore++}
-  if (/[a-z]/.test(password)) {strengthScore++}
-  if (/\d/.test(password)) {strengthScore++}
+  if (password.length >= minLength) {
+    strengthScore++
+  }
+  if (password.length >= 12) {
+    strengthScore++
+  }
+  if (/[A-Z]/.test(password)) {
+    strengthScore++
+  }
+  if (/[a-z]/.test(password)) {
+    strengthScore++
+  }
+  if (/\d/.test(password)) {
+    strengthScore++
+  }
   // eslint-disable-next-line no-useless-escape
-  if (/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {strengthScore++}
-  if (password.length >= 16) {strengthScore++}
+  if (/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
+    strengthScore++
+  }
+  if (password.length >= 16) {
+    strengthScore++
+  }
 
   if (strengthScore <= 2) {
     strength = 'weak'

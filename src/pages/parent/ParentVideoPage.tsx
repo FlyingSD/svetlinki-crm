@@ -41,7 +41,6 @@ const itemVariants = {
   },
 }
 
-
 // Character colors (matching parent portal theme)
 const characterColors = [
   { name: 'Искрица', color: '#FFD832', border: '#FFE566', glow: 'rgba(255, 216, 50, 0.3)' },

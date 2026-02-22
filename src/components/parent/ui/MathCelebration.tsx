@@ -68,11 +68,7 @@ function generateParticles(count: number): Particle[] {
   })
 }
 
-export function MathCelebration({
-  trigger,
-  onComplete,
-  particleCount = 20,
-}: MathCelebrationProps) {
+export function MathCelebration({ trigger, onComplete, particleCount = 20 }: MathCelebrationProps) {
   const [particles, setParticles] = useState<Particle[]>([])
   const [isActive, setIsActive] = useState(false)
 

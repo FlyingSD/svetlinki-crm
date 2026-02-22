@@ -91,7 +91,9 @@ export default function InvoicesPage() {
   const handlePrint = (invoice: Invoice) => {
     // Simple print for now - can be enhanced with PDF generation
     const printWindow = window.open('', '_blank')
-    if (!printWindow) {return}
+    if (!printWindow) {
+      return
+    }
 
     printWindow?.document.write(`
       <html>

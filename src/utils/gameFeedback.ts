@@ -10,9 +10,14 @@
 let audioCtx: AudioContext | null = null
 
 function getAudioContext(): AudioContext | null {
-  if (typeof window === 'undefined') {return null}
+  if (typeof window === 'undefined') {
+    return null
+  }
   if (!audioCtx) {
-    audioCtx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)()
+    audioCtx = new (
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+    )()
   }
   return audioCtx
 }
@@ -20,9 +25,16 @@ function getAudioContext(): AudioContext | null {
 /**
  * Play a simple tone
  */
-function playTone(frequency: number, duration: number, type: OscillatorType = 'sine', volume = 0.3) {
+function playTone(
+  frequency: number,
+  duration: number,
+  type: OscillatorType = 'sine',
+  volume = 0.3
+) {
   const ctx = getAudioContext()
-  if (!ctx) {return}
+  if (!ctx) {
+    return
+  }
 
   const oscillator = ctx.createOscillator()
   const gainNode = ctx.createGain()
@@ -46,7 +58,9 @@ function playTone(frequency: number, duration: number, type: OscillatorType = 's
  */
 function playSequence(notes: Array<{ freq: number; dur: number }>, type: OscillatorType = 'sine') {
   const ctx = getAudioContext()
-  if (!ctx) {return}
+  if (!ctx) {
+    return
+  }
 
   let time = ctx.currentTime
   notes.forEach(({ freq, dur }) => {
@@ -86,12 +100,16 @@ export const sounds = {
   success: () => playTone(1047, 0.2, 'sine', 0.15), // C6 - higher bell
 
   // Level up - triumphant fanfare
-  levelUp: () => playSequence([
-    { freq: 523, dur: 0.1 },  // C5
-    { freq: 659, dur: 0.1 },  // E5
-    { freq: 784, dur: 0.1 },  // G5
-    { freq: 1047, dur: 0.3 }, // C6
-  ], 'triangle'),
+  levelUp: () =>
+    playSequence(
+      [
+        { freq: 523, dur: 0.1 }, // C5
+        { freq: 659, dur: 0.1 }, // E5
+        { freq: 784, dur: 0.1 }, // G5
+        { freq: 1047, dur: 0.3 }, // C6
+      ],
+      'triangle'
+    ),
 
   // Error - low buzz
   error: () => playTone(200, 0.2, 'sawtooth', 0.15),
@@ -101,7 +119,9 @@ export const sounds = {
  * Trigger haptic feedback (mobile only)
  */
 export function haptic(type: 'light' | 'medium' | 'heavy' = 'light') {
-  if (!navigator.vibrate) {return}
+  if (!navigator.vibrate) {
+    return
+  }
 
   const patterns = {
     light: 10,

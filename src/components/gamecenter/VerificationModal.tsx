@@ -9,17 +9,7 @@
  */
 
 import { useState, useMemo } from 'react'
-import {
-  X,
-  CheckCircle2,
-  Coins,
-  Flame,
-  User,
-  BookOpen,
-  Minus,
-  Plus,
-  Edit3,
-} from 'lucide-react'
+import { X, CheckCircle2, Coins, Flame, User, BookOpen, Minus, Plus, Edit3 } from 'lucide-react'
 import { doc, updateDoc, serverTimestamp, increment } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { useAuth } from '@/hooks/useAuth'
@@ -76,7 +66,9 @@ export default function VerificationModal({
 
   // Calculate streak bonus based on current streak
   const streakBonus = useMemo(() => {
-    if (!settings || currentStreak < 2) {return 0}
+    if (!settings || currentStreak < 2) {
+      return 0
+    }
     return calculateStreakBonus(currentStreak, settings)
   }, [currentStreak, settings])
 
@@ -158,7 +150,9 @@ export default function VerificationModal({
     }
   }
 
-  if (!isOpen || !item || !student || !homework) {return null}
+  if (!isOpen || !item || !student || !homework) {
+    return null
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
@@ -207,7 +201,9 @@ export default function VerificationModal({
             <div className="flex items-center justify-between mt-2">
               <span className="text-sm text-gray-600">Родител маркира:</span>
               <div className="text-right">
-                <span className="font-bold text-amber-700">{markedRows}/{totalRows} реда</span>
+                <span className="font-bold text-amber-700">
+                  {markedRows}/{totalRows} реда
+                </span>
                 {bonusRows > 0 && (
                   <span className="ml-2 px-2 py-0.5 bg-purple-100 text-purple-700 text-xs rounded-full font-medium">
                     +{bonusRows} бонус
@@ -216,9 +212,7 @@ export default function VerificationModal({
               </div>
             </div>
             {homework.dueDate && (
-              <p className="text-xs text-gray-500 mt-1">
-                Срок: {formatDate(homework.dueDate)}
-              </p>
+              <p className="text-xs text-gray-500 mt-1">Срок: {formatDate(homework.dueDate)}</p>
             )}
           </div>
 
@@ -237,13 +231,9 @@ export default function VerificationModal({
                     <div className="text-left">
                       <p className="font-semibold text-green-700">
                         ✓ {markedRows}/{totalRows} РЕШЕНО
-                        {bonusRows > 0 && (
-                          <span className="text-purple-600"> +{bonusRows}</span>
-                        )}
+                        {bonusRows > 0 && <span className="text-purple-600"> +{bonusRows}</span>}
                       </p>
-                      <p className="text-sm text-green-600">
-                        Потвърди всичко
-                      </p>
+                      <p className="text-sm text-green-600">Потвърди всичко</p>
                     </div>
                   </div>
                   <div className="text-right">
@@ -272,9 +262,7 @@ export default function VerificationModal({
                   <Edit3 className="w-6 h-6 text-gray-600" />
                   <div className="text-left">
                     <p className="font-semibold text-gray-700">✎ ДРУГ БРОЙ</p>
-                    <p className="text-sm text-gray-500">
-                      Въведи реално решени редове
-                    </p>
+                    <p className="text-sm text-gray-500">Въведи реално решени редове</p>
                   </div>
                 </div>
               </button>
@@ -286,9 +274,7 @@ export default function VerificationModal({
             <div className="space-y-4 pt-2">
               {/* Row counter */}
               <div className="p-4 bg-gray-50 rounded-xl">
-                <p className="text-sm font-medium text-gray-700 mb-3">
-                  Реално решени редове:
-                </p>
+                <p className="text-sm font-medium text-gray-700 mb-3">Реално решени редове:</p>
                 <div className="flex items-center justify-center gap-4">
                   <button
                     onClick={() => setCustomRows(Math.max(0, customRows - 1))}
