@@ -32,6 +32,17 @@ import { checkRateLimit, cleanupRateLimits } from './rateLimiter'
 
 admin.initializeApp()
 
+// 🔒 SECURITY: HTML-encode strings before inserting into email templates
+// Prevents HTML/content injection from notification body/title
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 // Re-export parent notification functions
 export { onStudentHomeworkUpdate, onTokenTransaction, onParentNoteAdded }
 
@@ -781,10 +792,10 @@ export const onNotificationCreate = functions.firestore
               html: `
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
                   <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; border-radius: 8px 8px 0 0;">
-                    <h1 style="color: white; margin: 0; font-size: 24px;">🔔 ${notification.title}</h1>
+                    <h1 style="color: white; margin: 0; font-size: 24px;">🔔 ${escapeHtml(notification.title)}</h1>
                   </div>
                   <div style="background: #f9fafb; padding: 20px; border-radius: 0 0 8px 8px; border: 1px solid #e5e7eb;">
-                    <p style="color: #374151; font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">${notification.body}</p>
+                    <p style="color: #374151; font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">${escapeHtml(notification.body)}</p>
                     <p style="color: #6b7280; font-size: 14px; margin: 0;">
                       Това известие е от Светлинки.<br>
                       За повече информация, влезте в системата.
@@ -835,6 +846,15 @@ export const sendTestPushNotification = functions
   .https.onCall(async (data, context) => {
     if (!context.auth) {
       throw new functions.https.HttpsError('unauthenticated', 'User must be authenticated')
+    }
+
+    // 🔒 SECURITY: Only admins can send test push notifications
+    const callerToken = context.auth.token
+    if (callerToken?.role !== 'admin') {
+      throw new functions.https.HttpsError(
+        'permission-denied',
+        'Only admins can send test push notifications'
+      )
     }
 
     // 🔒 SECURITY: Rate limit to prevent notification spam
@@ -966,7 +986,7 @@ async function sendEmailNotification(params: {
         message: {
           subject: params.subject,
           text: params.body,
-          html: params.html || `<p>${params.body}</p>`,
+          html: params.html || `<p>${escapeHtml(params.body)}</p>`,
         },
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
       })
@@ -1015,10 +1035,10 @@ async function createNotification(params: {
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; border-radius: 8px 8px 0 0;">
-              <h1 style="color: white; margin: 0; font-size: 24px;">🔔 ${params.title}</h1>
+              <h1 style="color: white; margin: 0; font-size: 24px;">🔔 ${escapeHtml(params.title)}</h1>
             </div>
             <div style="background: #f9fafb; padding: 20px; border-radius: 0 0 8px 8px; border: 1px solid #e5e7eb;">
-              <p style="color: #374151; font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">${params.body}</p>
+              <p style="color: #374151; font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">${escapeHtml(params.body)}</p>
               <p style="color: #6b7280; font-size: 14px; margin: 0;">
                 Това известие е от Светлинки.<br>
                 За повече информация, влезте в системата.

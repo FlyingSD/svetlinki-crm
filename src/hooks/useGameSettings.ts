@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp } from 'firebase/firestore'
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { useAuth } from './useAuth'
 import { COLLECTIONS } from '@/lib/collections'
@@ -49,11 +49,11 @@ export function useGameSettings() {
       return
     }
 
-    const docRef = doc(db, COLLECTIONS.GAME_SETTINGS, GAME_SETTINGS_DOC_ID)
+    const loadGameSettings = async () => {
+      try {
+        const docRef = doc(db, COLLECTIONS.GAME_SETTINGS, GAME_SETTINGS_DOC_ID)
+        const snapshot = await getDoc(docRef)
 
-    const unsubscribe = onSnapshot(
-      docRef,
-      async (snapshot) => {
         if (snapshot.exists()) {
           setSettings({ id: snapshot.id, ...snapshot.data() } as GameSettings)
           setError(null)
@@ -66,7 +66,11 @@ export function useGameSettings() {
                 updatedBy: userData.id,
                 updatedAt: serverTimestamp(),
               })
-              // The onSnapshot will pick up the new document
+              // Re-read after creation
+              const newSnap = await getDoc(docRef)
+              if (newSnap.exists()) {
+                setSettings({ id: newSnap.id, ...newSnap.data() } as GameSettings)
+              }
             } catch (err) {
               console.error('Error creating default game settings:', err)
               setError(err as Error)
@@ -81,17 +85,16 @@ export function useGameSettings() {
             } as GameSettings)
           }
         }
-        setLoading(false)
-      },
-      (err) => {
+      } catch (err) {
         console.error('Error fetching game settings:', err)
         setError(err as Error)
-        setLoading(false)
         toast.error(ERROR_MESSAGES.LOAD_GAME_SETTINGS_ERROR)
+      } finally {
+        setLoading(false)
       }
-    )
+    }
 
-    return () => unsubscribe()
+    void loadGameSettings()
   }, [userData, isAdmin])
 
   return { settings, loading, error }

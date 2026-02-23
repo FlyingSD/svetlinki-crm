@@ -1,7 +1,11 @@
 import { initializeApp } from 'firebase/app'
 import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check'
 import { getAuth, GoogleAuthProvider } from 'firebase/auth'
-import { getFirestore, enableIndexedDbPersistence } from 'firebase/firestore'
+import {
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+} from 'firebase/firestore'
 import { getStorage } from 'firebase/storage'
 import { getFunctions } from 'firebase/functions'
 import { getMessaging, isSupported, type Messaging } from 'firebase/messaging'
@@ -38,7 +42,11 @@ if (recaptchaSiteKey) {
 
 // Initialize Firebase services
 export const auth = getAuth(app)
-export const db = getFirestore(app)
+export const db = initializeFirestore(app, {
+  localCache: persistentLocalCache({
+    tabManager: persistentMultipleTabManager(),
+  }),
+})
 export const storage = getStorage(app)
 export const functions = getFunctions(app, 'europe-west1')
 
@@ -46,23 +54,6 @@ export const functions = getFunctions(app, 'europe-west1')
 export const googleProvider = new GoogleAuthProvider()
 googleProvider.setCustomParameters({
   prompt: 'select_account',
-})
-
-// Enable offline persistence for Firestore (with HMR guard)
-// During HMR, the module re-executes but Firestore is already initialized
-enableIndexedDbPersistence(db).catch((err) => {
-  if (err.code === 'failed-precondition') {
-    // Multiple tabs open OR Firestore already started (HMR)
-    if (err.message?.includes('already been started')) {
-      // This is expected during HMR - silently ignore
-      console.debug('🔄 Firestore persistence already enabled (HMR reload)')
-    } else {
-      console.warn('⚠️ Offline persistence failed: Multiple tabs open')
-    }
-  } else if (err.code === 'unimplemented') {
-    // The current browser doesn't support persistence
-    console.warn('⚠️ Offline persistence not supported by this browser')
-  }
 })
 
 console.log('🔥 Firebase initialized successfully')

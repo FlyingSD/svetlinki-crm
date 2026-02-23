@@ -12,8 +12,9 @@
  */
 
 import { useState, useEffect, useCallback } from 'react'
-import { doc, getDoc, setDoc, onSnapshot, serverTimestamp } from 'firebase/firestore'
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
+import { COLLECTIONS } from '@/lib/collections'
 import { useAuth } from '@/hooks/useAuth'
 import type {
   UserNotificationSettings,
@@ -51,42 +52,41 @@ export function useNotificationPreferences(userId?: string): UseNotificationPref
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // Load settings with real-time updates
+  // Load settings once on mount
   useEffect(() => {
     if (!targetUserId) {
       setIsLoading(false)
       return
     }
 
-    const docRef = doc(db, 'userNotificationSettings', targetUserId)
+    const loadSettings = async () => {
+      try {
+        const docRef = doc(db, COLLECTIONS.USER_NOTIFICATION_SETTINGS, targetUserId)
+        const docSnap = await getDoc(docRef)
 
-    const unsubscribe = onSnapshot(
-      docRef,
-      (docSnap) => {
         if (docSnap.exists()) {
           setSettings({
             id: targetUserId,
             ...docSnap.data(),
           } as UserNotificationSettings)
         } else {
-          // Create default settings if none exist
+          // Use default settings if none exist
           setSettings({
             id: targetUserId,
             ...DEFAULT_USER_NOTIFICATION_SETTINGS,
             updatedAt: null as any,
           } as UserNotificationSettings)
         }
-        setIsLoading(false)
         setError(null)
-      },
-      (err) => {
+      } catch (err) {
         console.error('Error loading notification settings:', err)
         setError('Грешка при зареждане на настройките')
+      } finally {
         setIsLoading(false)
       }
-    )
+    }
 
-    return () => unsubscribe()
+    void loadSettings()
   }, [targetUserId])
 
   // Save settings to Firestore
@@ -99,7 +99,7 @@ export function useNotificationPreferences(userId?: string): UseNotificationPref
 
       setIsSaving(true)
       try {
-        const docRef = doc(db, 'userNotificationSettings', targetUserId)
+        const docRef = doc(db, COLLECTIONS.USER_NOTIFICATION_SETTINGS, targetUserId)
         await setDoc(
           docRef,
           {
@@ -107,6 +107,10 @@ export function useNotificationPreferences(userId?: string): UseNotificationPref
             updatedAt: serverTimestamp(),
           },
           { merge: true }
+        )
+        // Optimistic local update — no re-fetch needed
+        setSettings((prev) =>
+          prev ? { ...prev, ...newSettings, updatedAt: new Date() as any } : prev
         )
         toast.success('Настройките бяха запазени')
       } catch (err) {

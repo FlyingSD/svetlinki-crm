@@ -132,27 +132,26 @@ export function useVideoSettings() {
   const [error, setError] = useState<Error | null>(null)
 
   useEffect(() => {
-    const settingsDocRef = doc(db, COLLECTIONS.SETTINGS, 'video')
+    const loadVideoSettings = async () => {
+      try {
+        const settingsDocRef = doc(db, COLLECTIONS.SETTINGS, 'video')
+        const snapshot = await getDoc(settingsDocRef)
 
-    const unsubscribe = onSnapshot(
-      settingsDocRef,
-      (snapshot) => {
         if (snapshot.exists()) {
           setSettings(snapshot.data() as VideoSettings)
         } else {
           setSettings(null)
         }
-        setLoading(false)
         setError(null)
-      },
-      (err) => {
+      } catch (err) {
         console.error('Error fetching video settings:', err)
         setError(err as Error)
+      } finally {
         setLoading(false)
       }
-    )
+    }
 
-    return () => unsubscribe()
+    void loadVideoSettings()
   }, [])
 
   return { settings, loading, error }
