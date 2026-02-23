@@ -13,10 +13,7 @@
  */
 export default {
   darkMode: 'class',
-  content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-  ],
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       colors: {
@@ -31,25 +28,25 @@ export default {
         },
         // Light/Cream theme colors
         cream: {
-          50: '#FFFBF5',   // Lightest cream (main background)
-          100: '#FFF8ED',  // Light cream
-          200: '#FFF3E0',  // Cream
-          300: '#FFE4C4',  // Warm cream
-          400: '#DDD5C8',  // Muted cream (borders)
-          500: '#C4B8A5',  // Darker cream (text muted)
+          50: '#FFFBF5', // Lightest cream (main background)
+          100: '#FFF8ED', // Light cream
+          200: '#FFF3E0', // Cream
+          300: '#FFE4C4', // Warm cream
+          400: '#DDD5C8', // Muted cream (borders)
+          500: '#C4B8A5', // Darker cream (text muted)
         },
         primary: {
-          DEFAULT: '#2F529E',  // Svetlinki blue
+          DEFAULT: '#2F529E', // Svetlinki blue
           hover: '#243f7a',
           light: '#e8eef8',
         },
         accent: {
-          DEFAULT: '#FDD649',  // Svetlinki yellow
+          DEFAULT: '#FDD649', // Svetlinki yellow
           hover: '#e8c23e',
           light: '#fef9e6',
         },
         danger: {
-          DEFAULT: '#E85D26',  // Svetlinki orange
+          DEFAULT: '#E85D26', // Svetlinki orange
           hover: '#c94d1f',
           light: '#fde8e0',
         },
@@ -59,7 +56,7 @@ export default {
           light: '#D1FAE5',
         },
         warning: {
-          DEFAULT: '#FF8C7A',  // Svetlinki coral
+          DEFAULT: '#FF8C7A', // Svetlinki coral
           hover: '#e87a68',
           light: '#fff0ed',
         },
@@ -71,12 +68,7 @@ export default {
       backgroundImage: {
         'sv-gradient': 'linear-gradient(135deg, #FFFBF5 0%, #FFF8ED 50%, #FFF3E0 100%)',
         'sv-gradient-light': 'linear-gradient(135deg, #FFFBF5 0%, #FFF8ED 100%)',
-        'glass': 'linear-gradient(135deg, rgba(0,0,0,0.02) 0%, rgba(0,0,0,0.05) 100%)',
-      },
-      animation: {
-        'fade-in': 'fadeIn 0.5s ease-in-out',
-        'slide-in': 'slideIn 0.3s ease-out',
-        'scale-in': 'scaleIn 0.2s ease-out',
+        glass: 'linear-gradient(135deg, rgba(0,0,0,0.02) 0%, rgba(0,0,0,0.05) 100%)',
       },
       keyframes: {
         fadeIn: {
@@ -100,7 +92,7 @@ export default {
         'fade-in': 'fadeIn 0.5s ease-in-out',
         'slide-in': 'slideIn 0.3s ease-out',
         'scale-in': 'scaleIn 0.2s ease-out',
-        'float': 'float 6s ease-in-out infinite',
+        float: 'float 6s ease-in-out infinite',
         'float-delayed': 'float 6s ease-in-out 3s infinite',
       },
     },

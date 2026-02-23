@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { doc, getDoc, setDoc, onSnapshot } from 'firebase/firestore'
+import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { DEFAULT_LABELS, Labels } from '@/constants/defaultLabels'
 import { COLLECTIONS } from '@/lib/collections'
@@ -66,27 +66,25 @@ export function useLabels() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    // Real-time listener for labels document
-    const docRef = doc(db, COLLECTIONS?.SETTINGS, 'labels')
+    const loadLabels = async () => {
+      try {
+        const docRef = doc(db, COLLECTIONS?.SETTINGS, 'labels')
+        const docSnap = await getDoc(docRef)
 
-    const unsubscribe = onSnapshot(
-      docRef,
-      (docSnap) => {
         if (docSnap?.exists()) {
           setCustomLabels(docSnap?.data() as Partial<Labels>)
         } else {
           setCustomLabels(null)
         }
-        setLoading(false)
-      },
-      (error) => {
+      } catch (error) {
         console.error('Error loading labels:', error)
         setCustomLabels(null)
+      } finally {
         setLoading(false)
       }
-    )
+    }
 
-    return () => unsubscribe()
+    void loadLabels()
   }, [])
 
   // Merge custom labels with default labels

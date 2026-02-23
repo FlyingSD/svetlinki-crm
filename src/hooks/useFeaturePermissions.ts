@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
-import { doc, onSnapshot } from 'firebase/firestore'
+import { doc, getDoc } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
+import { COLLECTIONS } from '@/lib/collections'
 import { FeatureName, RoleFeaturePermissions, UserRole } from '@/types'
 
 /**
@@ -52,12 +53,11 @@ export function useFeaturePermissions() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    // 🔥 REALTIME LISTENER: Automatically updates when permissions change in Firestore
-    const docRef = doc(db, 'settings', 'system')
+    const loadPermissions = async () => {
+      try {
+        const docRef = doc(db, COLLECTIONS.SETTINGS, 'system')
+        const docSnap = await getDoc(docRef)
 
-    const unsubscribe = onSnapshot(
-      docRef,
-      (docSnap) => {
         if (docSnap?.exists()) {
           const data = docSnap?.data()
           if (data?.featurePermissions) {
@@ -75,36 +75,16 @@ export function useFeaturePermissions() {
             setPermissions(mergedPermissions)
           }
         }
-        setLoading(false)
-      },
-      (error) => {
-        console.error('Error listening to feature permissions:', error)
+      } catch (error) {
+        console.error('Error loading feature permissions:', error)
         // Keep default permissions on error
+      } finally {
         setLoading(false)
       }
-    )
-
-    // Cleanup listener on unmount
-    return () => unsubscribe()
-  }, [])
-
-  const loadPermissions = async () => {
-    // This function is kept for manual reload if needed
-    try {
-      const docRef = doc(db, 'settings', 'system')
-      const unsubscribe = onSnapshot(docRef, (docSnap) => {
-        if (docSnap?.exists()) {
-          const data = docSnap?.data()
-          if (data?.featurePermissions) {
-            setPermissions(data?.featurePermissions as RoleFeaturePermissions)
-          }
-        }
-      })
-      return unsubscribe
-    } catch (error) {
-      console.error('Error loading feature permissions:', error)
     }
-  }
+
+    void loadPermissions()
+  }, [])
 
   /**
    * Check if a feature is enabled for a specific role
@@ -146,6 +126,5 @@ export function useFeaturePermissions() {
     loading,
     hasFeatureAccess,
     getEnabledFeatures,
-    reload: loadPermissions,
   }
 }
