@@ -1,45 +1,65 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { renderHook, waitFor } from '@testing-library/react'
-import { useParents, useAddParent, useUpdateParent, useDeleteParent } from './useParents'
+import { renderHook, waitFor, act } from '@testing-library/react'
+import { useAddParent, useUpdateParent, useDeleteParent } from './useParents'
+import { useAuth } from './useAuth'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 
-// Mock Firebase and dependencies
+// ============================================================================
+// MOCK SETUP
+// ============================================================================
+
 vi.mock('@/lib/firebase', () => ({
   db: {},
+  storage: {},
   auth: { currentUser: { uid: 'test-admin-uid' } },
 }))
+
+vi.mock('react-hot-toast', () => ({
+  default: {
+    success: vi.fn(),
+    error: vi.fn(),
+  },
+}))
+
+vi.mock('firebase/storage', () => ({
+  ref: vi.fn(),
+  uploadBytes: vi.fn(),
+  getDownloadURL: vi.fn(),
+  deleteObject: vi.fn(),
+}))
+
+vi.mock('@/utils/auditLogger', () => ({
+  logParentActivity: vi.fn(() => Promise.resolve()),
+}))
+
+const mockAddDoc = vi.fn()
+const mockUpdateDoc = vi.fn()
+const mockDeleteDoc = vi.fn()
+const mockGetDoc = vi.fn()
+const mockValidateDocumentOwnership = vi.fn()
 
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn(),
   doc: vi.fn(),
   getDocs: vi.fn(() => Promise.resolve({ docs: [] })),
-  getDoc: vi.fn(() => Promise.resolve({ exists: () => false, data: () => null })),
-  addDoc: vi.fn(),
-  updateDoc: vi.fn(),
-  deleteDoc: vi.fn(),
+  getDoc: (...args: any[]) => mockGetDoc(...args),
+  addDoc: (...args: any[]) => mockAddDoc(...args),
+  updateDoc: (...args: any[]) => mockUpdateDoc(...args),
+  deleteDoc: (...args: any[]) => mockDeleteDoc(...args),
   query: vi.fn(),
   where: vi.fn(),
   orderBy: vi.fn(),
   limit: vi.fn(),
-  serverTimestamp: vi.fn(() => ({ seconds: 1234567890 })),
+  serverTimestamp: vi.fn(() => ({ _serverTimestamp: true })),
   Timestamp: {
     now: vi.fn(() => ({ seconds: 1234567890, nanoseconds: 0 })),
     fromDate: vi.fn((date: Date) => ({ toDate: () => date })),
   },
-  onSnapshot: vi.fn(
-    (
-      _query: unknown,
-      callback: (snapshot: {
-        docs: never[]
-        empty: boolean
-        forEach: (fn: (doc: unknown) => void) => void
-      }) => void
-    ) => {
-      callback({ docs: [], empty: true, forEach: vi.fn() })
-      return vi.fn() // unsubscribe
-    }
-  ),
+  onSnapshot: vi.fn((_query: unknown, callback: any) => {
+    callback({ docs: [], empty: true, forEach: vi.fn() })
+    return vi.fn()
+  }),
   documentId: vi.fn(),
 }))
 
@@ -48,7 +68,13 @@ vi.mock('./useAuth', () => ({
     userData: { uid: 'test-admin-uid', role: 'admin' },
     user: { uid: 'test-admin-uid', email: 'admin@test.com' },
     isAdmin: true,
+    isTeacher: false,
+    isParent: false,
   })),
+}))
+
+vi.mock('@/utils/security', () => ({
+  validateDocumentOwnership: (...args: any[]) => mockValidateDocumentOwnership(...args),
 }))
 
 const createWrapper = () => {
@@ -60,422 +86,266 @@ const createWrapper = () => {
   )
 }
 
-describe('useParents Hook', () => {
+// ============================================================================
+// useAddParent
+// ============================================================================
+
+describe('useAddParent', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
 
-  it('should fetch all parents', async () => {
-    const { result } = renderHook(() => useParents(), { wrapper: createWrapper() })
+  it('calls addDoc with correct fields including createdBy and empty arrays', async () => {
+    mockAddDoc.mockResolvedValue({ id: 'new-parent-id' })
 
-    await waitFor(() => {
-      expect(result.current.loading).toBe(false)
+    const { result } = renderHook(() => useAddParent(), { wrapper: createWrapper() })
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        name: 'Иван Георгиев',
+        phone: '+359888123456',
+        email: 'ivan@example.com',
+        relationship: 'Баща',
+        paymentMethod: 'Кеш',
+      } as any)
     })
 
-    expect(result.current.parents).toBeDefined()
-    expect(Array.isArray(result.current.parents)).toBe(true)
+    expect(mockAddDoc).toHaveBeenCalledTimes(1)
+    const calledData = mockAddDoc.mock.calls[0][1]
+    expect(calledData.name).toBe('Иван Георгиев')
+    expect(calledData.phone).toBe('+359888123456')
+    expect(calledData.createdBy).toBe('test-admin-uid')
+    expect(calledData.studentIds).toEqual([])
+    expect(calledData.videoUrls).toEqual([])
+    expect(calledData.createdAt).toEqual({ _serverTimestamp: true })
   })
 
-  it('should return empty array when no parents exist', async () => {
-    const { result } = renderHook(() => useParents(), { wrapper: createWrapper() })
+  it('converts empty optional strings to null', async () => {
+    mockAddDoc.mockResolvedValue({ id: 'new-parent-id' })
 
-    await waitFor(() => {
-      expect(result.current.loading).toBe(false)
+    const { result } = renderHook(() => useAddParent(), { wrapper: createWrapper() })
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        name: 'Мария',
+        phone: '+359888111222',
+        phone2: '  ',
+        email: '',
+        address: '  ',
+        city: '',
+        companyName: '  ',
+        companyVAT: '',
+        companyAddress: '  ',
+        notes: '',
+      } as any)
     })
 
-    expect(result.current.parents).toEqual([])
+    const calledData = mockAddDoc.mock.calls[0][1]
+    expect(calledData.phone2).toBeNull()
+    expect(calledData.email).toBeNull()
+    expect(calledData.address).toBeNull()
+    expect(calledData.city).toBeNull()
+    expect(calledData.companyName).toBeNull()
+    expect(calledData.companyVAT).toBeNull()
+    expect(calledData.companyAddress).toBeNull()
+    expect(calledData.notes).toBeNull()
   })
 
-  it('should handle fetch errors gracefully', async () => {
-    const { getDocs } = await import('firebase/firestore')
-    vi.mocked(getDocs).mockRejectedValue(new Error('Fetch failed'))
+  it('sets isError on addDoc failure', async () => {
+    mockAddDoc.mockRejectedValue(new Error('Write failed'))
 
-    const { result } = renderHook(() => useParents(), { wrapper: createWrapper() })
+    const { result } = renderHook(() => useAddParent(), { wrapper: createWrapper() })
 
-    await waitFor(() => {
-      expect(result.current.loading).toBe(false)
+    await act(async () => {
+      try {
+        await result.current.mutateAsync({
+          name: 'Fail Parent',
+          phone: '+359888000000',
+        } as any)
+      } catch {
+        // expected
+      }
     })
 
-    expect(result.current.error).toBeTruthy()
+    expect(result.current.isError).toBe(true)
+  })
+
+  it('throws when user is not logged in', async () => {
+    vi.mocked(useAuth).mockReturnValue({
+      userData: null,
+      user: null,
+      isAdmin: false,
+      isTeacher: false,
+      isParent: false,
+    })
+
+    const { result } = renderHook(() => useAddParent(), { wrapper: createWrapper() })
+
+    await act(async () => {
+      try {
+        await result.current.mutateAsync({
+          name: 'No Auth',
+          phone: '123',
+        } as any)
+      } catch {
+        // expected
+      }
+    })
+
+    expect(result.current.isError).toBe(true)
+    expect(mockAddDoc).not.toHaveBeenCalled()
   })
 })
 
-describe('useAddParent Hook', () => {
+// ============================================================================
+// useUpdateParent
+// ============================================================================
+
+describe('useUpdateParent', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-  })
-
-  it('should add new parent with all required fields', async () => {
-    const { addDoc } = await import('firebase/firestore')
-    vi.mocked(addDoc).mockResolvedValue({ id: 'new-parent-id' } as any)
-
-    const { result } = renderHook(() => useAddParent(), { wrapper: createWrapper() })
-
-    const newParent = {
-      name: 'New Parent',
-      email: 'parent@example.com',
-      phone: '+359888123456',
-      address: 'Sofia, Bulgaria',
-      studentIds: [],
-      notes: 'Test parent',
-    }
-
-    await waitFor(() => {
-      result.current.mutate(newParent)
-    })
-
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
+    vi.mocked(useAuth).mockReturnValue({
+      userData: { uid: 'test-admin-uid', role: 'admin' },
+      user: { uid: 'test-admin-uid', email: 'admin@test.com' },
+      isAdmin: true,
+      isTeacher: false,
+      isParent: false,
     })
   })
 
-  it('should validate phone number format', async () => {
-    const { result } = renderHook(() => useAddParent(), { wrapper: createWrapper() })
+  it('calls validateDocumentOwnership then updateDoc', async () => {
+    mockValidateDocumentOwnership.mockResolvedValue({})
+    mockUpdateDoc.mockResolvedValue(undefined)
 
-    const invalidParent = {
-      name: 'Invalid Parent',
-      email: 'parent@example.com',
-      phone: 'invalid-phone',
-      address: 'Sofia',
-      studentIds: [],
-      notes: '',
-    }
+    const { result } = renderHook(() => useUpdateParent(), { wrapper: createWrapper() })
 
-    await waitFor(() => {
-      result.current.mutate(invalidParent)
+    await act(async () => {
+      await result.current.mutateAsync({
+        id: 'parent-123',
+        data: { name: 'Updated Name', phone: '+359888999888' },
+      })
     })
 
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
+    expect(mockValidateDocumentOwnership).toHaveBeenCalledTimes(1)
+    expect(mockUpdateDoc).toHaveBeenCalledTimes(1)
+    const calledData = mockUpdateDoc.mock.calls[0][1]
+    expect(calledData.name).toBe('Updated Name')
+    expect(calledData.updatedAt).toEqual({ _serverTimestamp: true })
   })
 
-  it('should validate email format', async () => {
-    const { result } = renderHook(() => useAddParent(), { wrapper: createWrapper() })
+  it('converts empty optional strings to null on update', async () => {
+    mockValidateDocumentOwnership.mockResolvedValue({})
+    mockUpdateDoc.mockResolvedValue(undefined)
 
-    const invalidParent = {
-      name: 'Invalid Email Parent',
-      email: 'not-an-email',
-      phone: '+359888123456',
-      address: 'Sofia',
-      studentIds: [],
-      notes: '',
-    }
+    const { result } = renderHook(() => useUpdateParent(), { wrapper: createWrapper() })
 
-    await waitFor(() => {
-      result.current.mutate(invalidParent)
+    await act(async () => {
+      await result.current.mutateAsync({
+        id: 'parent-123',
+        data: { email: '  ', notes: '', phone2: '  ' },
+      })
     })
 
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
+    const calledData = mockUpdateDoc.mock.calls[0][1]
+    expect(calledData.email).toBeNull()
+    expect(calledData.notes).toBeNull()
+    expect(calledData.phone2).toBeNull()
   })
 
-  it('should link parent to students', async () => {
-    const { addDoc } = await import('firebase/firestore')
-    vi.mocked(addDoc).mockResolvedValue({ id: 'new-parent-id' } as any)
+  it('throws when ownership validation fails', async () => {
+    mockValidateDocumentOwnership.mockRejectedValue(new Error('Not owner'))
 
-    const { result } = renderHook(() => useAddParent(), { wrapper: createWrapper() })
+    const { result } = renderHook(() => useUpdateParent(), { wrapper: createWrapper() })
 
-    const parentWithStudents = {
-      name: 'Parent With Kids',
-      email: 'parent@example.com',
-      phone: '+359888123456',
-      address: 'Sofia',
-      studentIds: ['student-1', 'student-2', 'student-3'],
-      notes: '',
-    }
-
-    await waitFor(() => {
-      result.current.mutate(parentWithStudents)
+    await act(async () => {
+      try {
+        await result.current.mutateAsync({
+          id: 'parent-456',
+          data: { name: 'Hacked' },
+        })
+      } catch {
+        // expected
+      }
     })
 
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
-  })
-
-  it('should handle add errors', async () => {
-    const { addDoc } = await import('firebase/firestore')
-    vi.mocked(addDoc).mockRejectedValue(new Error('Add failed'))
-
-    const { result } = renderHook(() => useAddParent(), { wrapper: createWrapper() })
-
-    const newParent = {
-      name: 'Error Parent',
-      email: 'error@example.com',
-      phone: '+359888123456',
-      address: 'Sofia',
-      studentIds: [],
-      notes: '',
-    }
-
-    await waitFor(() => {
-      result.current.mutate(newParent)
-    })
-
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
+    expect(result.current.isError).toBe(true)
+    expect(mockUpdateDoc).not.toHaveBeenCalled()
   })
 })
 
-describe('useUpdateParent Hook', () => {
+// ============================================================================
+// useDeleteParent
+// ============================================================================
+
+describe('useDeleteParent', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-  })
-
-  it('should update parent information', async () => {
-    const { updateDoc } = await import('firebase/firestore')
-    vi.mocked(updateDoc).mockResolvedValue(undefined)
-
-    const { result } = renderHook(() => useUpdateParent(), { wrapper: createWrapper() })
-
-    const updates = {
-      id: 'parent-123',
-      name: 'Updated Name',
-      phone: '+359888999888',
-    }
-
-    await waitFor(() => {
-      result.current.mutate(updates)
-    })
-
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
+    vi.mocked(useAuth).mockReturnValue({
+      userData: { uid: 'test-admin-uid', role: 'admin' },
+      user: { uid: 'test-admin-uid', email: 'admin@test.com' },
+      isAdmin: true,
+      isTeacher: false,
+      isParent: false,
     })
   })
 
-  it('should update parent student links', async () => {
-    const { updateDoc } = await import('firebase/firestore')
-    vi.mocked(updateDoc).mockResolvedValue(undefined)
-
-    const { result } = renderHook(() => useUpdateParent(), { wrapper: createWrapper() })
-
-    const updates = {
-      id: 'parent-123',
-      studentIds: ['student-1', 'student-2', 'student-3', 'student-4'],
-    }
-
-    await waitFor(() => {
-      result.current.mutate(updates)
+  it('validates ownership then deletes parent', async () => {
+    mockValidateDocumentOwnership.mockResolvedValue({
+      studentIds: [],
+      videoUrls: [],
     })
-
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
-  })
-
-  it('should handle partial updates', async () => {
-    const { updateDoc } = await import('firebase/firestore')
-    vi.mocked(updateDoc).mockResolvedValue(undefined)
-
-    const { result } = renderHook(() => useUpdateParent(), { wrapper: createWrapper() })
-
-    const updates = {
-      id: 'parent-123',
-      email: 'newemail@example.com',
-    }
-
-    await waitFor(() => {
-      result.current.mutate(updates)
-    })
-
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
-  })
-
-  it('should handle update errors', async () => {
-    const { updateDoc } = await import('firebase/firestore')
-    vi.mocked(updateDoc).mockRejectedValue(new Error('Update failed'))
-
-    const { result } = renderHook(() => useUpdateParent(), { wrapper: createWrapper() })
-
-    const updates = {
-      id: 'parent-123',
-      name: 'Error Update',
-    }
-
-    await waitFor(() => {
-      result.current.mutate(updates)
-    })
-
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
-  })
-})
-
-describe('useDeleteParent Hook', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
-  it('should delete parent', async () => {
-    const { deleteDoc } = await import('firebase/firestore')
-    vi.mocked(deleteDoc).mockResolvedValue(undefined)
+    mockDeleteDoc.mockResolvedValue(undefined)
 
     const { result } = renderHook(() => useDeleteParent(), { wrapper: createWrapper() })
 
-    await waitFor(() => {
-      result.current.mutate('parent-to-delete')
+    await act(async () => {
+      await result.current.mutateAsync('parent-to-delete')
     })
 
+    expect(mockValidateDocumentOwnership).toHaveBeenCalledTimes(1)
+    expect(mockDeleteDoc).toHaveBeenCalledTimes(1)
     await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
+      expect(result.current.isSuccess).toBe(true)
     })
   })
 
-  it('should handle delete errors', async () => {
-    const { deleteDoc } = await import('firebase/firestore')
-    vi.mocked(deleteDoc).mockRejectedValue(new Error('Delete failed'))
+  it('cascades: removes parentId from linked students', async () => {
+    mockValidateDocumentOwnership.mockResolvedValue({
+      studentIds: ['student-1', 'student-2'],
+      videoUrls: [],
+    })
+    mockGetDoc.mockResolvedValue({
+      exists: () => true,
+      data: () => ({ parentIds: ['parent-to-delete', 'other-parent'] }),
+    })
+    mockUpdateDoc.mockResolvedValue(undefined)
+    mockDeleteDoc.mockResolvedValue(undefined)
 
     const { result } = renderHook(() => useDeleteParent(), { wrapper: createWrapper() })
 
-    await waitFor(() => {
-      result.current.mutate('parent-to-delete')
+    await act(async () => {
+      await result.current.mutateAsync('parent-to-delete')
     })
 
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
+    // Should update 2 students to remove this parent from their parentIds
+    expect(mockUpdateDoc).toHaveBeenCalledTimes(2)
+    expect(mockDeleteDoc).toHaveBeenCalledTimes(1)
   })
 
-  it('should unlink students when deleting parent', async () => {
-    const { deleteDoc } = await import('firebase/firestore')
-    vi.mocked(deleteDoc).mockResolvedValue(undefined)
+  it('sets isError when ownership validation fails', async () => {
+    mockValidateDocumentOwnership.mockRejectedValue(new Error('Not authorized'))
 
     const { result } = renderHook(() => useDeleteParent(), { wrapper: createWrapper() })
 
-    await waitFor(() => {
-      result.current.mutate('parent-with-students')
+    await act(async () => {
+      try {
+        await result.current.mutateAsync('unauthorized-parent')
+      } catch {
+        // expected
+      }
     })
 
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
-  })
-})
-
-describe('Parent-Student Linking', () => {
-  it('should maintain bidirectional links between parents and students', async () => {
-    const { addDoc } = await import('firebase/firestore')
-    vi.mocked(addDoc).mockResolvedValue({ id: 'new-parent-id' } as any)
-
-    const { result } = renderHook(() => useAddParent(), { wrapper: createWrapper() })
-
-    const parentWithLink = {
-      name: 'Linked Parent',
-      email: 'linked@example.com',
-      phone: '+359888123456',
-      address: 'Sofia',
-      studentIds: ['student-1'],
-      notes: '',
-    }
-
-    await waitFor(() => {
-      result.current.mutate(parentWithLink)
-    })
-
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
-  })
-
-  it('should allow multiple parents per student', async () => {
-    // Verify that multiple parents can be linked to the same student
-    const { addDoc } = await import('firebase/firestore')
-    vi.mocked(addDoc).mockResolvedValue({ id: 'parent-2-id' } as any)
-
-    const { result } = renderHook(() => useAddParent(), { wrapper: createWrapper() })
-
-    const secondParent = {
-      name: 'Second Parent',
-      email: 'second@example.com',
-      phone: '+359888999777',
-      address: 'Sofia',
-      studentIds: ['student-1'], // Same student as first parent
-      notes: '',
-    }
-
-    await waitFor(() => {
-      result.current.mutate(secondParent)
-    })
-
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
-  })
-
-  it('should allow one parent to have multiple students', async () => {
-    const { addDoc } = await import('firebase/firestore')
-    vi.mocked(addDoc).mockResolvedValue({ id: 'parent-multi-id' } as any)
-
-    const { result } = renderHook(() => useAddParent(), { wrapper: createWrapper() })
-
-    const parentMultipleKids = {
-      name: 'Parent Multiple Kids',
-      email: 'multikids@example.com',
-      phone: '+359888777666',
-      address: 'Sofia',
-      studentIds: ['student-1', 'student-2', 'student-3', 'student-4'],
-      notes: '',
-    }
-
-    await waitFor(() => {
-      result.current.mutate(parentMultipleKids)
-    })
-
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
-  })
-})
-
-describe('Parent Data Validation', () => {
-  it('should require name field', async () => {
-    const { result } = renderHook(() => useAddParent(), { wrapper: createWrapper() })
-
-    const invalidParent = {
-      name: '',
-      email: 'test@example.com',
-      phone: '+359888123456',
-      address: 'Sofia',
-      studentIds: [],
-      notes: '',
-    }
-
-    await waitFor(() => {
-      result.current.mutate(invalidParent)
-    })
-
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
-  })
-
-  it('should handle optional fields', async () => {
-    const { addDoc } = await import('firebase/firestore')
-    vi.mocked(addDoc).mockResolvedValue({ id: 'minimal-parent-id' } as any)
-
-    const { result } = renderHook(() => useAddParent(), { wrapper: createWrapper() })
-
-    const minimalParent = {
-      name: 'Minimal Parent',
-      email: '',
-      phone: '+359888123456',
-      address: '',
-      studentIds: [],
-      notes: '',
-    }
-
-    await waitFor(() => {
-      result.current.mutate(minimalParent)
-    })
-
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
+    expect(result.current.isError).toBe(true)
+    expect(mockDeleteDoc).not.toHaveBeenCalled()
   })
 })

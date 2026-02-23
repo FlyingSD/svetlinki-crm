@@ -23,7 +23,17 @@ import {
   RulesTestEnvironment,
 } from '@firebase/rules-unit-testing'
 import { describe, it, beforeEach, afterEach, beforeAll, afterAll } from 'vitest'
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where } from 'firebase/firestore'
+import {
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  collection,
+  getDocs,
+  query,
+  where,
+} from 'firebase/firestore'
 import fs from 'fs'
 import path from 'path'
 
@@ -31,10 +41,7 @@ let testEnv: RulesTestEnvironment
 
 beforeAll(async () => {
   // Read Firestore rules
-  const rulesContent = fs.readFileSync(
-    path.resolve(__dirname, 'firestore.rules'),
-    'utf8'
-  )
+  const rulesContent = fs.readFileSync(path.resolve(__dirname, 'firestore.rules'), 'utf8')
 
   // Initialize test environment
   testEnv = await initializeTestEnvironment({
@@ -63,9 +70,7 @@ describe('Firestore Security Rules - Authentication', () => {
   it('should deny access to unauthenticated users', async () => {
     const unauthedDb = testEnv.unauthenticatedContext().firestore()
 
-    await assertFails(
-      getDoc(doc(unauthedDb, 'students/student-1'))
-    )
+    await assertFails(getDoc(doc(unauthedDb, 'students/student-1')))
   })
 
   it('should allow access to authenticated users', async () => {
@@ -79,17 +84,17 @@ describe('Firestore Security Rules - Authentication', () => {
       })
     })
 
-    await assertSucceeds(
-      getDoc(doc(authedDb, 'students/student-1'))
-    )
+    await assertSucceeds(getDoc(doc(authedDb, 'students/student-1')))
   })
 })
 
 describe('Firestore Security Rules - Students Collection', () => {
   it('admin can create students', async () => {
-    const adminDb = testEnv.authenticatedContext('admin-1', {
-      role: 'admin',
-    }).firestore()
+    const adminDb = testEnv
+      .authenticatedContext('admin-1', {
+        role: 'admin',
+      })
+      .firestore()
 
     await assertSucceeds(
       setDoc(doc(adminDb, 'students/new-student'), {
@@ -104,9 +109,11 @@ describe('Firestore Security Rules - Students Collection', () => {
   })
 
   it('teacher can create students', async () => {
-    const teacherDb = testEnv.authenticatedContext('teacher-1', {
-      role: 'teacher',
-    }).firestore()
+    const teacherDb = testEnv
+      .authenticatedContext('teacher-1', {
+        role: 'teacher',
+      })
+      .firestore()
 
     await assertSucceeds(
       setDoc(doc(teacherDb, 'students/new-student'), {
@@ -121,9 +128,11 @@ describe('Firestore Security Rules - Students Collection', () => {
   })
 
   it('parent cannot create students', async () => {
-    const parentDb = testEnv.authenticatedContext('parent-1', {
-      role: 'parent',
-    }).firestore()
+    const parentDb = testEnv
+      .authenticatedContext('parent-1', {
+        role: 'parent',
+      })
+      .firestore()
 
     await assertFails(
       setDoc(doc(parentDb, 'students/new-student'), {
@@ -138,9 +147,11 @@ describe('Firestore Security Rules - Students Collection', () => {
   })
 
   it('admin can read all students', async () => {
-    const adminDb = testEnv.authenticatedContext('admin-1', {
-      role: 'admin',
-    }).firestore()
+    const adminDb = testEnv
+      .authenticatedContext('admin-1', {
+        role: 'admin',
+      })
+      .firestore()
 
     // Set up test data
     await testEnv.withSecurityRulesDisabled(async (context) => {
@@ -150,16 +161,16 @@ describe('Firestore Security Rules - Students Collection', () => {
       })
     })
 
-    await assertSucceeds(
-      getDoc(doc(adminDb, 'students/student-1'))
-    )
+    await assertSucceeds(getDoc(doc(adminDb, 'students/student-1')))
   })
 
   it('teacher can only read students from assigned groups', async () => {
-    const teacherDb = testEnv.authenticatedContext('teacher-1', {
-      role: 'teacher',
-      assignedGroups: ['Група 1'],
-    }).firestore()
+    const teacherDb = testEnv
+      .authenticatedContext('teacher-1', {
+        role: 'teacher',
+        assignedGroups: ['Група 1'],
+      })
+      .firestore()
 
     // Set up test data
     await testEnv.withSecurityRulesDisabled(async (context) => {
@@ -177,20 +188,18 @@ describe('Firestore Security Rules - Students Collection', () => {
     })
 
     // Should succeed for assigned group
-    await assertSucceeds(
-      getDoc(doc(teacherDb, 'students/student-1'))
-    )
+    await assertSucceeds(getDoc(doc(teacherDb, 'students/student-1')))
 
     // Should fail for non-assigned group
-    await assertFails(
-      getDoc(doc(teacherDb, 'students/student-2'))
-    )
+    await assertFails(getDoc(doc(teacherDb, 'students/student-2')))
   })
 
   it('parent can only read their own children', async () => {
-    const parentDb = testEnv.authenticatedContext('parent-1', {
-      role: 'parent',
-    }).firestore()
+    const parentDb = testEnv
+      .authenticatedContext('parent-1', {
+        role: 'parent',
+      })
+      .firestore()
 
     // Set up test data
     await testEnv.withSecurityRulesDisabled(async (context) => {
@@ -208,20 +217,18 @@ describe('Firestore Security Rules - Students Collection', () => {
     })
 
     // Should succeed for own child
-    await assertSucceeds(
-      getDoc(doc(parentDb, 'students/student-1'))
-    )
+    await assertSucceeds(getDoc(doc(parentDb, 'students/student-1')))
 
     // Should fail for other child
-    await assertFails(
-      getDoc(doc(parentDb, 'students/student-2'))
-    )
+    await assertFails(getDoc(doc(parentDb, 'students/student-2')))
   })
 
   it('admin can update any student', async () => {
-    const adminDb = testEnv.authenticatedContext('admin-1', {
-      role: 'admin',
-    }).firestore()
+    const adminDb = testEnv
+      .authenticatedContext('admin-1', {
+        role: 'admin',
+      })
+      .firestore()
 
     // Set up test data
     await testEnv.withSecurityRulesDisabled(async (context) => {
@@ -239,9 +246,11 @@ describe('Firestore Security Rules - Students Collection', () => {
   })
 
   it('parent cannot update students', async () => {
-    const parentDb = testEnv.authenticatedContext('parent-1', {
-      role: 'parent',
-    }).firestore()
+    const parentDb = testEnv
+      .authenticatedContext('parent-1', {
+        role: 'parent',
+      })
+      .firestore()
 
     // Set up test data
     await testEnv.withSecurityRulesDisabled(async (context) => {
@@ -260,9 +269,11 @@ describe('Firestore Security Rules - Students Collection', () => {
   })
 
   it('admin can delete students', async () => {
-    const adminDb = testEnv.authenticatedContext('admin-1', {
-      role: 'admin',
-    }).firestore()
+    const adminDb = testEnv
+      .authenticatedContext('admin-1', {
+        role: 'admin',
+      })
+      .firestore()
 
     // Set up test data
     await testEnv.withSecurityRulesDisabled(async (context) => {
@@ -272,15 +283,15 @@ describe('Firestore Security Rules - Students Collection', () => {
       })
     })
 
-    await assertSucceeds(
-      deleteDoc(doc(adminDb, 'students/student-1'))
-    )
+    await assertSucceeds(deleteDoc(doc(adminDb, 'students/student-1')))
   })
 
   it('teacher cannot delete students', async () => {
-    const teacherDb = testEnv.authenticatedContext('teacher-1', {
-      role: 'teacher',
-    }).firestore()
+    const teacherDb = testEnv
+      .authenticatedContext('teacher-1', {
+        role: 'teacher',
+      })
+      .firestore()
 
     // Set up test data
     await testEnv.withSecurityRulesDisabled(async (context) => {
@@ -290,17 +301,17 @@ describe('Firestore Security Rules - Students Collection', () => {
       })
     })
 
-    await assertFails(
-      deleteDoc(doc(teacherDb, 'students/student-1'))
-    )
+    await assertFails(deleteDoc(doc(teacherDb, 'students/student-1')))
   })
 })
 
 describe('Firestore Security Rules - Payments Collection', () => {
   it('admin can create payments', async () => {
-    const adminDb = testEnv.authenticatedContext('admin-1', {
-      role: 'admin',
-    }).firestore()
+    const adminDb = testEnv
+      .authenticatedContext('admin-1', {
+        role: 'admin',
+      })
+      .firestore()
 
     await assertSucceeds(
       setDoc(doc(adminDb, 'payments/payment-1'), {
@@ -314,9 +325,11 @@ describe('Firestore Security Rules - Payments Collection', () => {
   })
 
   it('teacher can create payments', async () => {
-    const teacherDb = testEnv.authenticatedContext('teacher-1', {
-      role: 'teacher',
-    }).firestore()
+    const teacherDb = testEnv
+      .authenticatedContext('teacher-1', {
+        role: 'teacher',
+      })
+      .firestore()
 
     await assertSucceeds(
       setDoc(doc(teacherDb, 'payments/payment-1'), {
@@ -330,9 +343,11 @@ describe('Firestore Security Rules - Payments Collection', () => {
   })
 
   it('parent cannot create payments', async () => {
-    const parentDb = testEnv.authenticatedContext('parent-1', {
-      role: 'parent',
-    }).firestore()
+    const parentDb = testEnv
+      .authenticatedContext('parent-1', {
+        role: 'parent',
+      })
+      .firestore()
 
     await assertFails(
       setDoc(doc(parentDb, 'payments/payment-1'), {
@@ -346,9 +361,11 @@ describe('Firestore Security Rules - Payments Collection', () => {
   })
 
   it('parent can read payments for their children', async () => {
-    const parentDb = testEnv.authenticatedContext('parent-1', {
-      role: 'parent',
-    }).firestore()
+    const parentDb = testEnv
+      .authenticatedContext('parent-1', {
+        role: 'parent',
+      })
+      .firestore()
 
     // Set up test data
     await testEnv.withSecurityRulesDisabled(async (context) => {
@@ -367,15 +384,15 @@ describe('Firestore Security Rules - Payments Collection', () => {
       })
     })
 
-    await assertSucceeds(
-      getDoc(doc(parentDb, 'payments/payment-1'))
-    )
+    await assertSucceeds(getDoc(doc(parentDb, 'payments/payment-1')))
   })
 
   it('parent cannot read payments for other children', async () => {
-    const parentDb = testEnv.authenticatedContext('parent-1', {
-      role: 'parent',
-    }).firestore()
+    const parentDb = testEnv
+      .authenticatedContext('parent-1', {
+        role: 'parent',
+      })
+      .firestore()
 
     // Set up test data
     await testEnv.withSecurityRulesDisabled(async (context) => {
@@ -394,17 +411,17 @@ describe('Firestore Security Rules - Payments Collection', () => {
       })
     })
 
-    await assertFails(
-      getDoc(doc(parentDb, 'payments/payment-2'))
-    )
+    await assertFails(getDoc(doc(parentDb, 'payments/payment-2')))
   })
 })
 
 describe('Firestore Security Rules - Homework Collection', () => {
   it('teacher can create homework', async () => {
-    const teacherDb = testEnv.authenticatedContext('teacher-1', {
-      role: 'teacher',
-    }).firestore()
+    const teacherDb = testEnv
+      .authenticatedContext('teacher-1', {
+        role: 'teacher',
+      })
+      .firestore()
 
     await assertSucceeds(
       setDoc(doc(teacherDb, 'homework/homework-1'), {
@@ -418,9 +435,11 @@ describe('Firestore Security Rules - Homework Collection', () => {
   })
 
   it('parent cannot create homework', async () => {
-    const parentDb = testEnv.authenticatedContext('parent-1', {
-      role: 'parent',
-    }).firestore()
+    const parentDb = testEnv
+      .authenticatedContext('parent-1', {
+        role: 'parent',
+      })
+      .firestore()
 
     await assertFails(
       setDoc(doc(parentDb, 'homework/homework-1'), {
@@ -434,9 +453,11 @@ describe('Firestore Security Rules - Homework Collection', () => {
   })
 
   it('parent can read homework for their children', async () => {
-    const parentDb = testEnv.authenticatedContext('parent-1', {
-      role: 'parent',
-    }).firestore()
+    const parentDb = testEnv
+      .authenticatedContext('parent-1', {
+        role: 'parent',
+      })
+      .firestore()
 
     // Set up test data
     await testEnv.withSecurityRulesDisabled(async (context) => {
@@ -455,15 +476,15 @@ describe('Firestore Security Rules - Homework Collection', () => {
       })
     })
 
-    await assertSucceeds(
-      getDoc(doc(parentDb, 'homework/homework-1'))
-    )
+    await assertSucceeds(getDoc(doc(parentDb, 'homework/homework-1')))
   })
 
   it('teacher can update homework', async () => {
-    const teacherDb = testEnv.authenticatedContext('teacher-1', {
-      role: 'teacher',
-    }).firestore()
+    const teacherDb = testEnv
+      .authenticatedContext('teacher-1', {
+        role: 'teacher',
+      })
+      .firestore()
 
     // Set up test data
     await testEnv.withSecurityRulesDisabled(async (context) => {
@@ -484,9 +505,11 @@ describe('Firestore Security Rules - Homework Collection', () => {
   })
 
   it('parent cannot update homework', async () => {
-    const parentDb = testEnv.authenticatedContext('parent-1', {
-      role: 'parent',
-    }).firestore()
+    const parentDb = testEnv
+      .authenticatedContext('parent-1', {
+        role: 'parent',
+      })
+      .firestore()
 
     // Set up test data
     await testEnv.withSecurityRulesDisabled(async (context) => {
@@ -513,9 +536,11 @@ describe('Firestore Security Rules - Homework Collection', () => {
 
 describe('Firestore Security Rules - Settings Collection', () => {
   it('admin can read settings', async () => {
-    const adminDb = testEnv.authenticatedContext('admin-1', {
-      role: 'admin',
-    }).firestore()
+    const adminDb = testEnv
+      .authenticatedContext('admin-1', {
+        role: 'admin',
+      })
+      .firestore()
 
     // Set up test data
     await testEnv.withSecurityRulesDisabled(async (context) => {
@@ -525,15 +550,15 @@ describe('Firestore Security Rules - Settings Collection', () => {
       })
     })
 
-    await assertSucceeds(
-      getDoc(doc(adminDb, 'settings/system'))
-    )
+    await assertSucceeds(getDoc(doc(adminDb, 'settings/system')))
   })
 
   it('admin can update settings', async () => {
-    const adminDb = testEnv.authenticatedContext('admin-1', {
-      role: 'admin',
-    }).firestore()
+    const adminDb = testEnv
+      .authenticatedContext('admin-1', {
+        role: 'admin',
+      })
+      .firestore()
 
     // Set up test data
     await testEnv.withSecurityRulesDisabled(async (context) => {
@@ -551,9 +576,11 @@ describe('Firestore Security Rules - Settings Collection', () => {
   })
 
   it('teacher cannot update settings', async () => {
-    const teacherDb = testEnv.authenticatedContext('teacher-1', {
-      role: 'teacher',
-    }).firestore()
+    const teacherDb = testEnv
+      .authenticatedContext('teacher-1', {
+        role: 'teacher',
+      })
+      .firestore()
 
     // Set up test data
     await testEnv.withSecurityRulesDisabled(async (context) => {
@@ -571,9 +598,11 @@ describe('Firestore Security Rules - Settings Collection', () => {
   })
 
   it('parent cannot read settings', async () => {
-    const parentDb = testEnv.authenticatedContext('parent-1', {
-      role: 'parent',
-    }).firestore()
+    const parentDb = testEnv
+      .authenticatedContext('parent-1', {
+        role: 'parent',
+      })
+      .firestore()
 
     // Set up test data
     await testEnv.withSecurityRulesDisabled(async (context) => {
@@ -583,17 +612,17 @@ describe('Firestore Security Rules - Settings Collection', () => {
       })
     })
 
-    await assertFails(
-      getDoc(doc(parentDb, 'settings/system'))
-    )
+    await assertFails(getDoc(doc(parentDb, 'settings/system')))
   })
 })
 
 describe('Firestore Security Rules - Data Validation', () => {
   it('should enforce createdBy field', async () => {
-    const adminDb = testEnv.authenticatedContext('admin-1', {
-      role: 'admin',
-    }).firestore()
+    const adminDb = testEnv
+      .authenticatedContext('admin-1', {
+        role: 'admin',
+      })
+      .firestore()
 
     await assertFails(
       setDoc(doc(adminDb, 'students/student-1'), {
@@ -604,9 +633,11 @@ describe('Firestore Security Rules - Data Validation', () => {
   })
 
   it('should enforce valid status values', async () => {
-    const adminDb = testEnv.authenticatedContext('admin-1', {
-      role: 'admin',
-    }).firestore()
+    const adminDb = testEnv
+      .authenticatedContext('admin-1', {
+        role: 'admin',
+      })
+      .firestore()
 
     await assertFails(
       setDoc(doc(adminDb, 'students/student-1'), {
@@ -618,9 +649,11 @@ describe('Firestore Security Rules - Data Validation', () => {
   })
 
   it('should enforce positive amounts in payments', async () => {
-    const adminDb = testEnv.authenticatedContext('admin-1', {
-      role: 'admin',
-    }).firestore()
+    const adminDb = testEnv
+      .authenticatedContext('admin-1', {
+        role: 'admin',
+      })
+      .firestore()
 
     await assertFails(
       setDoc(doc(adminDb, 'payments/payment-1'), {

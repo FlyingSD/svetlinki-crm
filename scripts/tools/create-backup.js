@@ -31,7 +31,9 @@ const firebaseConfig = {
 
 // Validate config
 if (!firebaseConfig.apiKey || !firebaseConfig.projectId) {
-  console.error('❌ Firebase config missing! Make sure .env file exists with VITE_FIREBASE_* variables')
+  console.error(
+    '❌ Firebase config missing! Make sure .env file exists with VITE_FIREBASE_* variables'
+  )
   process.exit(1)
 }
 
@@ -140,7 +142,6 @@ async function createBackup() {
     console.log(`📝 Documents: ${totalDocuments}`)
     console.log(`💾 Size: ${(fileSize / 1024 / 1024).toFixed(2)} MB`)
     console.log(`⏱️  Duration: ${duration}s`)
-
   } catch (error) {
     console.error('\n❌ Backup failed:', error.message)
     process.exit(1)

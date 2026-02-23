@@ -36,37 +36,44 @@ export function useAuth() {
       if (firebaseUser) {
         setUserDataLoading(true)
 
-        // Fetch user data from Firestore
-        const userDocRef = doc(db, 'users', firebaseUser?.uid)
-        const userDoc = await getDoc(userDocRef)
+        try {
+          // Fetch user data from Firestore
+          const userDocRef = doc(db, 'users', firebaseUser?.uid)
+          const userDoc = await getDoc(userDocRef)
 
-        if (userDoc?.exists()) {
-          const data = userDoc.data() as User
-          setUserData(data)
+          if (userDoc?.exists()) {
+            const data = userDoc.data() as User
+            setUserData(data)
 
-          // Prefetch parent portal data during auth loading (parallel with logo screen)
-          if (data?.role === 'parent' && data?.studentIds?.length) {
-            preloadParentChunks()
-            void prefetchChildrenData(firebaseUser.uid) // Fire and forget - don't block auth
+            // Prefetch parent portal data during auth loading (parallel with logo screen)
+            if (data?.role === 'parent' && data?.studentIds?.length) {
+              preloadParentChunks()
+              void prefetchChildrenData(firebaseUser.uid) // Fire and forget - don't block auth
+            }
+          } else {
+            // Create user document if it doesn't exist
+            // New users get 'parent' role by default (admin must promote manually)
+            const newUser = {
+              id: firebaseUser?.uid,
+              email: firebaseUser?.email!,
+              name: firebaseUser?.displayName || firebaseUser?.email!.split('@')[0],
+              role: 'parent', // Default role for new users (safest option)
+              createdAt: serverTimestamp(),
+              lastLogin: serverTimestamp(),
+            }
+            await setDoc(userDocRef, newUser)
+            setUserData(newUser as User)
           }
-        } else {
-          // Create user document if it doesn't exist
-          // 🔧 FIX: Build user object WITHOUT undefined fields
-          // New users get 'parent' role by default (admin must promote manually)
-          const newUser = {
-            id: firebaseUser?.uid,
-            email: firebaseUser?.email!,
-            name: firebaseUser?.displayName || firebaseUser?.email!.split('@')[0],
-            role: 'parent', // Default role for new users (safest option)
-            createdAt: serverTimestamp(),
-            lastLogin: serverTimestamp(),
-          }
-          await setDoc(userDocRef, newUser)
-          setUserData(newUser as User)
+        } catch (error) {
+          console.error('Error loading user data:', error)
+          // Sign out on permission error to avoid stuck loading state
+          toast.error('Грешка при зареждане на потребителски данни. Моля, влезте отново.')
+          await firebaseSignOut(auth)
+          setUserData(null)
         }
 
         setUserDataLoading(false)
-        // 🔧 FIX: Only set loading=false AFTER userData is loaded
+        // Only set loading=false AFTER userData is loaded
         // This prevents hooks from re-subscribing when userData changes from null to actual data
         setLoading(false)
       } else {
@@ -93,12 +100,14 @@ export function useAuth() {
     } catch (error: unknown) {
       console.error('Sign in error:', error)
 
-      // User-friendly error messages
+      // User-friendly error messages (unified to prevent user enumeration)
       const err = error as { code?: string; message?: string }
-      if (err.code === 'auth/user-not-found') {
-        toast?.error('Потребителят не е намерен')
-      } else if (err.code === 'auth/wrong-password') {
-        toast?.error('Грешна парола')
+      if (
+        err.code === 'auth/user-not-found' ||
+        err.code === 'auth/wrong-password' ||
+        err.code === 'auth/invalid-credential'
+      ) {
+        toast?.error('Невалиден имейл или парола')
       } else if (err.code === 'auth/invalid-email') {
         toast?.error('Невалиден имейл адрес')
       } else if (err.code === 'auth/too-many-requests') {

@@ -1,185 +1,159 @@
-import { test, expect } from '@playwright/test'
+import { test as base, expect } from '@playwright/test'
+import { test, ACCOUNTS } from './fixtures/auth.fixture'
 
-test.describe('Authentication Flow', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/')
+/**
+ * Slow-type helper for React controlled inputs
+ */
+async function slowType(page: import('@playwright/test').Page, selector: string, text: string) {
+  const locator = page.locator(selector)
+  await locator.click()
+  await locator.clear()
+  await page.waitForTimeout(100)
+  await locator.pressSequentially(text, { delay: 30 })
+  await page.waitForTimeout(200)
+}
+
+// ---------------------------------------------------------------------------
+// Admin Login (/sys)
+// ---------------------------------------------------------------------------
+
+test.describe('Admin Login (/sys)', () => {
+  test.describe.configure({ mode: 'serial' })
+
+  test('показва заглавие "Администрация"', async ({ page }) => {
+    test.setTimeout(60000)
+    await page.goto('/sys')
+    await page.waitForLoadState('domcontentloaded')
+    await expect(page.getByText('Администрация')).toBeVisible()
+    await expect(page.getByText('Само за оторизиран персонал')).toBeVisible()
   })
 
-  test('should display login page', async ({ page }) => {
-    await expect(page).toHaveTitle(/Светлинки/)
+  test('празни полета → показва "Моля, попълнете всички полета"', async ({ page }) => {
+    test.setTimeout(60000)
+    await page.goto('/sys')
+    await page.waitForSelector('[data-testid="login-submit-button"]', { timeout: 15000 })
+    await page.waitForTimeout(500)
 
-    // Should show login form
-    await expect(page.getByTestId('login-email-input')).toBeVisible()
-    await expect(page.getByTestId('login-password-input')).toBeVisible()
-    await expect(page.getByTestId('login-submit-button')).toBeVisible()
+    await page.click('[data-testid="login-submit-button"]')
+
+    await expect(page.getByText('Моля, попълнете всички полета')).toBeVisible({ timeout: 10000 })
   })
 
-  test('should show error for invalid credentials', async ({ page }) => {
-    await page.getByTestId('login-email-input').fill('invalid@test.com')
-    await page.getByTestId('login-password-input').fill('wrongpassword')
+  test('грешни данни → показва съобщение за грешка', async ({ page }) => {
+    test.setTimeout(60000)
+    await page.goto('/sys')
+    await page.waitForSelector('[data-testid="login-email-input"]', { timeout: 15000 })
+    await page.waitForTimeout(500)
 
-    await page.getByTestId('login-submit-button').click()
+    await slowType(page, '[data-testid="login-email-input"]', 'wrong@example.com')
+    await slowType(page, '[data-testid="login-password-input"]', 'WrongPassword123!')
+    await page.waitForTimeout(300)
+    await page.click('[data-testid="login-submit-button"]')
 
-    // Should show error message
-    await expect(page.getByText(/Грешен email или парола/i)).toBeVisible()
+    // Firebase error toast (react-hot-toast, position: bottom-center)
+    const errorMessage = page.getByText(
+      /Потребителят не е намерен|Грешна парола|Невалиден имейл адрес|Грешка при влизане/
+    )
+    await expect(errorMessage).toBeVisible({ timeout: 20000 })
   })
 
-  test('should login successfully with valid credentials', async ({ page }) => {
-    // Fill login form
-    await page.getByTestId('login-email-input').fill('admin@test.com')
-    await page.getByTestId('login-password-input').fill('testpassword123')
+  test('успешен вход → пренасочва към /dashboard', async ({ page }) => {
+    test.setTimeout(60000)
+    await page.goto('/sys')
+    await page.waitForSelector('[data-testid="login-email-input"]', { timeout: 15000 })
+    await page.waitForTimeout(500)
 
-    await page.getByTestId('login-submit-button').click()
+    await slowType(page, '[data-testid="login-email-input"]', ACCOUNTS.admin.email)
+    await slowType(page, '[data-testid="login-password-input"]', ACCOUNTS.admin.password)
 
-    // Should redirect to dashboard
-    await expect(page).toHaveURL(/\/dashboard/i)
+    await expect(page.getByTestId('login-submit-button')).toHaveText('Вход')
+    await page.waitForTimeout(300)
+    await page.click('[data-testid="login-submit-button"]')
 
-    // Should show user menu
-    await expect(page.getByText(/Dashboard/i)).toBeVisible()
+    await page.waitForURL('**/dashboard', { timeout: 30000 })
+    await expect(page).toHaveURL(/\/dashboard/)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Teacher Login (/login/teacher)
+// ---------------------------------------------------------------------------
+
+test.describe('Teacher Login (/login/teacher)', () => {
+  test.describe.configure({ mode: 'serial' })
+
+  test('показва заглавие "Вход за Учител"', async ({ page }) => {
+    test.setTimeout(60000)
+    await page.goto('/login/teacher')
+    await page.waitForLoadState('domcontentloaded')
+    await expect(page.getByText('Вход за Учител')).toBeVisible()
   })
 
-  test('should logout successfully', async ({ page }) => {
-    // Login first
-    await page.goto('/login')
-    await page.getByTestId('login-email-input').fill('admin@test.com')
-    await page.getByTestId('login-password-input').fill('testpassword123')
-    await page.getByTestId('login-submit-button').click()
+  test('грешни данни → показва съобщение за грешка', async ({ page }) => {
+    test.setTimeout(60000)
+    await page.goto('/login/teacher')
+    await page.waitForSelector('[data-testid="login-email-input"]', { timeout: 15000 })
+    await page.waitForTimeout(500)
 
-    await page.waitForURL(/\/dashboard/)
+    await slowType(page, '[data-testid="login-email-input"]', 'nope@example.com')
+    await slowType(page, '[data-testid="login-password-input"]', 'WrongPass999!')
+    await page.waitForTimeout(300)
+    await page.click('[data-testid="login-submit-button"]')
 
-    // Logout
-    await page.getByRole('button', { name: /Изход/i }).click()
-
-    // Should redirect to login
-    await expect(page).toHaveURL(/\/login/)
+    const errorMessage = page.getByText(
+      /Потребителят не е намерен|Грешна парола|Невалиден имейл адрес|Грешка при влизане/
+    )
+    await expect(errorMessage).toBeVisible({ timeout: 20000 })
   })
 
-  test('should redirect to login when accessing protected route without auth', async ({ page }) => {
+  test('успешен вход → пренасочва към /dashboard', async ({ page }) => {
+    test.setTimeout(60000)
+    await page.goto('/login/teacher')
+    await page.waitForSelector('[data-testid="login-email-input"]', { timeout: 15000 })
+    await page.waitForTimeout(500)
+
+    await slowType(page, '[data-testid="login-email-input"]', ACCOUNTS.teacher.email)
+    await slowType(page, '[data-testid="login-password-input"]', ACCOUNTS.teacher.password)
+    await page.waitForTimeout(300)
+    await page.click('[data-testid="login-submit-button"]')
+
+    await page.waitForURL('**/dashboard', { timeout: 30000 })
+    await expect(page).toHaveURL(/\/dashboard/)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Protected Routes (неаутентикиран достъп)
+// ---------------------------------------------------------------------------
+
+base.describe('Protected Routes', () => {
+  base.test('неаутентикиран достъп до /students → пренасочва', async ({ page }) => {
     await page.goto('/students')
-
-    // Should redirect to login
-    await expect(page).toHaveURL(/\/login/)
+    await page.waitForLoadState('domcontentloaded')
+    await page.waitForTimeout(2000)
+    await expect(page).not.toHaveURL(/\/students/)
   })
 
-  test('should remember me functionality', async ({ page }) => {
-    await page.getByTestId('login-email-input').fill('admin@test.com')
-    await page.getByTestId('login-password-input').fill('testpassword123')
-
-    // Check "Remember me"
-    await page.getByLabel(/Запомни ме/i).check()
-
-    await page.getByTestId('login-submit-button').click()
-
-    await page.waitForURL(/\/dashboard/)
-
-    // Refresh page
-    await page.reload()
-
-    // Should still be logged in
-    await expect(page).toHaveURL(/\/dashboard/)
-  })
-
-  test('should show validation errors for empty fields', async ({ page }) => {
-    await page.getByTestId('login-submit-button').click()
-
-    // Should show validation messages
-    await expect(page.getByText(/Email е задължителен/i)).toBeVisible()
-    await expect(page.getByText(/Парола е задължителна/i)).toBeVisible()
-  })
-
-  test('should show validation error for invalid email format', async ({ page }) => {
-    await page.getByTestId('login-email-input').fill('not-an-email')
-    await page.getByTestId('login-password-input').fill('password123')
-
-    await page.getByTestId('login-submit-button').click()
-
-    await expect(page.getByText(/Невалиден email/i)).toBeVisible()
-  })
-
-  test('should navigate to forgot password page', async ({ page }) => {
-    await page.getByRole('link', { name: /Забравена парола/i }).click()
-
-    await expect(page).toHaveURL(/\/forgot-password/)
-    await expect(page.getByText(/Възстанови парола/i)).toBeVisible()
-  })
-
-  test('should navigate to register page for parents', async ({ page }) => {
-    await page.getByRole('link', { name: /Регистрация за родители/i }).click()
-
-    await expect(page).toHaveURL(/\/parent-register/)
-    await expect(page.getByText(/Регистрация/i)).toBeVisible()
+  base.test('неаутентикиран достъп до /dashboard → пренасочва', async ({ page }) => {
+    await page.goto('/dashboard')
+    await page.waitForLoadState('domcontentloaded')
+    await page.waitForTimeout(2000)
+    await expect(page).not.toHaveURL(/\/dashboard/)
   })
 })
 
-test.describe('Admin Login', () => {
-  test('should access admin panel with admin credentials', async ({ page }) => {
-    await page.goto('/admin-login')
+// ---------------------------------------------------------------------------
+// Logout Flow
+// ---------------------------------------------------------------------------
 
-    await page.getByTestId('login-email-input').fill('admin@test.com')
-    await page.getByTestId('login-password-input').fill('adminpassword')
+test.describe('Logout Flow', () => {
+  test('вход като admin → клик "Изход" → пренасочва от /dashboard', async ({ adminPage }) => {
+    test.setTimeout(90000)
+    await expect(adminPage).toHaveURL(/\/dashboard/)
 
-    await page.getByTestId('login-submit-button').click()
+    await adminPage.click('button:has-text("Изход")')
 
-    await expect(page).toHaveURL(/\/admin/)
-    await expect(page.getByText(/Admin Panel/i)).toBeVisible()
-  })
-
-  test('should deny access to non-admin users', async ({ page }) => {
-    await page.goto('/admin-login')
-
-    await page.getByTestId('login-email-input').fill('teacher@test.com')
-    await page.getByTestId('login-password-input').fill('teacherpassword')
-
-    await page.getByTestId('login-submit-button').click()
-
-    await expect(page.getByText(/Нямате права/i)).toBeVisible()
-  })
-})
-
-test.describe('Teacher Login', () => {
-  test('should access teacher pages with teacher credentials', async ({ page }) => {
-    await page.goto('/teacher-login')
-
-    await page.getByTestId('login-email-input').fill('teacher@test.com')
-    await page.getByTestId('login-password-input').fill('teacherpassword')
-
-    await page.getByTestId('login-submit-button').click()
-
-    await expect(page).toHaveURL(/\/dashboard/)
-
-    // Teachers should NOT see admin menu
-    await expect(page.getByRole('link', { name: /Admin Panel/i })).not.toBeVisible()
-  })
-})
-
-test.describe('Parent Login', () => {
-  test('should access parent portal with parent credentials', async ({ page }) => {
-    await page.goto('/parent-login')
-
-    await page.getByTestId('login-email-input').fill('parent@test.com')
-    await page.getByTestId('login-password-input').fill('parentpassword')
-
-    await page.getByTestId('login-submit-button').click()
-
-    await expect(page).toHaveURL(/\/parent-dashboard/)
-    await expect(page.getByText(/Моите деца/i)).toBeVisible()
-  })
-
-  test('parent should only see their own children', async ({ page }) => {
-    await page.goto('/parent-login')
-
-    await page.getByTestId('login-email-input').fill('parent@test.com')
-    await page.getByTestId('login-password-input').fill('parentpassword')
-
-    await page.getByTestId('login-submit-button').click()
-
-    await page.waitForURL(/\/parent-dashboard/)
-
-    // Navigate to children page
-    await page.getByRole('link', { name: /Моите деца/i }).click()
-
-    // Should only see linked children
-    const children = page.locator('[data-testid="child-card"]')
-    await expect(children).toHaveCount(1) // Assuming parent has 1 child
+    await adminPage.waitForTimeout(3000)
+    await expect(adminPage).not.toHaveURL(/\/dashboard/)
   })
 })

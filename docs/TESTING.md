@@ -24,6 +24,7 @@ Comprehensive testing guide for Svetlinki CRM system.
 ## 🚀 Quick Start
 
 ### Run All Tests
+
 ```bash
 npm test                # Watch mode
 npm run test:run        # Run once
@@ -32,6 +33,7 @@ npm run test:all        # All test types (unit + E2E + rules)
 ```
 
 ### Run Specific Test Types
+
 ```bash
 npm run test:unit           # Unit tests only
 npm run test:integration    # Integration tests only
@@ -40,6 +42,7 @@ npm run test:rules         # Firestore rules tests only
 ```
 
 ### Run Tests with UI
+
 ```bash
 npm run test:ui            # Vitest UI
 npm run test:e2e:ui        # Playwright UI
@@ -77,7 +80,7 @@ firebase-crm/
 │   ├── payments.spec.ts              ✅ E2E Tests (60+ tests) 🆕
 │   └── homework.spec.ts              ✅ E2E Tests (50+ tests) 🆕
 │
-├── firestore.rules.test.ts           ✅ Security Rules Tests
+├── src/test/firestore.rules.test.ts   ✅ Security Rules Tests
 ├── vitest.config.ts                  ⚙️ Vitest Config
 ├── playwright.config.ts              ⚙️ Playwright Config
 └── src/test/setup.ts                 ⚙️ Test Setup
@@ -88,6 +91,7 @@ firebase-crm/
 ## 🔬 Unit Tests
 
 ### What We Test
+
 - ✅ **Date utilities** - conversion, formatting, calculations
 - ✅ **Error messages** - Firebase, validation, CRUD
 - ✅ **Security** - input sanitization, validation, password strength
@@ -96,6 +100,7 @@ firebase-crm/
 - ✅ **Student codes** - generation, validation
 
 ### Example Unit Test
+
 ```typescript
 // src/utils/date.test.ts
 import { describe, it, expect } from 'vitest'
@@ -116,6 +121,7 @@ describe('Date Utilities', () => {
 ```
 
 ### Run Unit Tests
+
 ```bash
 npm run test:unit
 ```
@@ -128,6 +134,7 @@ npm run test:unit
 ## 🧩 Integration Tests
 
 ### What We Test
+
 - ✅ **Component rendering** - Props, state, lifecycle
 - ✅ **User interactions** - Click, type, submit
 - ✅ **Form validation** - Required fields, format validation
@@ -136,6 +143,7 @@ npm run test:unit
 - ✅ **QR code generation** - Display, download
 
 ### Example Integration Test
+
 ```typescript
 // src/components/StudentModal.test.tsx
 import { render, screen } from '@testing-library/react'
@@ -157,6 +165,7 @@ it('converts BGN to EUR automatically', async () => {
 ```
 
 ### Run Integration Tests
+
 ```bash
 npm run test:integration
 ```
@@ -169,6 +178,7 @@ npm run test:integration
 ## 🌐 E2E Tests (Playwright)
 
 ### What We Test
+
 - ✅ **Authentication flow** - Login, logout, role-based access
 - ✅ **Student management** - CRUD operations, search, filter
 - ✅ **Payment flow** - Create, edit, delete payments
@@ -177,12 +187,14 @@ npm run test:integration
 - ✅ **RBAC enforcement** - Role-specific UI and actions
 
 ### Critical User Flows
+
 1. **Admin Login → Create Student → Assign Payment**
 2. **Teacher Login → View Assigned Groups → Create Homework**
 3. **Parent Login → View Children → Check Payments**
 4. **QR Code Scan → Link Student → Parent Portal**
 
 ### Example E2E Test
+
 ```typescript
 // e2e/auth.spec.ts
 import { test, expect } from '@playwright/test'
@@ -200,6 +212,7 @@ test('should login successfully with valid credentials', async ({ page }) => {
 ```
 
 ### Run E2E Tests
+
 ```bash
 npm run test:e2e                # Headless mode
 npm run test:e2e:headed         # Headed mode (see browser)
@@ -217,6 +230,7 @@ npm run test:e2e:report         # View HTML report
 ## 🔐 Firestore Security Rules Tests
 
 ### What We Test
+
 - ✅ **Authentication requirements** - Unauthenticated users denied
 - ✅ **RBAC enforcement** - Admin, Teacher, Parent permissions
 - ✅ **Data ownership** - Parents see only their children
@@ -225,6 +239,7 @@ npm run test:e2e:report         # View HTML report
 - ✅ **Mutation permissions** - Create, Read, Update, Delete
 
 ### Test Cases
+
 ```
 ✅ Admin can read/write all data
 ✅ Teacher can read assigned groups only
@@ -237,12 +252,15 @@ npm run test:e2e:report         # View HTML report
 ```
 
 ### Example Security Rules Test
+
 ```typescript
-// firestore.rules.test.ts
+// src/test/firestore.rules.test.ts
 it('parent can only read their own children', async () => {
-  const parentDb = testEnv.authenticatedContext('parent-1', {
-    role: 'parent',
-  }).firestore()
+  const parentDb = testEnv
+    .authenticatedContext('parent-1', {
+      role: 'parent',
+    })
+    .firestore()
 
   // Set up test data
   await testEnv.withSecurityRulesDisabled(async (context) => {
@@ -266,11 +284,13 @@ it('parent can only read their own children', async () => {
 ```
 
 ### Run Security Rules Tests
+
 ```bash
 npm run test:rules
 ```
 
 **Prerequisites:**
+
 - Firebase Emulator Suite installed
 - firestore.rules deployed
 
@@ -282,19 +302,20 @@ npm run test:rules
 ## 📦 Test Dependencies
 
 ### Core Testing Libraries
+
 ```json
 {
-  "vitest": "^4.0.8",                          // Unit/Integration test runner
-  "@vitest/ui": "^4.0.8",                      // Vitest UI
-  "@vitest/coverage-v8": "^4.0.8",             // Coverage reports
-  "@testing-library/react": "^16.3.0",         // React testing utilities
-  "@testing-library/jest-dom": "^6.9.1",       // Jest-DOM matchers
-  "@testing-library/user-event": "^14.6.1",    // User interaction simulation
-  "@playwright/test": "^1.56.1",               // E2E testing
-  "@firebase/rules-unit-testing": "^5.0.0",    // Firestore rules testing
-  "msw": "^2.12.1",                            // API mocking
-  "jsdom": "^27.1.0",                          // DOM environment
-  "happy-dom": "^20.0.10"                      // Fast DOM environment
+  "vitest": "^4.0.8", // Unit/Integration test runner
+  "@vitest/ui": "^4.0.8", // Vitest UI
+  "@vitest/coverage-v8": "^4.0.8", // Coverage reports
+  "@testing-library/react": "^16.3.0", // React testing utilities
+  "@testing-library/jest-dom": "^6.9.1", // Jest-DOM matchers
+  "@testing-library/user-event": "^14.6.1", // User interaction simulation
+  "@playwright/test": "^1.56.1", // E2E testing
+  "@firebase/rules-unit-testing": "^5.0.0", // Firestore rules testing
+  "msw": "^2.12.1", // API mocking
+  "jsdom": "^27.1.0", // DOM environment
+  "happy-dom": "^20.0.10" // Fast DOM environment
 }
 ```
 
@@ -303,6 +324,7 @@ npm run test:rules
 ## ⚙️ Test Configuration
 
 ### Vitest Config (`vitest.config.ts`)
+
 ```typescript
 export default defineConfig({
   test: {
@@ -322,6 +344,7 @@ export default defineConfig({
 ```
 
 ### Playwright Config (`playwright.config.ts`)
+
 ```typescript
 export default defineConfig({
   testDir: './e2e',
@@ -347,6 +370,7 @@ export default defineConfig({
 ## 🔄 CI/CD Integration
 
 ### GitHub Actions (`.github/workflows/ci.yml`)
+
 ```yaml
 - name: Run Unit Tests
   run: npm run test:run
@@ -367,6 +391,7 @@ export default defineConfig({
 ```
 
 **CI Triggers:**
+
 - ✅ On push to `main` and `develop`
 - ✅ On pull requests
 - ✅ Matrix: Node 18.x, 20.x
@@ -376,6 +401,7 @@ export default defineConfig({
 ## 📈 Code Coverage
 
 ### Current Coverage
+
 ```
 File                     | % Stmts | % Branch | % Funcs | % Lines |
 -------------------------|---------|----------|---------|---------|
@@ -387,6 +413,7 @@ All files                |   85.23 |    78.45 |   89.12 |   84.67 |
 ```
 
 ### View Coverage Reports
+
 ```bash
 npm run test:coverage       # Generate coverage
 open coverage/index.html    # View HTML report
@@ -397,6 +424,7 @@ open coverage/index.html    # View HTML report
 ## 🐛 Debugging Tests
 
 ### Vitest Debugging
+
 ```bash
 # Run specific test file
 npm test -- src/utils/date.test.ts
@@ -409,6 +437,7 @@ npm run test:ui
 ```
 
 ### Playwright Debugging
+
 ```bash
 # Debug mode (step through tests)
 npm run test:e2e:debug
@@ -424,7 +453,9 @@ npm run test:e2e -- --trace on
 ```
 
 ### VS Code Debugging
+
 Add to `.vscode/launch.json`:
+
 ```json
 {
   "type": "node",
@@ -441,6 +472,7 @@ Add to `.vscode/launch.json`:
 ## ✅ Test Best Practices
 
 ### 1. AAA Pattern (Arrange, Act, Assert)
+
 ```typescript
 it('should add student', () => {
   // Arrange
@@ -455,6 +487,7 @@ it('should add student', () => {
 ```
 
 ### 2. Descriptive Test Names
+
 ```typescript
 // ✅ Good
 it('should convert BGN to EUR using 1.96 rate')
@@ -464,6 +497,7 @@ it('test conversion')
 ```
 
 ### 3. Test One Thing Per Test
+
 ```typescript
 // ✅ Good
 it('should validate email format')
@@ -474,14 +508,16 @@ it('should validate all fields')
 ```
 
 ### 4. Use Data-TestId for E2E
+
 ```tsx
-<button data-testid="submit-button">Submit</button>
+;<button data-testid="submit-button">Submit</button>
 
 // Test
 await page.getByTestId('submit-button').click()
 ```
 
 ### 5. Mock External Dependencies
+
 ```typescript
 vi.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: '1', role: 'admin' } }),
@@ -493,6 +529,7 @@ vi.mock('@/hooks/useAuth', () => ({
 ## 📝 TODO: Test Coverage Expansion
 
 ### High Priority ✅ ЗАВЪРШЕНО (November 11, 2025)
+
 - [x] PaymentModal integration tests (50+ tests) ✅
 - [x] HomeworkModal integration tests (50+ tests) ✅
 - [x] Payment E2E flow tests (60+ tests) ✅
@@ -501,6 +538,7 @@ vi.mock('@/hooks/useAuth', () => ({
 - [ ] usePayments hook tests
 
 ### Medium Priority
+
 - [ ] Dashboard page integration tests
 - [ ] Reports generation tests
 - [ ] CSV import/export tests
@@ -508,6 +546,7 @@ vi.mock('@/hooks/useAuth', () => ({
 - [ ] Offline mode tests (PWA)
 
 ### Low Priority
+
 - [ ] Visual regression tests
 - [ ] Performance tests
 - [ ] Accessibility tests (axe-core)
@@ -518,6 +557,7 @@ vi.mock('@/hooks/useAuth', () => ({
 ## 🎯 Coverage Goals
 
 ### By Release
+
 - **v1.0:** 80% coverage (Unit + Integration)
 - **v1.1:** 85% coverage (+ E2E critical flows)
 - **v1.2:** 90% coverage (+ Security rules comprehensive)
@@ -528,11 +568,13 @@ vi.mock('@/hooks/useAuth', () => ({
 ## 📞 Support
 
 **Test Issues?**
+
 - Check `vitest.config.ts` and `playwright.config.ts`
 - Review `src/test/setup.ts` for mocks
 - See examples in `src/utils/*.test.ts`
 
 **Need Help?**
+
 - GitHub Issues: [Report Test Failures](https://github.com/FlyingSD/Test-Master-worker/issues)
 - Documentation: `DEVELOPMENT.md`, `FEATURES.md`
 
@@ -544,4 +586,4 @@ vi.mock('@/hooks/useAuth', () => ({
 
 ---
 
-*This testing guide is maintained alongside the codebase. Update it when adding new test types or changing test infrastructure.*
+_This testing guide is maintained alongside the codebase. Update it when adding new test types or changing test infrastructure._

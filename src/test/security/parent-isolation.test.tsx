@@ -210,7 +210,7 @@ describe('Parent Data Isolation - Adversarial Tests', () => {
   // ТЕСТ 1: Родител с дете A опитва да достъпи дете B
   // --------------------------------------------------------------------------
   describe('1. Родител с дете-A опитва да достъпи дете-B', () => {
-    it.skip('useStudents трябва да ограничи query-то до собствените деца', async () => {
+    it('useStudents трябва да ограничи query-то до собствените деца', async () => {
       // Родител ParentA има само child-A
       mockUseAuth.mockReturnValue({
         userData: {
@@ -231,21 +231,19 @@ describe('Parent Data Isolation - Adversarial Tests', () => {
         expect(result.current.loading).toBe(false)
       })
 
-      // Проверяваме, че where е извикан с documentId() 'in' ['child-A']
-      // а НЕ с child-B
+      // Проверяваме, че where е извикан с 'parentIds' 'array-contains' parent-A-uid
+      // Кодът използва: where('parentIds', 'array-contains', user.uid)
       const whereCalls = mockWhere.mock.calls
-      const documentIdInCalls = whereCalls.filter((call) => call[1] === 'in')
+      const arrayContainsCalls = whereCalls.filter((call) => call[1] === 'array-contains')
 
-      // Трябва да има поне един where(..., 'in', [...]) call
-      expect(documentIdInCalls.length).toBeGreaterThan(0)
+      // Трябва да има поне един where('parentIds', 'array-contains', ...) call
+      expect(arrayContainsCalls.length).toBeGreaterThan(0)
 
-      // Масивът трябва да съдържа САМО child-A
-      documentIdInCalls.forEach((call) => {
-        const idArray = call[2] as string[]
-        expect(idArray).toContain('child-A')
-        expect(idArray).not.toContain('child-B')
-        expect(idArray).not.toContain('child-C')
-      })
+      // Проверяваме, че query-то е за текущия родител (parent-A-uid)
+      const parentIdCall = arrayContainsCalls.find(
+        (call) => call[0] === 'parentIds' && call[2] === 'parent-A-uid'
+      )
+      expect(parentIdCall).toBeDefined()
     })
   })
 

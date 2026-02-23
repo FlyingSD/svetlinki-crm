@@ -1,52 +1,91 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { renderHook, waitFor } from '@testing-library/react'
-import { useStudents, useAddStudent, useUpdateStudent, useDeleteStudent } from './useStudents'
+import { renderHook, waitFor, act } from '@testing-library/react'
+import { useAddStudent, useUpdateStudent, useDeleteStudent } from './useStudents'
+import { useAuth } from './useAuth'
+import { decrementGroupCount } from '@/utils/groupSync'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 
-// Mock Firebase
+// ============================================================================
+// MOCK SETUP
+// ============================================================================
+
 vi.mock('@/lib/firebase', () => ({
   db: {},
-  auth: {
-    currentUser: { uid: 'test-admin-uid' },
+  auth: { currentUser: { uid: 'test-admin-uid' } },
+}))
+
+vi.mock('react-hot-toast', () => ({
+  default: {
+    success: vi.fn(),
+    error: vi.fn(),
   },
 }))
+
+vi.mock('@/utils/auditLogger', () => ({
+  logStudentActivity: vi.fn(() => Promise.resolve()),
+}))
+
+vi.mock('@/utils/studentCode', () => ({
+  generateStudentCode: vi.fn(() => 'STU20240001'),
+}))
+
+vi.mock('@/utils/date', () => ({
+  toTimestamp: vi.fn((d: unknown) => d),
+}))
+
+vi.mock('@/utils/groupSync', () => ({
+  incrementGroupCount: vi.fn(() => Promise.resolve()),
+  decrementGroupCount: vi.fn(() => Promise.resolve()),
+  updateGroupCountsOnStudentUpdate: vi.fn(() => Promise.resolve()),
+}))
+
+vi.mock('@/utils/parentPrefetch', () => ({
+  getCachedChildren: vi.fn(() => null),
+  updateChildrenCache: vi.fn(),
+}))
+
+const mockSyncAllStudentData = vi.fn(() => Promise.resolve())
+const mockSyncStudentParentRelationship = vi.fn(() => Promise.resolve())
+
+vi.mock('./useDenormalizedSync', () => ({
+  syncAllStudentData: (...args: any[]) => mockSyncAllStudentData(...args),
+  syncStudentParentRelationship: (...args: any[]) => mockSyncStudentParentRelationship(...args),
+}))
+
+const mockAddDoc = vi.fn()
+const mockUpdateDoc = vi.fn()
+const mockGetDoc = vi.fn()
+const mockValidateDocumentGroupAccess = vi.fn()
+const mockValidateDocumentOwnership = vi.fn()
 
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn(),
   doc: vi.fn(),
-  getDocs: vi.fn(),
-  getDoc: vi.fn(),
-  addDoc: vi.fn(),
-  updateDoc: vi.fn(),
+  getDocs: vi.fn(() => Promise.resolve({ docs: [] })),
+  getDoc: (...args: any[]) => mockGetDoc(...args),
+  addDoc: (...args: any[]) => mockAddDoc(...args),
+  updateDoc: (...args: any[]) => mockUpdateDoc(...args),
   deleteDoc: vi.fn(),
   query: vi.fn(),
   where: vi.fn(),
   orderBy: vi.fn(),
-  onSnapshot: vi.fn((q, callback) => {
-    callback({ docs: [], empty: true, forEach: vi.fn() })
-    return vi.fn() // unsubscribe
-  }),
-  serverTimestamp: vi.fn(() => ({ seconds: 1234567890 })),
+  limit: vi.fn(),
+  serverTimestamp: vi.fn(() => ({ _serverTimestamp: true })),
   Timestamp: {
     now: vi.fn(() => ({ seconds: 1234567890, nanoseconds: 0 })),
-    fromDate: vi.fn((date: Date) => ({
-      seconds: Math.floor(date.getTime() / 1000),
-      nanoseconds: 0,
-    })),
+    fromDate: vi.fn((date: Date) => ({ toDate: () => date })),
   },
-  documentId: vi.fn(() => '__name__'),
+  onSnapshot: vi.fn((_query: unknown, callback: any) => {
+    callback({ docs: [], empty: true, forEach: vi.fn() })
+    return vi.fn()
+  }),
+  documentId: vi.fn(),
 }))
 
-// Mock hooks
 vi.mock('./useAuth', () => ({
   useAuth: vi.fn(() => ({
-    userData: {
-      uid: 'test-admin-uid',
-      role: 'admin',
-      studentIds: [],
-      groups: [],
-    },
+    userData: { uid: 'test-admin-uid', role: 'admin', name: 'Admin', email: 'admin@test.com' },
     user: { uid: 'test-admin-uid', email: 'admin@test.com' },
     isAdmin: true,
     isTeacher: false,
@@ -54,592 +93,343 @@ vi.mock('./useAuth', () => ({
   })),
 }))
 
-vi.mock('./useDenormalizedSync', () => ({
-  syncAllStudentData: vi.fn(),
-}))
-
-vi.mock('@/utils/studentCode', () => ({
-  generateStudentCode: vi.fn(() => 'STU20240001'),
-}))
-
 vi.mock('@/utils/security', () => ({
-  validateDocumentGroupAccess: vi.fn(() => true),
-  validateDocumentOwnership: vi.fn(() => true),
+  validateDocumentGroupAccess: (...args: any[]) => mockValidateDocumentGroupAccess(...args),
+  validateDocumentOwnership: (...args: any[]) => mockValidateDocumentOwnership(...args),
 }))
 
 const createWrapper = () => {
   const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: {
-        retry: false,
-      },
-      mutations: {
-        retry: false,
-      },
-    },
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
   return ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   )
 }
 
-describe('useStudents Hook', () => {
+// ============================================================================
+// useAddStudent
+// ============================================================================
+
+describe('useAddStudent', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
 
-  describe('Admin Role', () => {
-    it('should fetch all students for admin', async () => {
-      const { result } = renderHook(() => useStudents(), { wrapper: createWrapper() })
-
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false)
-      })
-
-      expect(result.current.students).toBeDefined()
-      expect(Array.isArray(result.current.students)).toBe(true)
-    })
-
-    it('should allow admin to see students from all groups', async () => {
-      const { result } = renderHook(() => useStudents(), { wrapper: createWrapper() })
-
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false)
-      })
-
-      // Admin should see all students regardless of group
-      expect(result.current.error).toBeNull()
-    })
-  })
-
-  describe('Teacher Role', () => {
-    beforeEach(() => {
-      const { useAuth } = require('./useAuth')
-      useAuth.mockReturnValue({
-        userData: {
-          uid: 'test-teacher-uid',
-          role: 'teacher',
-          groups: ['Group A', 'Group B'],
-          studentIds: [],
-        },
-        user: { uid: 'test-teacher-uid', email: 'teacher@test.com' },
-        isAdmin: false,
-        isTeacher: true,
-        isParent: false,
-      })
-    })
-
-    it('should only fetch students from teacher assigned groups', async () => {
-      const { result } = renderHook(() => useStudents(), { wrapper: createWrapper() })
-
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false)
-      })
-
-      // Should apply group filter
-      expect(result.current.students).toBeDefined()
-    })
-
-    it('should handle more than 10 groups (batching)', async () => {
-      const { useAuth } = require('./useAuth')
-      useAuth.mockReturnValue({
-        userData: {
-          uid: 'test-teacher-uid',
-          role: 'teacher',
-          groups: Array.from({ length: 15 }, (_, i) => `Group ${i + 1}`),
-          studentIds: [],
-        },
-        user: { uid: 'test-teacher-uid', email: 'teacher@test.com' },
-        isAdmin: false,
-        isTeacher: true,
-        isParent: false,
-      })
-
-      const { result } = renderHook(() => useStudents(), { wrapper: createWrapper() })
-
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false)
-      })
-
-      // Should handle batching for 10+ groups
-      expect(result.current.students).toBeDefined()
-    })
-
-    it('should return empty array if teacher has no assigned groups', async () => {
-      const { useAuth } = require('./useAuth')
-      useAuth.mockReturnValue({
-        userData: {
-          uid: 'test-teacher-uid',
-          role: 'teacher',
-          groups: [],
-          studentIds: [],
-        },
-        user: { uid: 'test-teacher-uid', email: 'teacher@test.com' },
-        isAdmin: false,
-        isTeacher: true,
-        isParent: false,
-      })
-
-      const { result } = renderHook(() => useStudents(), { wrapper: createWrapper() })
-
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false)
-      })
-
-      expect(result.current.students).toEqual([])
-    })
-  })
-
-  describe('Parent Role', () => {
-    beforeEach(() => {
-      const { useAuth } = require('./useAuth')
-      useAuth.mockReturnValue({
-        userData: {
-          uid: 'test-parent-uid',
-          role: 'parent',
-          studentIds: ['student-1', 'student-2'],
-          groups: [],
-        },
-        user: { uid: 'test-parent-uid', email: 'parent@test.com' },
-        isAdmin: false,
-        isTeacher: false,
-        isParent: true,
-      })
-    })
-
-    it('should only fetch parent own children', async () => {
-      const { result } = renderHook(() => useStudents(), { wrapper: createWrapper() })
-
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false)
-      })
-
-      // Should apply studentIds filter
-      expect(result.current.students).toBeDefined()
-    })
-
-    it('should handle more than 10 children (batching)', async () => {
-      const { useAuth } = require('./useAuth')
-      useAuth.mockReturnValue({
-        userData: {
-          uid: 'test-parent-uid',
-          role: 'parent',
-          studentIds: Array.from({ length: 15 }, (_, i) => `student-${i + 1}`),
-          groups: [],
-        },
-        user: { uid: 'test-parent-uid', email: 'parent@test.com' },
-        isAdmin: false,
-        isTeacher: false,
-        isParent: true,
-      })
-
-      const { result } = renderHook(() => useStudents(), { wrapper: createWrapper() })
-
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false)
-      })
-
-      // Should handle batching for 10+ studentIds
-      expect(result.current.students).toBeDefined()
-    })
-
-    it('should return empty array if parent has no linked children', async () => {
-      const { useAuth } = require('./useAuth')
-      useAuth.mockReturnValue({
-        userData: {
-          uid: 'test-parent-uid',
-          role: 'parent',
-          studentIds: [],
-          groups: [],
-        },
-        user: { uid: 'test-parent-uid', email: 'parent@test.com' },
-        isAdmin: false,
-        isTeacher: false,
-        isParent: true,
-      })
-
-      const { result } = renderHook(() => useStudents(), { wrapper: createWrapper() })
-
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false)
-      })
-
-      expect(result.current.students).toEqual([])
-    })
-
-    it('should NOT allow parent to access other students even with IDs', async () => {
-      // This test verifies that even if a parent somehow gets other student IDs,
-      // they can only see students explicitly linked in userData?.studentIds
-      const { result } = renderHook(() => useStudents(), { wrapper: createWrapper() })
-
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false)
-      })
-
-      // Parent should only see students in their studentIds array
-      expect(result.current.students).toBeDefined()
-    })
-  })
-
-  describe('Real-time Updates', () => {
-    it('should set up real-time listener for students', async () => {
-      const { onSnapshot } = await import('firebase/firestore')
-      const mockOnSnapshot = vi.mocked(onSnapshot)
-
-      const { result } = renderHook(() => useStudents(), { wrapper: createWrapper() })
-
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false)
-      })
-
-      // Should have called onSnapshot
-      expect(mockOnSnapshot).toHaveBeenCalled()
-    })
-
-    it('should update students list when data changes', async () => {
-      const { result } = renderHook(() => useStudents(), { wrapper: createWrapper() })
-
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false)
-      })
-
-      // Students should be reactive
-      expect(result.current.students).toBeDefined()
-    })
-  })
-})
-
-describe('useAddStudent Hook', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    const { useAuth } = require('./useAuth')
-    useAuth.mockReturnValue({
-      userData: { uid: 'test-admin-uid', role: 'admin' },
-      user: { uid: 'test-admin-uid', email: 'admin@test.com' },
-      isAdmin: true,
-      isTeacher: false,
-      isParent: false,
-    })
-  })
-
-  it('should add new student with generated student code', async () => {
-    const { addDoc } = await import('firebase/firestore')
-    const mockAddDoc = vi.mocked(addDoc)
-    mockAddDoc.mockResolvedValue({ id: 'new-student-id' } as any)
+  it('calls addDoc with generated studentCode, createdBy, and timestamps', async () => {
+    mockAddDoc.mockResolvedValue({ id: 'new-student-id' })
 
     const { result } = renderHook(() => useAddStudent(), { wrapper: createWrapper() })
 
-    const newStudent = {
-      name: 'New Student',
-      group: 'Group A',
-      fee: 100,
-      feeEUR: 50,
-      dueDate: new Date(),
-      status: 'active' as const,
-      parentIds: [],
-      notes: 'Test notes',
-    }
-
-    await waitFor(() => {
-      result.current.mutate(newStudent)
+    await act(async () => {
+      await result.current.mutateAsync({
+        name: 'Иван Петров',
+        group: 'group-1',
+        fee: 160,
+        dueDate: new Date('2025-03-01'),
+        status: 'active',
+        parentIds: [],
+      } as any)
     })
 
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
+    expect(mockAddDoc).toHaveBeenCalledTimes(1)
+    const calledData = mockAddDoc.mock.calls[0][1]
+    expect(calledData.name).toBe('Иван Петров')
+    expect(calledData.studentCode).toBe('STU20240001')
+    expect(calledData.createdBy).toBe('test-admin-uid')
+    expect(calledData.createdAt).toEqual({ _serverTimestamp: true })
+    expect(calledData.updatedAt).toEqual({ _serverTimestamp: true })
   })
 
-  it('should include all required fields when adding student', async () => {
-    const { addDoc } = await import('firebase/firestore')
-    const mockAddDoc = vi.mocked(addDoc)
-    mockAddDoc.mockResolvedValue({ id: 'new-student-id' } as any)
+  it('converts empty group and notes to null', async () => {
+    mockAddDoc.mockResolvedValue({ id: 'new-student-id' })
 
     const { result } = renderHook(() => useAddStudent(), { wrapper: createWrapper() })
 
-    const newStudent = {
-      name: 'Complete Student',
-      group: 'Group B',
-      fee: 150,
-      feeEUR: 75,
-      dueDate: new Date(),
-      status: 'active' as const,
-      parentIds: ['parent-1', 'parent-2'],
-      notes: 'Complete data',
-    }
-
-    await waitFor(() => {
-      result.current.mutate(newStudent)
+    await act(async () => {
+      await result.current.mutateAsync({
+        name: 'Мария',
+        group: '  ',
+        notes: '',
+        fee: 100,
+        dueDate: new Date(),
+        status: 'active',
+        parentIds: [],
+      } as any)
     })
 
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
+    const calledData = mockAddDoc.mock.calls[0][1]
+    expect(calledData.group).toBeNull()
+    expect(calledData.notes).toBeNull()
   })
 
-  it('should sync denormalized data after adding student', async () => {
-    const { addDoc } = await import('firebase/firestore')
-    const mockAddDoc = vi.mocked(addDoc)
-    mockAddDoc.mockResolvedValue({ id: 'new-student-id' } as any)
-
-    const { syncAllStudentData } = await import('./useDenormalizedSync')
-    const mockSync = vi.mocked(syncAllStudentData)
+  it('syncs parent relationship when parentIds provided', async () => {
+    mockAddDoc.mockResolvedValue({ id: 'new-student-id' })
 
     const { result } = renderHook(() => useAddStudent(), { wrapper: createWrapper() })
 
-    const newStudent = {
-      name: 'Sync Test',
-      group: 'Group A',
-      fee: 100,
-      feeEUR: 50,
-      dueDate: new Date(),
-      status: 'active' as const,
-      parentIds: [],
-      notes: '',
-    }
-
-    await waitFor(() => {
-      result.current.mutate(newStudent)
+    await act(async () => {
+      await result.current.mutateAsync({
+        name: 'Петър',
+        group: 'group-1',
+        fee: 100,
+        dueDate: new Date(),
+        status: 'active',
+        parentIds: ['parent-1', 'parent-2'],
+      } as any)
     })
 
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
+    expect(mockSyncStudentParentRelationship).toHaveBeenCalledWith(
+      'new-student-id',
+      [],
+      ['parent-1', 'parent-2']
+    )
   })
 
-  it('should handle errors when adding student fails', async () => {
-    const { addDoc } = await import('firebase/firestore')
-    const mockAddDoc = vi.mocked(addDoc)
-    mockAddDoc.mockRejectedValue(new Error('Failed to add student'))
+  it('sets isError when addDoc rejects', async () => {
+    mockAddDoc.mockRejectedValue(new Error('Firestore write failed'))
 
     const { result } = renderHook(() => useAddStudent(), { wrapper: createWrapper() })
 
-    const newStudent = {
-      name: 'Error Test',
-      group: 'Group A',
-      fee: 100,
-      feeEUR: 50,
-      dueDate: new Date(),
-      status: 'active' as const,
-      parentIds: [],
-      notes: '',
-    }
-
-    await waitFor(() => {
-      result.current.mutate(newStudent)
+    await act(async () => {
+      try {
+        await result.current.mutateAsync({
+          name: 'Fail Student',
+          fee: 100,
+          dueDate: new Date(),
+          status: 'active',
+          parentIds: [],
+        } as any)
+      } catch {
+        // expected
+      }
     })
 
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
-  })
-})
-
-describe('useUpdateStudent Hook', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    const { useAuth } = require('./useAuth')
-    useAuth.mockReturnValue({
-      userData: { uid: 'test-admin-uid', role: 'admin' },
-      user: { uid: 'test-admin-uid', email: 'admin@test.com' },
-      isAdmin: true,
-      isTeacher: false,
-      isParent: false,
-    })
+    expect(result.current.isError).toBe(true)
+    expect(result.current.error?.message).toBe('Firestore write failed')
   })
 
-  it('should update existing student', async () => {
-    const { updateDoc } = await import('firebase/firestore')
-    const mockUpdateDoc = vi.mocked(updateDoc)
-    mockUpdateDoc.mockResolvedValue(undefined)
-
-    const { result } = renderHook(() => useUpdateStudent(), { wrapper: createWrapper() })
-
-    const updates = {
-      id: 'student-123',
-      name: 'Updated Name',
-      group: 'New Group',
-    }
-
-    await waitFor(() => {
-      result.current.mutate(updates)
-    })
-
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
-  })
-
-  it('should sync denormalized data after updating student', async () => {
-    const { updateDoc } = await import('firebase/firestore')
-    const mockUpdateDoc = vi.mocked(updateDoc)
-    mockUpdateDoc.mockResolvedValue(undefined)
-
-    const { syncAllStudentData } = await import('./useDenormalizedSync')
-    const mockSync = vi.mocked(syncAllStudentData)
-
-    const { result } = renderHook(() => useUpdateStudent(), { wrapper: createWrapper() })
-
-    const updates = {
-      id: 'student-123',
-      name: 'Sync Update',
-    }
-
-    await waitFor(() => {
-      result.current.mutate(updates)
-    })
-
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
-  })
-
-  it('should handle partial updates', async () => {
-    const { updateDoc } = await import('firebase/firestore')
-    const mockUpdateDoc = vi.mocked(updateDoc)
-    mockUpdateDoc.mockResolvedValue(undefined)
-
-    const { result } = renderHook(() => useUpdateStudent(), { wrapper: createWrapper() })
-
-    const updates = {
-      id: 'student-123',
-      fee: 200, // Only update fee
-    }
-
-    await waitFor(() => {
-      result.current.mutate(updates)
-    })
-
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
-  })
-
-  it('should handle update errors', async () => {
-    const { updateDoc } = await import('firebase/firestore')
-    const mockUpdateDoc = vi.mocked(updateDoc)
-    mockUpdateDoc.mockRejectedValue(new Error('Failed to update'))
-
-    const { result } = renderHook(() => useUpdateStudent(), { wrapper: createWrapper() })
-
-    const updates = {
-      id: 'student-123',
-      name: 'Error Update',
-    }
-
-    await waitFor(() => {
-      result.current.mutate(updates)
-    })
-
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
-  })
-})
-
-describe('useDeleteStudent Hook', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    const { useAuth } = require('./useAuth')
-    useAuth.mockReturnValue({
-      userData: { uid: 'test-admin-uid', role: 'admin' },
-      user: { uid: 'test-admin-uid', email: 'admin@test.com' },
-      isAdmin: true,
-      isTeacher: false,
-      isParent: false,
-    })
-  })
-
-  it('should delete student', async () => {
-    const { deleteDoc } = await import('firebase/firestore')
-    const mockDeleteDoc = vi.mocked(deleteDoc)
-    mockDeleteDoc.mockResolvedValue(undefined)
-
-    const { result } = renderHook(() => useDeleteStudent(), { wrapper: createWrapper() })
-
-    await waitFor(() => {
-      result.current.mutate('student-to-delete')
-    })
-
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
-  })
-
-  it('should handle delete errors', async () => {
-    const { deleteDoc } = await import('firebase/firestore')
-    const mockDeleteDoc = vi.mocked(deleteDoc)
-    mockDeleteDoc.mockRejectedValue(new Error('Failed to delete'))
-
-    const { result } = renderHook(() => useDeleteStudent(), { wrapper: createWrapper() })
-
-    await waitFor(() => {
-      result.current.mutate('student-to-delete')
-    })
-
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
-  })
-
-  it('should invalidate queries after deletion', async () => {
-    const { deleteDoc } = await import('firebase/firestore')
-    const mockDeleteDoc = vi.mocked(deleteDoc)
-    mockDeleteDoc.mockResolvedValue(undefined)
-
-    const { result } = renderHook(() => useDeleteStudent(), { wrapper: createWrapper() })
-
-    await waitFor(() => {
-      result.current.mutate('student-to-delete')
-    })
-
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false)
-    })
-
-    // Queries should be invalidated to refetch students list
-  })
-})
-
-describe('Student Security', () => {
-  it('should prevent unauthorized access to student data', async () => {
-    const { validateDocumentOwnership } = await import('@/utils/security')
-    const mockValidate = vi.mocked(validateDocumentOwnership)
-    mockValidate.mockReturnValue(false)
-
-    const { result } = renderHook(() => useStudents(), { wrapper: createWrapper() })
-
-    await waitFor(() => {
-      expect(result.current.loading).toBe(false)
-    })
-
-    // Should respect security validation
-  })
-
-  it('should validate group access for teachers', async () => {
-    const { validateDocumentGroupAccess } = await import('@/utils/security')
-    const mockValidate = vi.mocked(validateDocumentGroupAccess)
-    mockValidate.mockReturnValue(true)
-
-    const { useAuth } = require('./useAuth')
-    useAuth.mockReturnValue({
-      userData: {
-        uid: 'test-teacher-uid',
-        role: 'teacher',
-        groups: ['Group A'],
-        studentIds: [],
-      },
-      user: { uid: 'test-teacher-uid', email: 'teacher@test.com' },
+  it('throws when user is not logged in', async () => {
+    vi.mocked(useAuth).mockReturnValue({
+      userData: null,
+      user: null,
       isAdmin: false,
-      isTeacher: true,
+      isTeacher: false,
       isParent: false,
     })
 
-    const { result } = renderHook(() => useStudents(), { wrapper: createWrapper() })
+    const { result } = renderHook(() => useAddStudent(), { wrapper: createWrapper() })
 
-    await waitFor(() => {
-      expect(result.current.loading).toBe(false)
+    await act(async () => {
+      try {
+        await result.current.mutateAsync({
+          name: 'No Auth',
+          fee: 100,
+          dueDate: new Date(),
+          status: 'active',
+          parentIds: [],
+        } as any)
+      } catch {
+        // expected
+      }
     })
 
-    // Should validate group access
+    expect(result.current.isError).toBe(true)
+    expect(mockAddDoc).not.toHaveBeenCalled()
+  })
+})
+
+// ============================================================================
+// useUpdateStudent
+// ============================================================================
+
+describe('useUpdateStudent', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(useAuth).mockReturnValue({
+      userData: { uid: 'test-admin-uid', role: 'admin', name: 'Admin', email: 'admin@test.com' },
+      user: { uid: 'test-admin-uid', email: 'admin@test.com' },
+      isAdmin: true,
+      isTeacher: false,
+      isParent: false,
+    })
+  })
+
+  it('validates group access then calls updateDoc with updatedAt', async () => {
+    mockValidateDocumentGroupAccess.mockResolvedValue(undefined)
+    mockUpdateDoc.mockResolvedValue(undefined)
+
+    const { result } = renderHook(() => useUpdateStudent(), { wrapper: createWrapper() })
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        id: 'student-123',
+        data: { name: 'Updated Name', fee: 200 },
+      })
+    })
+
+    expect(mockValidateDocumentGroupAccess).toHaveBeenCalledTimes(1)
+    expect(mockUpdateDoc).toHaveBeenCalledTimes(1)
+    const calledData = mockUpdateDoc.mock.calls[0][1]
+    expect(calledData.name).toBe('Updated Name')
+    expect(calledData.fee).toBe(200)
+    expect(calledData.updatedAt).toEqual({ _serverTimestamp: true })
+  })
+
+  it('syncs denormalized data when name changes', async () => {
+    mockValidateDocumentGroupAccess.mockResolvedValue(undefined)
+    mockUpdateDoc.mockResolvedValue(undefined)
+
+    const { result } = renderHook(() => useUpdateStudent(), { wrapper: createWrapper() })
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        id: 'student-123',
+        data: { name: 'New Name' },
+      })
+    })
+
+    expect(mockSyncAllStudentData).toHaveBeenCalledWith('student-123', 'New Name')
+  })
+
+  it('converts empty group and notes to null on update', async () => {
+    mockValidateDocumentGroupAccess.mockResolvedValue(undefined)
+    mockUpdateDoc.mockResolvedValue(undefined)
+    mockGetDoc.mockResolvedValue({
+      exists: () => true,
+      data: () => ({ name: 'Old Name', group: 'old-group', status: 'active' }),
+    })
+
+    const { result } = renderHook(() => useUpdateStudent(), { wrapper: createWrapper() })
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        id: 'student-123',
+        data: { group: '  ', notes: '' },
+      })
+    })
+
+    const calledData = mockUpdateDoc.mock.calls[0][1]
+    expect(calledData.group).toBeNull()
+    expect(calledData.notes).toBeNull()
+  })
+
+  it('throws when group access validation fails', async () => {
+    mockValidateDocumentGroupAccess.mockRejectedValue(new Error('Not authorized'))
+
+    const { result } = renderHook(() => useUpdateStudent(), { wrapper: createWrapper() })
+
+    await act(async () => {
+      try {
+        await result.current.mutateAsync({
+          id: 'student-456',
+          data: { name: 'Hacked' },
+        })
+      } catch {
+        // expected
+      }
+    })
+
+    expect(result.current.isError).toBe(true)
+    expect(mockUpdateDoc).not.toHaveBeenCalled()
+  })
+})
+
+// ============================================================================
+// useDeleteStudent
+// ============================================================================
+
+describe('useDeleteStudent', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(useAuth).mockReturnValue({
+      userData: { uid: 'test-admin-uid', role: 'admin', name: 'Admin', email: 'admin@test.com' },
+      user: { uid: 'test-admin-uid', email: 'admin@test.com' },
+      isAdmin: true,
+      isTeacher: false,
+      isParent: false,
+    })
+  })
+
+  it('soft deletes student with isDeleted, deletedAt, deletedBy fields', async () => {
+    mockValidateDocumentOwnership.mockResolvedValue(undefined)
+    mockGetDoc.mockResolvedValue({
+      exists: () => true,
+      data: () => ({ name: 'Иван', group: 'group-1', status: 'active', studentCode: 'STU001' }),
+    })
+    mockUpdateDoc.mockResolvedValue(undefined)
+
+    const { result } = renderHook(() => useDeleteStudent(), { wrapper: createWrapper() })
+
+    await act(async () => {
+      await result.current.mutateAsync('student-to-delete')
+    })
+
+    expect(mockValidateDocumentOwnership).toHaveBeenCalledTimes(1)
+    expect(mockUpdateDoc).toHaveBeenCalledTimes(1)
+
+    const calledData = mockUpdateDoc.mock.calls[0][1]
+    expect(calledData.isDeleted).toBe(true)
+    expect(calledData.deletedAt).toEqual({ _serverTimestamp: true })
+    expect(calledData.deletedBy).toBe('test-admin-uid')
+    expect(calledData.status).toBe('inactive')
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true)
+    })
+  })
+
+  it('decrements group count when deleting active student with group', async () => {
+    mockValidateDocumentOwnership.mockResolvedValue(undefined)
+    mockGetDoc.mockResolvedValue({
+      exists: () => true,
+      data: () => ({ name: 'Мария', group: 'group-1', status: 'active' }),
+    })
+    mockUpdateDoc.mockResolvedValue(undefined)
+
+    const { result } = renderHook(() => useDeleteStudent(), { wrapper: createWrapper() })
+
+    await act(async () => {
+      await result.current.mutateAsync('student-123')
+    })
+
+    expect(decrementGroupCount).toHaveBeenCalledWith('group-1')
+  })
+
+  it('throws when student is already deleted', async () => {
+    mockValidateDocumentOwnership.mockResolvedValue(undefined)
+    mockGetDoc.mockResolvedValue({
+      exists: () => true,
+      data: () => ({ name: 'Deleted', isDeleted: true }),
+    })
+
+    const { result } = renderHook(() => useDeleteStudent(), { wrapper: createWrapper() })
+
+    await act(async () => {
+      try {
+        await result.current.mutateAsync('already-deleted')
+      } catch {
+        // expected
+      }
+    })
+
+    expect(result.current.isError).toBe(true)
+    expect(mockUpdateDoc).not.toHaveBeenCalled()
+  })
+
+  it('throws when ownership validation fails', async () => {
+    mockValidateDocumentOwnership.mockRejectedValue(new Error('Not authorized'))
+
+    const { result } = renderHook(() => useDeleteStudent(), { wrapper: createWrapper() })
+
+    await act(async () => {
+      try {
+        await result.current.mutateAsync('unauthorized-student')
+      } catch {
+        // expected
+      }
+    })
+
+    expect(result.current.isError).toBe(true)
+    expect(mockUpdateDoc).not.toHaveBeenCalled()
   })
 })

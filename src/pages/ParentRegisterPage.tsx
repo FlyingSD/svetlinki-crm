@@ -31,6 +31,7 @@ import {
   User,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { validatePassword } from '@/utils/security'
 import SvetlinkiBackground from '@/components/parent/SvetlinkiBackground'
 
 type VerificationStatus = 'idle' | 'checking' | 'found' | 'not_found'
@@ -144,8 +145,9 @@ export default function ParentRegisterPage() {
       return
     }
 
-    if (password.length < 6) {
-      toast.error('Паролата трябва да е поне 6 символа')
+    const passwordValidation = validatePassword(password)
+    if (!passwordValidation.isValid) {
+      toast.error(passwordValidation.errors[0])
       return
     }
 
