@@ -343,6 +343,16 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Lesson History - subcollection of students for lesson tracking
+    match /students/{studentId}/lessons/{lessonId} {
+      // Admins and teachers can read all lesson history
+      allow read: if isAdminOrTeacher();
+      // Only admins and teachers can create lesson records
+      allow create: if isAdminOrTeacher();
+      // Only admins can modify or delete lesson records
+      allow update, delete: if isAdmin();
+    }
+
     // Homework Rows - subcollection of homework for row-based tracking
     match /homework/{homeworkId}/rows/{rowId} {
       // Parents can read rows ONLY for their children's homework (verify via parent homework doc)
