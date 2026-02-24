@@ -20,6 +20,7 @@ import { useInventory, useAddStockTransaction } from '@/hooks/useInventory'
 import { useSystemConfig } from '@/hooks/useSystemConfig'
 import { Payment, PaymentFormValues, Discount, InventoryItem } from '@/types'
 import { bgnToEur, eurToBgn, timestampToDate } from '@/utils/formatters'
+import { CURRENCY } from '@/constants/appConstants'
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { Timestamp } from 'firebase/firestore'
 import ErrorAlert from '@/components/ErrorAlert'
@@ -592,7 +593,7 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
 
     // Check currency mismatch
     if (data?.amount && data?.amountEUR) {
-      const expectedEUR = data?.amount / 1.96
+      const expectedEUR = data?.amount / CURRENCY.BGN_TO_EUR_RATE
       const difference = Math?.abs(data?.amountEUR - expectedEUR)
       if (difference > 0.5) {
         newWarnings?.push({

@@ -482,7 +482,7 @@ export default function FinancialSettingsTab() {
               value={settings.exchangeRateBGNToEUR}
               onChange={(e) => handleExchangeRateChange('BGNToEUR', parseFloat(e.target.value))}
               className="input"
-              placeholder="1.9600"
+              placeholder="1.95583"
             />
             <p className="text-xs text-gray-500 mt-1">
               1 BGN = {settings.exchangeRateBGNToEUR} EUR

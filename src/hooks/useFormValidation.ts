@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ErrorMessage, ValidationErrors } from '@/utils/errorMessages'
+import { CURRENCY } from '@/constants/appConstants'
 
 export type ValidationRule<T> = (value: T, allValues?: any) => ErrorMessage | null
 
@@ -233,7 +234,7 @@ export const CommonValidations = {
       const eur = allValues[eurField]
 
       if (bgn && eur) {
-        const expectedEUR = bgn / 1.96
+        const expectedEUR = bgn / CURRENCY.BGN_TO_EUR_RATE
         const difference = Math?.abs(eur - expectedEUR)
 
         if (difference > 0.5) {

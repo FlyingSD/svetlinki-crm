@@ -5,6 +5,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import PaymentModal from './PaymentModal'
 import { Payment } from '@/types'
 import { Timestamp } from 'firebase/firestore'
+import { CURRENCY } from '@/constants/appConstants'
+
+const RATE = CURRENCY.BGN_TO_EUR_RATE
 
 // Mock hooks
 vi.mock('@/hooks/usePayments', () => ({
@@ -108,7 +111,8 @@ describe('PaymentModal - Create Mode', () => {
 
     await waitFor(() => {
       const eurInput = screen.getByLabelText(/Сума.*EUR/i)
-      expect(eurInput).toHaveValue(100) // 196 / 1.96
+      const expectedEur = Math.round((196 / RATE) * 100) / 100
+      expect(Number((eurInput as HTMLInputElement).value)).toBeCloseTo(expectedEur, 0)
     })
   })
 
@@ -122,7 +126,8 @@ describe('PaymentModal - Create Mode', () => {
 
     await waitFor(() => {
       const bgnInput = screen.getByLabelText(/Сума.*BGN/i)
-      expect(bgnInput).toHaveValue(196) // 100 * 1.96
+      const expectedBgn = Math.round(100 * RATE * 100) / 100
+      expect(Number((bgnInput as HTMLInputElement).value)).toBeCloseTo(expectedBgn, 0)
     })
   })
 
@@ -360,7 +365,8 @@ describe('PaymentModal - Currency Conversion', () => {
 
     await waitFor(() => {
       const eurInput = screen.getByLabelText(/Сума.*EUR/i)
-      expect(eurInput).toHaveValue(100) // 196 / 1.96 = 100
+      const expectedEur2 = Math.round((196 / RATE) * 100) / 100
+      expect(Number((eurInput as HTMLInputElement).value)).toBeCloseTo(expectedEur2, 0)
     })
   })
 
@@ -374,7 +380,8 @@ describe('PaymentModal - Currency Conversion', () => {
 
     await waitFor(() => {
       const bgnInput = screen.getByLabelText(/Сума.*BGN/i)
-      expect(bgnInput).toHaveValue(196) // 100 * 1.96 = 196
+      const expectedBgn2 = Math.round(100 * RATE * 100) / 100
+      expect(Number((bgnInput as HTMLInputElement).value)).toBeCloseTo(expectedBgn2, 0)
     })
   })
 
@@ -388,7 +395,7 @@ describe('PaymentModal - Currency Conversion', () => {
 
     await waitFor(() => {
       const eurInput = screen.getByLabelText(/Сума.*EUR/i)
-      const expectedEur = 99.5 / 1.96
+      const expectedEur = 99.5 / RATE
       expect(Number(eurInput.value)).toBeCloseTo(expectedEur, 2)
     })
   })

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { COLLECTIONS } from '@/lib/collections'
+import { CURRENCY } from '@/constants/appConstants'
 import { useAuth } from './useAuth'
 import toast from 'react-hot-toast'
 
@@ -36,8 +37,8 @@ export interface FinancialSettings {
 // Default financial settings
 export const DEFAULT_FINANCIAL_SETTINGS: FinancialSettings = {
   defaultCurrency: 'BGN',
-  exchangeRateBGNToEUR: 1.96,
-  exchangeRateEURToBGN: 0.51, // 1 / 1.96
+  exchangeRateBGNToEUR: CURRENCY.BGN_TO_EUR_RATE,
+  exchangeRateEURToBGN: parseFloat((1 / CURRENCY.BGN_TO_EUR_RATE).toFixed(4)),
   exchangeRateLastUpdated: new Date(),
   vatRate: 20,
   vatEnabled: true,

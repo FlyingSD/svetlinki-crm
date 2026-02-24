@@ -24,6 +24,7 @@ import {
   deleteDoc,
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
+import { CURRENCY } from '@/constants/appConstants'
 
 // Bulgarian first names
 const BULGARIAN_FIRST_NAMES_MALE = [
@@ -465,7 +466,7 @@ export async function seedDatabase(
         subject: g.subject,
         level: g.level,
         price: g.price,
-        priceEUR: Math.round(g.price / 1.96),
+        priceEUR: Math.round(g.price / CURRENCY.BGN_TO_EUR_RATE),
         capacity: g.capacity,
         currentStudents: 0,
         schedule: g.schedule,
@@ -532,7 +533,7 @@ export async function seedDatabase(
         group: assignedGroups[0], // Legacy field
         baseFee: fee,
         fee,
-        feeEUR: Math.round(fee / 1.96),
+        feeEUR: Math.round(fee / CURRENCY.BGN_TO_EUR_RATE),
         dueDate: Timestamp.fromDate(
           new Date(cfg.startDate.getFullYear(), cfg.startDate.getMonth(), 5)
         ),
@@ -797,7 +798,7 @@ export async function seedDatabase(
             studentId: student.id,
             studentName: student.name,
             amount: student.fee,
-            amountEUR: Math.round(student.fee / 1.96),
+            amountEUR: Math.round(student.fee / CURRENCY.BGN_TO_EUR_RATE),
             article: 'Такса',
             method: randomElement(['Кеш', 'ПОС', 'Банков път']),
             date: Timestamp.fromDate(paymentDate),
@@ -905,7 +906,7 @@ export async function seedDatabase(
         batch.set(expRef, {
           category: cat.category,
           amount,
-          amountEUR: Math.round(amount / 1.96),
+          amountEUR: Math.round(amount / CURRENCY.BGN_TO_EUR_RATE),
           description: `${cat.category} - ${expDate.toLocaleDateString('bg-BG', { month: 'long' })}`,
           date: Timestamp.fromDate(expDate),
           receiptNumber: `EXP-${Date.now()}-${randomInt(100, 999)}`,
