@@ -47,6 +47,10 @@ service firebase.storage {
              request.resource.contentType.matches('text/.*');
     }
 
+    function isHomeworkFile() {
+      return isImage() || isDocument();
+    }
+
     // --- STUDENT PHOTOS ---
     match /students/{studentId}/{allPaths=**} {
       allow read: if isAuthenticated();
@@ -65,7 +69,7 @@ service firebase.storage {
     // --- HOMEWORK ATTACHMENTS ---
     match /homework/{homeworkId}/{allPaths=**} {
       allow read: if isAuthenticated();
-      allow write: if isAdminOrTeacher() && isValidSize(10);
+      allow write: if isAdminOrTeacher() && isHomeworkFile() && isValidSize(10);
       allow delete: if isAdminOrTeacher();
     }
 

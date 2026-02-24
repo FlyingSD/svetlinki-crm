@@ -439,7 +439,7 @@ export interface ActivityLog {
   id: string
   userId: string
   userName: string
-  action: 'create' | 'update' | 'delete'
+  action: 'create' | 'update' | 'delete' | 'read' | 'export' | 'restore'
   entity:
     | 'student'
     | 'payment'
@@ -455,6 +455,8 @@ export interface ActivityLog {
     | 'tokenTransaction'
     | 'shopItem'
     | 'gameSettings'
+    | 'data-explorer'
+    | 'backup'
   entityId: string
   description: string
   metadata?: Record<string, any> // Additional details (e.g., changed fields, old values)
@@ -468,7 +470,7 @@ export interface AuditLogFilters {
   dateFrom?: Date | Timestamp
   dateTo?: Date | Timestamp
   userId?: string
-  action?: 'create' | 'update' | 'delete'
+  action?: 'create' | 'update' | 'delete' | 'read' | 'export' | 'restore'
   entity?:
     | 'student'
     | 'payment'
@@ -484,6 +486,8 @@ export interface AuditLogFilters {
     | 'tokenTransaction'
     | 'shopItem'
     | 'gameSettings'
+    | 'data-explorer'
+    | 'backup'
   severity?: 'info' | 'warning' | 'error'
   searchTerm?: string // Search in description field
 }

@@ -1825,21 +1825,7 @@ export const triggerRemindersManually = functions
         threeDaysFromNow: threeDaysFromNow.toISOString(),
       })
 
-      // First, let's see ALL students with dueDate to debug
-      const allStudentsSnapshot = await admin.firestore().collection('students').limit(10).get()
-
-      functions.logger.info(
-        'Sample students for debugging:',
-        allStudentsSnapshot.docs.map((doc) => ({
-          id: doc.id,
-          name: doc.data().name,
-          dueDate: doc.data().dueDate,
-          dueDateType: typeof doc.data().dueDate,
-          isDeleted: doc.data().isDeleted,
-        }))
-      )
-
-      // Query students - try without isDeleted filter first for debugging
+      // Query students with dueDate in range
       const studentsSnapshot = await admin
         .firestore()
         .collection('students')
@@ -3023,7 +3009,7 @@ export const sendManualEmail = functions
           message: {
             subject: data.email.subject,
             text: data.email.body,
-            html: data.email.body.replace(/\n/g, '<br>'),
+            html: escapeHtml(data.email.body).replace(/\n/g, '<br>'),
           },
           templateKey: data.email.templateKey || null,
           sentBy: context.auth.uid,
@@ -3141,7 +3127,7 @@ export const requestPasswordReset = functions
               </div>
               <div style="background: white; padding: 30px; border-radius: 0 0 12px 12px; border: 1px solid #e5e7eb; border-top: none;">
                 <p style="color: #374151; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
-                  Здравейте, <strong>${userName}</strong>!
+                  Здравейте, <strong>${escapeHtml(userName)}</strong>!
                 </p>
                 <p style="color: #374151; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
                   Получихме заявка за възстановяване на паролата за вашия акаунт в Светлинки.
