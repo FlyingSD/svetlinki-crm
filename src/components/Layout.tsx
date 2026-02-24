@@ -290,8 +290,8 @@ export default function Layout() {
   }, [debouncedSearch, students, parents, groups])
 
   // Get effective role (actual role or view-as role for admins)
-  const actualRole = userData?.role || 'parent'
-  const userRole = getEffectiveRole(actualRole)
+  const actualRole = userData?.role
+  const userRole = actualRole ? getEffectiveRole(actualRole) : null
 
   // Generate navigation items with labels
   const mainNavigation = getMainNavigation(labels)
@@ -313,7 +313,7 @@ export default function Layout() {
     // For admin and teacher, filter by role AND feature permissions
     const nav = mainNavigation?.filter((item) => {
       // First check if role is allowed
-      if (!item?.roles.includes(userRole)) {
+      if (!item?.roles.includes(userRole!)) {
         return false
       }
 
@@ -321,7 +321,7 @@ export default function Layout() {
       if (!item?.feature) {
         return true
       } // No feature check needed (e?.g., Settings)
-      return hasFeatureAccess(item?.feature, userRole)
+      return hasFeatureAccess(item?.feature, userRole!)
     })
 
     if (userRole === 'admin') {
@@ -491,7 +491,7 @@ export default function Layout() {
 
   // 🔧 FIX: Wait for auth data to load before rendering
   // This prevents the race condition where userData.role is undefined during navigation
-  if (authLoading || !userData) {
+  if (authLoading || !userData || !userRole) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-cream-50 via-cream-100 to-cream-200">
         <div className="text-center">
