@@ -244,6 +244,17 @@ export default function DataExplorerTab() {
         const docs = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))
         setDocuments(docs)
       }
+      // Audit log: track collection browsing
+      void logActivity({
+        action: 'read',
+        entity: 'data-explorer',
+        entityId: collectionName,
+        description: `Разглеждане на колекция ${collectionName}`,
+        metadata: { collection: collectionName },
+        severity: 'info',
+        userId: userData?.id || 'unknown',
+        userName: userData?.name || userData?.email || 'unknown',
+      })
     } catch (error) {
       console.error('Error loading documents:', error)
       toast.error('Грешка при зареждане на документи')
