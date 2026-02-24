@@ -419,6 +419,11 @@ service cloud.firestore {
       allow write: if false; // Only Cloud Functions write
     }
 
+    // --- RATE LIMITS (Cloud Functions only) ---
+    match /_rateLimits/{docId} {
+      allow read, write: if false; // Only accessible by Cloud Functions (Admin SDK)
+    }
+
     // IMPORTANT: Всяка нова колекция трябва да има explicit match правило.
     // Wildcard fallback е премахнат за сигурност — нови колекции няма да са достъпни без правило.
   }
