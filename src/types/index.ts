@@ -403,7 +403,7 @@ export interface Report {
   title: string
   dateFrom: Date | Timestamp
   dateTo: Date | Timestamp
-  data: any // JSON data за репорта
+  data: Record<string, unknown> // JSON data за репорта
   fileUrl?: string // URL към генериран PDF/Excel file
   createdBy: string
   createdAt: Date | Timestamp

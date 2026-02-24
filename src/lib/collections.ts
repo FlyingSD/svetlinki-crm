@@ -43,6 +43,7 @@ export const COLLECTIONS = {
   SYSTEM_CONFIG: 'system_config', // 🆕 System configuration for dropdown options
   ACTIVITY_LOG: 'activity_logs', // 🔧 FIX: Match Firestore rules naming
   ERROR_LOG: 'errorLog',
+  SYSTEM_ERRORS: 'system_errors', // Global error tracker (errorTracker.ts)
   LABELS: 'labels', // 🆕 Custom UI text labels
   REPORTS: 'reports', // 🆕 Generated reports
 
