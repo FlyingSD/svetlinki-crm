@@ -36,6 +36,7 @@ export const COLLECTIONS = {
   ATTENDANCE: 'attendance',
   GRADES: 'grades',
   LESSON_OVERRIDES: 'lessonOverrides', // 🆕 Calendar: exceptions for recurring lessons (moved/cancelled)
+  LESSON_NOTES: 'lessonNotes', // 🆕 Teacher notes per lesson (group + date)
 
   // System
   SETTINGS: 'settings',

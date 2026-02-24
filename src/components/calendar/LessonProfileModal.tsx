@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useModalAccessibility } from '@/hooks/useModalAccessibility'
 import {
   X,
@@ -20,6 +20,9 @@ import {
 } from 'lucide-react'
 import { format } from 'date-fns'
 import { bg } from 'date-fns/locale'
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore'
+import { db } from '@/lib/firebase'
+import { COLLECTIONS } from '@/lib/collections'
 import type { Group, Student } from '@/types'
 import type { CalendarEvent } from '@/hooks/useCalendarEvents'
 import { useStudents } from '@/hooks/useStudents'
@@ -62,7 +65,7 @@ export default function LessonProfileModal({
   // 🔒 Accessibility: ESC key, focus trap, body scroll lock
   const { modalRef } = useModalAccessibility({ isOpen: true, onClose })
 
-  const { isAdmin } = useAuth()
+  const { isAdmin, user } = useAuth()
   const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
   const { students } = useStudents()
   const { attendance: allAttendance } = useAttendance()
@@ -71,6 +74,25 @@ export default function LessonProfileModal({
 
   const [notes, setNotes] = useState('')
   const [isSavingNotes, setIsSavingNotes] = useState(false)
+
+  // Document ID: groupId_YYYY-MM-DD
+  const noteDocId = `${group.id}_${format(event.start, 'yyyy-MM-dd')}`
+
+  // Load existing notes
+  useEffect(() => {
+    const loadNotes = async () => {
+      try {
+        const noteRef = doc(db, COLLECTIONS.LESSON_NOTES, noteDocId)
+        const noteSnap = await getDoc(noteRef)
+        if (noteSnap.exists()) {
+          setNotes(noteSnap.data().notes || '')
+        }
+      } catch (error) {
+        console.error('Error loading lesson notes:', error)
+      }
+    }
+    void loadNotes()
+  }, [noteDocId])
 
   // Get students in this group (check both 'group' string and 'groups' array)
   const groupStudents = useMemo(() => {
@@ -166,13 +188,28 @@ export default function LessonProfileModal({
     }
   }
 
-  // Handle save notes (for future: save to lessonNotes collection)
   const handleSaveNotes = async () => {
     setIsSavingNotes(true)
-    // TODO: Save to Firestore lessonNotes collection
-    await new Promise((resolve) => setTimeout(resolve, 500))
-    toast.success('Бележките са запазени')
-    setIsSavingNotes(false)
+    try {
+      const noteRef = doc(db, COLLECTIONS.LESSON_NOTES, noteDocId)
+      await setDoc(
+        noteRef,
+        {
+          groupId: group.id,
+          date: format(event.start, 'yyyy-MM-dd'),
+          notes,
+          updatedBy: user?.uid || '',
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      )
+      toast.success('Бележките са запазени')
+    } catch (error) {
+      console.error('Error saving lesson notes:', error)
+      toast.error('Грешка при запазване на бележките')
+    } finally {
+      setIsSavingNotes(false)
+    }
   }
 
   // Format time

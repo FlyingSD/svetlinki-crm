@@ -400,6 +400,13 @@ service cloud.firestore {
       allow update, delete: if isAdmin(); // Only admins can modify or delete error logs
     }
 
+    // --- LESSON NOTES (Teacher notes per lesson) ---
+    match /lessonNotes/{noteId} {
+      allow read: if isAdminOrTeacher(); // Only admins and teachers see lesson notes
+      allow create, update: if isAdminOrTeacher(); // Only admins and teachers write notes
+      allow delete: if isAdmin(); // Only admins delete notes
+    }
+
     // --- LESSON OVERRIDES (Calendar exceptions) ---
     match /lessonOverrides/{overrideId} {
       allow read: if isAuthenticated(); // Everyone reads calendar overrides
