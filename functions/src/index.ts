@@ -1127,8 +1127,9 @@ function isTemplateEnabled(disabledTemplates: string[], templateKey: string): bo
  *
  * Respects disabledTemplates from system_config/notifications
  */
-export const processReminders = functions.pubsub
-  .schedule('every 30 minutes')
+export const processReminders = functions
+  .runWith({ maxInstances: 1 })
+  .pubsub.schedule('every 30 minutes')
   .timeZone('Europe/Sofia')
   .onRun(async () => {
     const now = new Date()
