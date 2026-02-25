@@ -14,7 +14,7 @@
  * - Pagination with configurable page size
  */
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import {
   Calendar,
   User,
@@ -47,7 +47,7 @@ export default function AuditLogTab() {
   const { users: availableUsers, loading: usersLoading } = useActivityLogUsers()
 
   // Auto-refresh every 30 seconds
-  useState(() => {
+  useEffect(() => {
     if (!autoRefresh) {
       return
     }
@@ -57,7 +57,7 @@ export default function AuditLogTab() {
     }, 30000)
 
     return () => clearInterval(interval)
-  })
+  }, [autoRefresh, refresh])
 
   // Toggle row expansion
   const toggleRow = (logId: string) => {
