@@ -105,6 +105,13 @@ export function usePayments() {
         const unsubscribe = onSnapshot(
           paymentsQuery,
           (snapshot) => {
+            // Clear entries for this batch before re-adding current docs
+            const batchStudentIds = new Set(batch)
+            for (const [id, payment] of allPayments) {
+              if (batchStudentIds.has(payment.studentId)) {
+                allPayments.delete(id)
+              }
+            }
             snapshot?.forEach((doc) => {
               allPayments?.set(doc?.id, { id: doc?.id, ...doc?.data() } as Payment)
             })
