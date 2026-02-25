@@ -400,6 +400,12 @@ service cloud.firestore {
       allow update, delete: if isAdmin(); // Only admins can modify or delete error logs
     }
 
+    match /system_errors/{errorId} {
+      allow read: if isAdmin(); // Only admins see system errors
+      allow create: if isAuthenticated(); // All authenticated users can log errors
+      allow update, delete: if isAdmin(); // Only admins can manage error logs
+    }
+
     // --- LESSON NOTES (Teacher notes per lesson) ---
     match /lessonNotes/{noteId} {
       allow read: if isAdminOrTeacher(); // Only admins and teachers see lesson notes
