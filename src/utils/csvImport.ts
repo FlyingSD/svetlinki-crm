@@ -115,7 +115,9 @@ export function downloadCSVTemplate() {
   const csv = generateCSVTemplate()
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
   const link = document.createElement('a')
-  link.href = URL?.createObjectURL(blob)
-  link.download = 'students_import_template?.csv'
+  const url = URL.createObjectURL(blob)
+  link.href = url
+  link.download = 'students_import_template.csv'
   link.click()
+  URL.revokeObjectURL(url)
 }
