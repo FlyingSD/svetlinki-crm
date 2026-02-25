@@ -247,6 +247,19 @@ export default function ExportTab() {
   }
 
   // Quick export options
+  const logQuickExport = (type: string, count: number) => {
+    void logActivity({
+      action: 'export',
+      entity: 'backup',
+      entityId: `quick-excel-${type}`,
+      description: `Бърз Excel експорт: ${type} (${count} записа)`,
+      metadata: { format: 'excel', type, count },
+      severity: 'warning',
+      userId: userData?.id || 'unknown',
+      userName: userData?.name || userData?.email || 'unknown',
+    })
+  }
+
   const quickExports = [
     {
       title: 'Ученици',
@@ -259,6 +272,7 @@ export default function ExportTab() {
           return
         }
         void exportStudentsToExcel(students)
+        logQuickExport('students', students.length)
         toast.success(`Експортирани ${students.length} ученици`)
       },
     },
@@ -273,6 +287,7 @@ export default function ExportTab() {
           return
         }
         void exportParentsToExcel(parents)
+        logQuickExport('parents', parents.length)
         toast.success(`Експортирани ${parents.length} родители`)
       },
     },
@@ -287,6 +302,7 @@ export default function ExportTab() {
           return
         }
         void exportPaymentsToExcel(payments)
+        logQuickExport('payments', payments.length)
         toast.success(`Експортирани ${payments.length} плащания`)
       },
     },
@@ -301,6 +317,7 @@ export default function ExportTab() {
           return
         }
         void exportExpensesToExcel(expenses)
+        logQuickExport('expenses', expenses.length)
         toast.success(`Експортирани ${expenses.length} разхода`)
       },
     },
@@ -315,6 +332,7 @@ export default function ExportTab() {
           return
         }
         void exportInvoicesToExcel(invoices)
+        logQuickExport('invoices', invoices.length)
         toast.success(`Експортирани ${invoices.length} фактури`)
       },
     },
@@ -329,6 +347,7 @@ export default function ExportTab() {
           return
         }
         void exportAttendanceToExcel(attendance)
+        logQuickExport('attendance', attendance.length)
         toast.success(`Експортирани ${attendance.length} записа`)
       },
     },
@@ -343,6 +362,7 @@ export default function ExportTab() {
           return
         }
         void exportGroupsToExcel(groups)
+        logQuickExport('groups', groups.length)
         toast.success(`Експортирани ${groups.length} групи`)
       },
     },
@@ -357,6 +377,7 @@ export default function ExportTab() {
           return
         }
         void exportInventoryToExcel(inventory)
+        logQuickExport('inventory', inventory.length)
         toast.success(`Експортирани ${inventory.length} артикула`)
       },
     },
@@ -371,6 +392,7 @@ export default function ExportTab() {
           return
         }
         void exportDiscountsToExcel(discounts)
+        logQuickExport('discounts', discounts.length)
         toast.success(`Експортирани ${discounts.length} отстъпки`)
       },
     },
