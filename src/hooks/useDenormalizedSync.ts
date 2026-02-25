@@ -1,18 +1,11 @@
-import {
-  collection,
-  query,
-  where,
-  getDocs,
-  updateDoc,
-  doc,
-  writeBatch,
-  getDoc,
-} from 'firebase/firestore'
+import { collection, query, where, getDocs, doc, writeBatch, getDoc } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { COLLECTIONS } from '@/lib/collections'
 import toast from 'react-hot-toast'
 import { SUCCESS_MESSAGES, ERROR_MESSAGES } from '@/constants/messages'
 import { Parent } from '@/types'
+
+const FIRESTORE_BATCH_LIMIT = 499 // Firestore max 500 operations per batch, leave 1 margin
 
 /**
  * 🎯 SSOT (Single Source of Truth) - Denormalized Data Sync
@@ -57,17 +50,27 @@ export async function syncStudentNameInPayments(
       return 0
     }
 
-    // Use batch for efficient updates (max 500 per batch)
-    const batch = writeBatch(db)
+    // Use batches for efficient updates (max 500 per batch)
+    let batch = writeBatch(db)
     let updateCount = 0
+    let batchCount = 0
 
-    paymentsSnapshot?.forEach((paymentDoc) => {
+    for (const paymentDoc of paymentsSnapshot.docs) {
       const paymentRef = doc(db, COLLECTIONS?.PAYMENTS, paymentDoc?.id)
-      batch?.update(paymentRef, { studentName: newStudentName })
+      batch.update(paymentRef, { studentName: newStudentName })
       updateCount++
-    })
+      batchCount++
 
-    await batch?.commit()
+      if (batchCount >= FIRESTORE_BATCH_LIMIT) {
+        await batch.commit()
+        batch = writeBatch(db)
+        batchCount = 0
+      }
+    }
+
+    if (batchCount > 0) {
+      await batch.commit()
+    }
 
     console.log(`✅ Updated studentName in ${updateCount} payments`)
     return updateCount
@@ -97,16 +100,26 @@ export async function syncStudentNameInDiscounts(
       return 0
     }
 
-    const batch = writeBatch(db)
+    let batch = writeBatch(db)
     let updateCount = 0
+    let batchCount = 0
 
-    discountsSnapshot?.forEach((discountDoc) => {
+    for (const discountDoc of discountsSnapshot.docs) {
       const discountRef = doc(db, COLLECTIONS?.DISCOUNTS, discountDoc?.id)
-      batch?.update(discountRef, { studentName: newStudentName })
+      batch.update(discountRef, { studentName: newStudentName })
       updateCount++
-    })
+      batchCount++
 
-    await batch?.commit()
+      if (batchCount >= FIRESTORE_BATCH_LIMIT) {
+        await batch.commit()
+        batch = writeBatch(db)
+        batchCount = 0
+      }
+    }
+
+    if (batchCount > 0) {
+      await batch.commit()
+    }
 
     console.log(`✅ Updated studentName in ${updateCount} discounts`)
     return updateCount
@@ -136,16 +149,26 @@ export async function syncInventoryNameInTransactions(
       return 0
     }
 
-    const batch = writeBatch(db)
+    let batch = writeBatch(db)
     let updateCount = 0
+    let batchCount = 0
 
-    transactionsSnapshot?.forEach((transactionDoc) => {
+    for (const transactionDoc of transactionsSnapshot.docs) {
       const transactionRef = doc(db, COLLECTIONS?.STOCK_TRANSACTIONS, transactionDoc?.id)
-      batch?.update(transactionRef, { inventoryItemName: newItemName })
+      batch.update(transactionRef, { inventoryItemName: newItemName })
       updateCount++
-    })
+      batchCount++
 
-    await batch?.commit()
+      if (batchCount >= FIRESTORE_BATCH_LIMIT) {
+        await batch.commit()
+        batch = writeBatch(db)
+        batchCount = 0
+      }
+    }
+
+    if (batchCount > 0) {
+      await batch.commit()
+    }
 
     console.log(`✅ Updated inventoryItemName in ${updateCount} stock transactions`)
     return updateCount
