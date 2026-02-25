@@ -152,7 +152,7 @@ export default function LinkStudentPage() {
         })
 
         toast?.success(`${studentData.name} е успешно свързано с вашия профил!`)
-        navigate('/my-children')
+        navigate('/parent')
         return
       }
 
@@ -189,8 +189,8 @@ export default function LinkStudentPage() {
 
       toast?.success(`${student?.name} е успешно свързано с вашия профил!`)
 
-      // Redirect to my-children page
-      navigate('/my-children')
+      // Redirect to parent portal
+      navigate('/parent')
     } catch (error: any) {
       console.error('Error linking student:', error)
       toast?.error('Грешка при свързване: ' + error?.message)
@@ -365,7 +365,7 @@ export default function LinkStudentPage() {
 
                 <div className="text-center">
                   <button
-                    onClick={() => navigate('/my-children')}
+                    onClick={() => navigate('/parent')}
                     className="text-sm text-white/60 hover:text-white underline font-bold"
                     style={{ fontFamily: 'Quicksand, sans-serif' }}
                   >
