@@ -1230,7 +1230,7 @@ export const processReminders = functions.pubsub
               const groupStudentsSnapshot = await admin
                 .firestore()
                 .collection('students')
-                .where('group', '==', group.name)
+                .where('groups', 'array-contains', group.name)
                 .where('isDeleted', '!=', true)
                 .get()
 
@@ -1312,7 +1312,7 @@ export const processReminders = functions.pubsub
               const groupStudentsSnapshot = await admin
                 .firestore()
                 .collection('students')
-                .where('group', '==', group.name)
+                .where('groups', 'array-contains', group.name)
                 .where('isDeleted', '!=', true)
                 .get()
 
@@ -1389,7 +1389,7 @@ export const processReminders = functions.pubsub
               const groupStudentsSnapshot = await admin
                 .firestore()
                 .collection('students')
-                .where('group', '==', group.name)
+                .where('groups', 'array-contains', group.name)
                 .where('isDeleted', '!=', true)
                 .get()
 
