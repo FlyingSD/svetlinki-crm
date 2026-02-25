@@ -226,27 +226,48 @@ export const setUserRole = functions
       const groups = data.groups ?? []
       const studentIds = data.studentIds ?? []
 
-      // Set custom claims in Auth
+      // Build custom claims
       const customClaims: CustomClaims = {
         role,
         ...(groups.length > 0 && { groups }),
         ...(studentIds.length > 0 && { studentIds }),
       }
 
-      await admin.auth().setCustomUserClaims(userId, customClaims)
+      const firestoreUpdate = {
+        role,
+        ...(groups.length > 0 && { assignedGroups: groups }),
+        ...(studentIds.length > 0 && { studentIds }),
+        customClaimsSet: true,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      }
 
-      // Update Firestore user document
-      await admin
-        .firestore()
-        .collection('users')
-        .doc(userId)
-        .update({
-          role,
-          ...(groups.length > 0 && { assignedGroups: groups }),
-          ...(studentIds.length > 0 && { studentIds }),
-          customClaimsSet: true,
+      // 🔒 FIX (DA-15): Firestore first, then Auth claims — prevents desync on partial failure
+      // Save previous data for rollback if Auth claims fail
+      const userDocRef = admin.firestore().collection('users').doc(userId)
+      const previousDoc = await userDocRef.get()
+      const previousData = previousDoc.data()
+
+      // Step 1: Update Firestore (easy to rollback)
+      await userDocRef.update(firestoreUpdate)
+
+      // Step 2: Set Auth claims (if this fails, rollback Firestore)
+      try {
+        await admin.auth().setCustomUserClaims(userId, customClaims)
+      } catch (claimsError) {
+        // Rollback Firestore to previous state
+        functions.logger.error(
+          `Auth claims failed for ${userId}, rolling back Firestore`,
+          claimsError
+        )
+        await userDocRef.update({
+          role: previousData?.role || 'parent',
+          assignedGroups: previousData?.assignedGroups || [],
+          studentIds: previousData?.studentIds || [],
+          customClaimsSet: previousData?.customClaimsSet || false,
           updatedAt: admin.firestore.FieldValue.serverTimestamp(),
         })
+        throw claimsError
+      }
 
       functions.logger.info(`Role set for user ${userId} by ${context.auth.uid}:`, customClaims)
 
