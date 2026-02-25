@@ -52,7 +52,7 @@ export function useFCM(): UseFCMReturn {
   const isRequestingRef = useRef(false)
   const serviceWorkerRegisteredRef = useRef(false)
 
-  // Subscribe to foreground messages when logged in and permission granted
+  // Auto-fetch FCM token and subscribe to foreground messages when permission is already granted
   useEffect(() => {
     if (!user || !isSupported || permission !== 'granted') {
       return
@@ -73,6 +73,39 @@ export function useFCM(): UseFCMReturn {
           return
         }
 
+        // Auto-fetch token on mount if permission already granted but no token yet
+        if (!token) {
+          console.log('[useFCM] Permission granted but no token — fetching...')
+          const fcmToken = await getFCMToken()
+          if (fcmToken && mounted) {
+            setToken(fcmToken)
+
+            // Update lastUsedAt in Firestore for the existing token
+            const { device, browser } = getDeviceInfo()
+            const tokenInfo = {
+              token: fcmToken,
+              device,
+              browser,
+              createdAt: Timestamp.now(),
+              lastUsedAt: Timestamp.now(),
+            }
+            const userSettingsRef = doc(db, COLLECTIONS.USER_NOTIFICATION_SETTINGS, user.uid)
+            await setDoc(
+              userSettingsRef,
+              {
+                fcmTokens: arrayUnion(tokenInfo),
+                updatedAt: Timestamp.now(),
+              },
+              { merge: true }
+            )
+            console.log('[useFCM] Token auto-fetched and saved')
+          }
+        }
+
+        if (!mounted) {
+          return
+        }
+
         unsubscribe = await subscribeToForegroundMessages((payload: MessagePayload) => {
           // Show toast for foreground notifications
           const { title, body } = payload.notification || {}
@@ -82,7 +115,7 @@ export function useFCM(): UseFCMReturn {
           }
         })
       } catch (error) {
-        console.error('Error setting up foreground messages:', error)
+        console.error('Error setting up FCM:', error)
       }
     }
 
@@ -94,7 +127,7 @@ export function useFCM(): UseFCMReturn {
         unsubscribe()
       }
     }
-  }, [user, isSupported, permission])
+  }, [user, isSupported, permission]) // Note: token intentionally excluded to avoid re-fetch loop
 
   /**
    * Request notification permission and register FCM token
