@@ -42,7 +42,7 @@ class ParentErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    if (process.env.NODE_ENV === 'development') {
+    if (import.meta.env.DEV) {
       console.error('Parent Portal Error:', error, errorInfo)
     }
     void logError(

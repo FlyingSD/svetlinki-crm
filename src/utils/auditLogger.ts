@@ -104,7 +104,7 @@ export async function logActivity(params: LogActivityParams): Promise<void> {
     await addDoc(collection(db, COLLECTIONS.ACTIVITY_LOG), logEntry)
 
     // Optional: Log to console in development
-    if (process.env.NODE_ENV === 'development') {
+    if (import.meta.env.DEV) {
       console.log('[AUDIT LOG]', {
         action,
         entity,
