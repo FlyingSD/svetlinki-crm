@@ -15,7 +15,9 @@ import { useStudents } from '@/hooks/useStudents'
 import { useBulkAddPayments } from '@/hooks/usePayments'
 import { useSystemConfig } from '@/hooks/useSystemConfig'
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
+import { useDiscounts } from '@/hooks/useDiscounts'
 import { STUDENT_STATUS } from '@/constants/appConstants'
+import { Discount } from '@/types'
 
 interface BulkPaymentModalProps {
   onClose: () => void
@@ -36,11 +38,50 @@ function BulkPaymentModal({ onClose }: BulkPaymentModalProps) {
     format: formatCurrency,
   } = useCurrencyFormatter()
 
+  const { discounts: allDiscounts } = useDiscounts()
+
   // PERFORMANCE FIX: Memoize activeStudents filter to prevent re-computation on every render
   const activeStudents = useMemo(
     () => students?.filter((s) => s.status === STUDENT_STATUS?.ACTIVE) || [],
     [students]
   )
+
+  // Build a map of studentId -> best active discount
+  const studentDiscountMap = useMemo(() => {
+    const now = new Date()
+    const map = new Map<string, Discount>()
+
+    if (!allDiscounts?.length) {
+      return map
+    }
+
+    allDiscounts.forEach((discount) => {
+      if (!discount.isActive) {
+        return
+      }
+
+      const endDate =
+        discount.endDate instanceof Date ? discount.endDate : discount.endDate.toDate()
+      const startDate =
+        discount.startDate instanceof Date ? discount.startDate : discount.startDate.toDate()
+
+      if (now < startDate || now > endDate) {
+        return
+      }
+
+      const existing = map.get(discount.studentId)
+      if (!existing) {
+        map.set(discount.studentId, discount)
+      } else {
+        // Keep the one with highest discount value (simplified comparison)
+        if (discount.value > existing.value) {
+          map.set(discount.studentId, discount)
+        }
+      }
+    })
+
+    return map
+  }, [allDiscounts])
 
   const [selectedStudentIds, setSelectedStudentIds] = useState<Set<string>>(new Set())
   const [amount, setAmount] = useState<number>(0)
@@ -107,18 +148,44 @@ function BulkPaymentModal({ onClose }: BulkPaymentModalProps) {
 
     const selectedStudents = activeStudents?.filter((s) => selectedStudentIds?.has(s?.id))
 
-    const paymentsToAdd = selectedStudents?.map((student) => ({
-      studentId: student?.id,
-      studentName: student?.name,
-      amount,
-      amountEUR,
-      article: '' as '' | 'Абакус' | 'Учебна тетрадка' | 'Други',
-      item,
-      method: method as 'Кеш' | 'ПОС' | 'Банков път' | 'Фактура',
-      date,
-      notes,
-      documentNumber: '',
-    }))
+    const paymentsToAdd = selectedStudents?.map((student) => {
+      const discount = studentDiscountMap.get(student.id)
+
+      // Calculate discount if applicable
+      let finalAmount = amount
+      let discountAmount = 0
+
+      if (discount) {
+        if (discount.type === 'Процент') {
+          discountAmount = amount * (discount.value / 100)
+        } else {
+          discountAmount = discount.value
+        }
+        discountAmount = Math.round(discountAmount * 100) / 100
+        finalAmount = Math.max(0, Math.round((amount - discountAmount) * 100) / 100)
+      }
+
+      return {
+        studentId: student?.id,
+        studentName: student?.name,
+        amount: finalAmount,
+        amountEUR: toEur(finalAmount),
+        article: '' as '' | 'Абакус' | 'Учебна тетрадка' | 'Други',
+        item,
+        method: method as 'Кеш' | 'ПОС' | 'Банков път' | 'Фактура',
+        date,
+        notes,
+        documentNumber: '',
+        // Discount audit trail
+        ...(discount
+          ? {
+              discountId: discount.id,
+              originalAmount: amount,
+              discountAmount,
+            }
+          : {}),
+      }
+    })
 
     try {
       await bulkAddPayments?.mutateAsync(paymentsToAdd)
@@ -129,7 +196,37 @@ function BulkPaymentModal({ onClose }: BulkPaymentModalProps) {
     }
   }
 
-  const totalAmount = amount * selectedStudentIds?.size
+  // Calculate totals considering discounts
+  const { totalAmount, totalDiscount, studentsWithDiscount } = useMemo(() => {
+    let total = 0
+    let discount = 0
+    let withDiscount = 0
+
+    selectedStudentIds.forEach((id) => {
+      const d = studentDiscountMap.get(id)
+      if (d && amount > 0) {
+        let da = 0
+        if (d.type === 'Процент') {
+          da = amount * (d.value / 100)
+        } else {
+          da = d.value
+        }
+        da = Math.round(da * 100) / 100
+        const final = Math.max(0, Math.round((amount - da) * 100) / 100)
+        total += final
+        discount += da
+        withDiscount++
+      } else {
+        total += amount
+      }
+    })
+
+    return {
+      totalAmount: Math.round(total * 100) / 100,
+      totalDiscount: Math.round(discount * 100) / 100,
+      studentsWithDiscount: withDiscount,
+    }
+  }, [amount, selectedStudentIds, studentDiscountMap])
 
   return (
     <div
@@ -359,7 +456,16 @@ function BulkPaymentModal({ onClose }: BulkPaymentModalProps) {
                           className="w-5 h-5 text-emerald-600 rounded-lg focus:ring-emerald-500 border-gray-300"
                         />
                         <div className="flex-1 min-w-0">
-                          <p className="font-medium text-gray-900">{student?.name}</p>
+                          <div className="flex items-center gap-2">
+                            <p className="font-medium text-gray-900">{student?.name}</p>
+                            {studentDiscountMap.has(student.id) && (
+                              <span className="text-xs bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded-md font-medium">
+                                {studentDiscountMap.get(student.id)!.type === 'Процент'
+                                  ? `−${studentDiscountMap.get(student.id)!.value}%`
+                                  : `−${formatCurrency(studentDiscountMap.get(student.id)!.value)}`}
+                              </span>
+                            )}
+                          </div>
                           <p className="text-sm text-gray-500 truncate">
                             {student?.group} • Такса: {formatCurrency(student?.fee)}
                           </p>
@@ -393,6 +499,12 @@ function BulkPaymentModal({ onClose }: BulkPaymentModalProps) {
                   <span className="text-gray-600">Сума на ученик:</span>
                   <span className="font-medium text-gray-900">{formatCurrency(amount)}</span>
                 </div>
+                {studentsWithDiscount > 0 && (
+                  <div className="flex justify-between text-sm text-orange-600">
+                    <span>Отстъпки ({studentsWithDiscount} уч.):</span>
+                    <span className="font-medium">-{formatCurrency(totalDiscount)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-lg font-bold border-t border-emerald-200 pt-3">
                   <span className="text-gray-900">ОБЩО:</span>
                   <span className="text-emerald-600">{formatCurrency(totalAmount)}</span>
