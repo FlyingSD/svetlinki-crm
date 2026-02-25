@@ -346,6 +346,8 @@ export const createUserByAdmin = functions
       )
     }
 
+    let createdUserId: string | null = null
+
     try {
       const { email, password, name, role, phone } = data
       // 🔧 FIX: Use nullish coalescing because Firebase serializes undefined as null
@@ -360,7 +362,7 @@ export const createUserByAdmin = functions
         disabled: false,
       })
 
-      const userId = userRecord.uid
+      createdUserId = userRecord.uid
 
       // 2. Set custom claims
       const customClaims: CustomClaims = {
@@ -368,15 +370,15 @@ export const createUserByAdmin = functions
         ...(assignedGroups.length > 0 && { groups: assignedGroups }),
       }
 
-      await admin.auth().setCustomUserClaims(userId, customClaims)
+      await admin.auth().setCustomUserClaims(createdUserId, customClaims)
 
       // 3. Create Firestore user document
       await admin
         .firestore()
         .collection('users')
-        .doc(userId)
+        .doc(createdUserId)
         .set({
-          id: userId,
+          id: createdUserId,
           email,
           name,
           role,
@@ -389,17 +391,27 @@ export const createUserByAdmin = functions
         })
 
       functions.logger.info(`User created by admin ${context.auth.uid}:`, {
-        userId,
+        userId: createdUserId,
         email,
         role,
       })
 
       return {
         success: true,
-        userId,
+        userId: createdUserId,
         message: `Потребител ${name} (${role}) създаден успешно`,
       }
     } catch (error) {
+      // Rollback: delete orphaned Auth user if it was created before the failure
+      if (createdUserId) {
+        try {
+          await admin.auth().deleteUser(createdUserId)
+          functions.logger.warn(`Rolled back Auth user ${createdUserId} after failed creation`)
+        } catch (rollbackError) {
+          functions.logger.error(`Failed to rollback Auth user ${createdUserId}:`, rollbackError)
+        }
+      }
+
       functions.logger.error('Error creating user:', error)
 
       // Handle specific Firebase Auth errors

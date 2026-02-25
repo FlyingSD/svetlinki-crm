@@ -22,6 +22,7 @@ export function AnimatedNumber({ value, duration = 800 }: AnimatedNumberProps) {
 
     const startValue = prevValue.current
     const startTime = Date.now()
+    let rafId: number
 
     const animate = () => {
       const now = Date.now()
@@ -32,13 +33,15 @@ export function AnimatedNumber({ value, duration = 800 }: AnimatedNumberProps) {
       setDisplayValue(current)
 
       if (progress < 1) {
-        requestAnimationFrame(animate)
+        rafId = requestAnimationFrame(animate)
       } else {
         prevValue.current = value
       }
     }
 
-    requestAnimationFrame(animate)
+    rafId = requestAnimationFrame(animate)
+
+    return () => cancelAnimationFrame(rafId)
   }, [value, duration])
 
   return <>{displayValue}</>
