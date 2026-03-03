@@ -99,13 +99,13 @@ export function useParents(options?: { limit?: number }) {
 
     setLoading(true)
 
-    // 🔒 SECURITY FIX: Filter parents by role
-    // - Admins: See ALL parents
-    // - Teachers: See ONLY parents of students in their assigned groups
-    // - Parents: See ONLY themselves
+    // 🔒 SECURITY: Filter parents by role
+    // - Admins & Teachers: See ALL parents (write access controlled by useOwnership)
+    // - Parents: Don't use ParentsPage (see children via My Children)
+    // - Feature visibility controlled by useFeaturePermissions (admin toggles in Settings)
 
-    if (isAdmin) {
-      // Admins see parents from BOTH collections:
+    if (isAdmin || isTeacher) {
+      // Both roles see parents from BOTH collections:
       // 1. Legacy parents collection
       // 2. Users with role: 'parent' (from Parent Portal)
       const parentsQuery = pageSize
@@ -187,96 +187,8 @@ export function useParents(options?: { limit?: number }) {
         unsubscribe1()
         unsubscribe2()
       }
-    } else if (isTeacher) {
-      // 🔧 FIX: Teachers see ALL parents (same as admins)
-      // Teachers can view all parents but can only edit students/groups they're assigned to
-      const parentsQuery = pageSize
-        ? query(parentsCollection, orderBy('name'), limit(pageSize))
-        : query(parentsCollection, orderBy('name'))
-
-      // Query for users with role: 'parent' (Parent Portal users)
-      const parentUsersQuery = query(usersCollection, where('role', '==', 'parent'))
-
-      // Store results from both collections
-      let legacyParents: Parent[] = []
-      let portalParents: Parent[] = []
-
-      const updateCombinedParents = () => {
-        // Combine and dedupe by email (prefer legacy parents collection)
-        const emailSet = new Set<string>()
-        const combined: Parent[] = []
-
-        // Add legacy parents first (they have priority)
-        legacyParents.forEach((p) => {
-          combined.push(p)
-          if (p.email) {
-            emailSet.add(p.email.toLowerCase())
-          }
-        })
-
-        // Add portal parents that don't already exist in legacy
-        portalParents.forEach((p) => {
-          if (!p.email || !emailSet.has(p.email.toLowerCase())) {
-            combined.push(p)
-          }
-        })
-
-        // Sort by name
-        combined.sort((a, b) => (a.name || '').localeCompare(b.name || ''))
-        setParents(combined)
-        setLoading(false)
-        setError(null)
-      }
-
-      const unsubscribe1 = onSnapshot(
-        parentsQuery,
-        (snapshot) => {
-          legacyParents = []
-          snapshot?.forEach((doc) => {
-            legacyParents.push({
-              id: doc?.id,
-              ...doc?.data(),
-            } as Parent)
-          })
-          updateCombinedParents()
-        },
-        (err) => {
-          console.error('Error fetching legacy parents:', err)
-          setError(err as Error)
-          setLoading(false)
-          toast?.error(ERROR_MESSAGES?.LOAD_PARENTS_ERROR)
-        }
-      )
-
-      const unsubscribe2 = onSnapshot(
-        parentUsersQuery,
-        (snapshot) => {
-          portalParents = []
-          snapshot?.forEach((doc) => {
-            const userData = { id: doc.id, ...doc.data() } as User
-            portalParents.push(userToParent(userData))
-          })
-          updateCombinedParents()
-        },
-        (err) => {
-          console.error('Error fetching portal parents:', err)
-          // Don't fail completely if portal parents fail
-          setLoading(false)
-        }
-      )
-
-      return () => {
-        unsubscribe1()
-        unsubscribe2()
-      }
-    } else if (isParent) {
-      // Parents see only themselves (not implemented as parents don't use ParentsPage)
-      // If needed, return empty array or their own parent record
-      setParents([])
-      setLoading(false)
-      return
     } else {
-      // No role or no assigned groups
+      // Parents or no role — empty list
       setParents([])
       setLoading(false)
       return

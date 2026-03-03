@@ -22,7 +22,6 @@ const LinkStudentPage = lazy(() => import('@/pages/LinkStudentPage'))
 
 // Lazy load all page components for code splitting
 const DashboardPage = lazy(() => import('@/pages/DashboardPage'))
-const BentoDashboardPage = lazy(() => import('@/pages/BentoDashboardPage'))
 // ParentDashboardPage removed - parents use separate portal at /parent
 const StudentsPage = lazy(() => import('@/pages/StudentsPage'))
 const GroupsPage = lazy(() => import('@/pages/GroupsPage'))
@@ -188,18 +187,6 @@ export default function App() {
                   <FeatureProtectedRoute feature="dashboard">
                     <Suspense fallback={<DashboardSkeleton />}>
                       <DashboardPage />
-                    </Suspense>
-                  </FeatureProtectedRoute>
-                }
-              />
-
-              {/* Bento Dashboard (alternative style) */}
-              <Route
-                path="/bento"
-                element={
-                  <FeatureProtectedRoute feature="dashboard">
-                    <Suspense fallback={<DashboardSkeleton />}>
-                      <BentoDashboardPage />
                     </Suspense>
                   </FeatureProtectedRoute>
                 }
