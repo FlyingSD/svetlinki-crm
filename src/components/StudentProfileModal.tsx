@@ -25,7 +25,7 @@ import {
   MessageSquare,
   Send,
 } from 'lucide-react'
-import { Student, Payment, ParentNote } from '@/types'
+import { Student, StudentPayment, ParentNote } from '@/types'
 import { formatDate } from '@/utils/formatters'
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { useAuth } from '@/hooks/useAuth'
@@ -142,7 +142,7 @@ function StudentProfileModal({ student, onClose, onEdit, onPay }: StudentProfile
       return {}
     }
 
-    const groups: Record<string, Payment[]> = {}
+    const groups: Record<string, StudentPayment[]> = {}
 
     payments.forEach((payment) => {
       const date = payment.date instanceof Date ? payment.date : payment.date.toDate()

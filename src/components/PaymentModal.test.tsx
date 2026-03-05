@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import PaymentModal from './PaymentModal'
-import { Payment } from '@/types'
+import { StudentPayment } from '@/types'
 import { Timestamp } from 'firebase/firestore'
 import { CURRENCY } from '@/constants/appConstants'
 
@@ -38,7 +38,7 @@ vi.mock('react-hot-toast', () => ({
   },
 }))
 
-const mockPayment: Payment = {
+const mockPayment: StudentPayment = {
   id: 'payment-1',
   studentId: 'student-1',
   studentName: 'Иван Петров',

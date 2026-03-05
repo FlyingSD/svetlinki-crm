@@ -7,7 +7,7 @@
 
 import {
   Student,
-  Payment,
+  StudentPayment,
   Expense,
   Parent,
   Invoice,
@@ -132,7 +132,7 @@ export async function exportStudentsToExcel(students: Student[]) {
   await downloadWorkbook(workbook, `Ученици_${formatDate(new Date(), 'yyyy-MM-dd')}.xlsx`)
 }
 
-export async function exportPaymentsToExcel(payments: Payment[]) {
+export async function exportPaymentsToExcel(payments: StudentPayment[]) {
   const workbook = await createWorkbook()
   const worksheet = workbook.addWorksheet('Плащания')
 

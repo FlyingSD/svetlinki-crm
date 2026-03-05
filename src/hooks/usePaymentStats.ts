@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Payment } from '@/types'
+import { StudentPayment } from '@/types'
 import { usePayments } from './usePayments'
 
 /**

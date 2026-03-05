@@ -1,4 +1,4 @@
-import { Invoice, Payment, Student } from '@/types'
+import { Invoice, StudentPayment, Student } from '@/types'
 import { formatDate, formatCurrency } from './formatters'
 
 // Lazy load jsPDF only when PDF generation is called (saves ~350KB from initial bundle)
@@ -137,7 +137,7 @@ export async function generateInvoicePDF(invoice: Invoice) {
  * @param payment - Payment record
  * @param student - Student information
  */
-export async function generatePaymentReceipt(payment: Payment, student: Student) {
+export async function generatePaymentReceipt(payment: StudentPayment, student: Student) {
   const jsPDF = await loadJsPDF()
   const doc = new jsPDF()
 

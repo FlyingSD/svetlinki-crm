@@ -15,7 +15,7 @@ import {
   Timestamp,
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
-import { Payment, PaymentFormValues } from '@/types'
+import { StudentPayment, StudentPaymentFormValues } from '@/types'
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { useAuth } from './useAuth'
@@ -60,7 +60,7 @@ const paymentsCollection = collection(db, COLLECTIONS?.PAYMENTS)
  */
 export function usePayments() {
   const { userData, isAdmin, isTeacher, isParent } = useAuth()
-  const [payments, setPayments] = useState<Payment[]>([])
+  const [payments, setPayments] = useState<StudentPayment[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<Error | null>(null)
 
@@ -93,7 +93,7 @@ export function usePayments() {
       }
 
       const unsubscribePayments: (() => void)[] = []
-      const allPayments = new Map<string, Payment>()
+      const allPayments = new Map<string, StudentPayment>()
 
       batches?.forEach((batch) => {
         const paymentsQuery = query(
@@ -113,7 +113,7 @@ export function usePayments() {
               }
             }
             snapshot?.forEach((doc) => {
-              allPayments?.set(doc?.id, { id: doc?.id, ...doc?.data() } as Payment)
+              allPayments?.set(doc?.id, { id: doc?.id, ...doc?.data() } as StudentPayment)
             })
             setPayments(Array.from(allPayments?.values()))
             setLoading(false)
@@ -167,7 +167,7 @@ export function usePayments() {
           batches?.push(studentIds?.slice(i, i + batchSize))
         }
 
-        const allPayments = new Map<string, Payment>()
+        const allPayments = new Map<string, StudentPayment>()
 
         batches?.forEach((batch) => {
           const paymentsQuery = query(
@@ -178,7 +178,7 @@ export function usePayments() {
 
           const unsubscribe = onSnapshot(paymentsQuery, (snapshot) => {
             snapshot?.forEach((doc) => {
-              allPayments?.set(doc?.id, { id: doc?.id, ...doc?.data() } as Payment)
+              allPayments?.set(doc?.id, { id: doc?.id, ...doc?.data() } as StudentPayment)
             })
             setPayments(Array.from(allPayments?.values()))
             setLoading(false)
@@ -204,12 +204,12 @@ export function usePayments() {
     const unsubscribe = onSnapshot(
       q,
       (snapshot) => {
-        const paymentsData: Payment[] = []
+        const paymentsData: StudentPayment[] = []
         snapshot?.forEach((doc) => {
           paymentsData?.push({
             id: doc?.id,
             ...doc?.data(),
-          } as Payment)
+          } as StudentPayment)
         })
         setPayments(paymentsData)
         setLoading(false)
@@ -269,7 +269,7 @@ export function usePayment(paymentId: string) {
       return {
         id: docSnap?.id,
         ...docSnap?.data(),
-      } as Payment
+      } as StudentPayment
     },
     enabled: !!paymentId,
   })
@@ -304,7 +304,7 @@ export function usePayment(paymentId: string) {
  * ```
  */
 export function usePaymentsByStudent(studentId: string) {
-  const [payments, setPayments] = useState<Payment[]>([])
+  const [payments, setPayments] = useState<StudentPayment[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -321,12 +321,12 @@ export function usePaymentsByStudent(studentId: string) {
     )
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const paymentsData: Payment[] = []
+      const paymentsData: StudentPayment[] = []
       snapshot?.forEach((doc) => {
         paymentsData?.push({
           id: doc?.id,
           ...doc?.data(),
-        } as Payment)
+        } as StudentPayment)
       })
       setPayments(paymentsData)
       setLoading(false)
@@ -385,7 +385,9 @@ export function useAddPayment() {
   const { user, userData } = useAuth()
 
   return useMutation({
-    mutationFn: async (paymentData: PaymentFormValues & { shouldUpdateDueDate?: boolean }) => {
+    mutationFn: async (
+      paymentData: StudentPaymentFormValues & { shouldUpdateDueDate?: boolean }
+    ) => {
       if (!user || !userData) {
         throw new Error(ERROR_MESSAGES?.NOT_LOGGED_IN)
       }
@@ -484,7 +486,7 @@ export function useUpdatePayment() {
   const { userData, isAdmin } = useAuth()
 
   return useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Partial<PaymentFormValues> }) => {
+    mutationFn: async ({ id, data }: { id: string; data: Partial<StudentPaymentFormValues> }) => {
       if (!userData) {
         throw new Error(ERROR_MESSAGES?.NOT_LOGGED_IN)
       }
@@ -638,7 +640,7 @@ export function usePaymentsByDateRange(startDate: Date, endDate: Date) {
  * This fixes the privacy/GDPR violation where parents could see other families' data
  */
 export function usePaymentsByParent(parentId: string) {
-  const [payments, setPayments] = useState<Payment[]>([])
+  const [payments, setPayments] = useState<StudentPayment[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<Error | null>(null)
 
@@ -691,7 +693,7 @@ export function usePaymentsByParent(parentId: string) {
           batches?.push(studentIds?.slice(i, i + batchSize))
         }
 
-        const allPayments = new Map<string, Payment>()
+        const allPayments = new Map<string, StudentPayment>()
 
         batches?.forEach((batch) => {
           const paymentsQuery = query(
@@ -707,7 +709,7 @@ export function usePaymentsByParent(parentId: string) {
                 allPayments?.set(doc?.id, {
                   id: doc?.id,
                   ...doc?.data(),
-                } as Payment)
+                } as StudentPayment)
               })
 
               // Convert map to array and set state
@@ -752,7 +754,7 @@ export function usePaymentsByParent(parentId: string) {
  *
  * @returns {UseMutationResult} React Query mutation object for bulk payment creation
  *
- * @param {Array<Omit<Payment, 'id' | 'createdAt' | 'createdBy'>>} payments - Array of payment data to create
+ * @param {Array<Omit<StudentPayment, 'id' | 'createdAt' | 'createdBy'>>} payments - Array of payment data to create
  *
  * @security Each payment automatically gets createdBy field populated with current user?.uid
  *
@@ -782,7 +784,7 @@ export function useBulkAddPayments() {
   const { user } = useAuth()
 
   return useMutation({
-    mutationFn: async (payments: Array<Omit<Payment, 'id' | 'createdAt' | 'createdBy'>>) => {
+    mutationFn: async (payments: Array<Omit<StudentPayment, 'id' | 'createdAt' | 'createdBy'>>) => {
       if (!user) {
         throw new Error(ERROR_MESSAGES?.NOT_LOGGED_IN)
       }

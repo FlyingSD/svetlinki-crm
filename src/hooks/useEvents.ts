@@ -16,7 +16,7 @@ import {
   Timestamp,
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
-import { Event, EventFormValues } from '@/types'
+import { ClassEvent, ClassEventFormValues } from '@/types'
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { useAuth } from './useAuth'
@@ -48,7 +48,7 @@ const eventsCollection = collection(db, COLLECTIONS?.EVENTS)
  * @param options.limit - Optional limit for pagination. If not specified, fetches all.
  */
 export function useEvents(options?: { limit?: number }) {
-  const [events, setEvents] = useState<Event[]>([])
+  const [events, setEvents] = useState<ClassEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<Error | null>(null)
   const pageSize = options?.limit
@@ -65,7 +65,7 @@ export function useEvents(options?: { limit?: number }) {
     const unsubscribe = onSnapshot(
       q,
       (snapshot) => {
-        setEvents(mapSnapshotToArray<Event>(snapshot))
+        setEvents(mapSnapshotToArray<ClassEvent>(snapshot))
         setLoading(false)
         setError(null)
       },
@@ -122,7 +122,7 @@ export function useEvent(eventId: string) {
       return {
         id: docSnap?.id,
         ...docSnap?.data(),
-      } as Event
+      } as ClassEvent
     },
     enabled: !!eventId,
   })
@@ -153,7 +153,7 @@ export function useEvent(eventId: string) {
  * ```
  */
 export function useEventsByDateRange(startDate: Date, endDate: Date) {
-  const [events, setEvents] = useState<Event[]>([])
+  const [events, setEvents] = useState<ClassEvent[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -165,12 +165,12 @@ export function useEventsByDateRange(startDate: Date, endDate: Date) {
     )
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const eventsData: Event[] = []
+      const eventsData: ClassEvent[] = []
       snapshot?.forEach((doc) => {
         eventsData?.push({
           id: doc?.id,
           ...doc?.data(),
-        } as Event)
+        } as ClassEvent)
       })
       setEvents(eventsData)
       setLoading(false)
@@ -247,7 +247,7 @@ export function useAddEvent() {
   const { user } = useAuth()
 
   return useMutation({
-    mutationFn: async (eventData: EventFormValues) => {
+    mutationFn: async (eventData: ClassEventFormValues) => {
       if (!user) {
         throw new Error(ERROR_MESSAGES?.NOT_LOGGED_IN)
       }
@@ -290,7 +290,7 @@ export function useAddEvent() {
  *
  * @param {object} params - Update parameters
  * @param {string} params?.id - The event ID to update
- * @param {Partial<EventFormValues>} params?.data - Partial event data to update
+ * @param {Partial<ClassEventFormValues>} params?.data - Partial event data to update
  *
  * @returns {UseMutationResult} React Query mutation object for event update
  *
@@ -304,7 +304,7 @@ export function useAddEvent() {
  * function EditEventForm({ event }: { event: Event }) {
  *   const updateEvent = useUpdateEvent()
  *
- *   const handleSubmit = async (data: Partial<EventFormValues>) => {
+ *   const handleSubmit = async (data: Partial<ClassEventFormValues>) => {
  *     await updateEvent?.mutateAsync({ id: event?.id, data })
  *   }
  *
@@ -317,7 +317,7 @@ export function useUpdateEvent() {
   const { userData } = useAuth()
 
   return useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Partial<EventFormValues> }) => {
+    mutationFn: async ({ id, data }: { id: string; data: Partial<ClassEventFormValues> }) => {
       // 🔒 SECURITY: Validate ownership before update
       // Ensures user has permission to modify this event
       await validateDocumentOwnership(
@@ -466,7 +466,7 @@ export function useDeleteEvent() {
  * ```
  */
 export function useEventsByGroup(group: string) {
-  const [events, setEvents] = useState<Event[]>([])
+  const [events, setEvents] = useState<ClassEvent[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -479,12 +479,12 @@ export function useEventsByGroup(group: string) {
     const q = query(eventsCollection, where('group', '==', group), orderBy('startTime', 'desc'))
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const eventsData: Event[] = []
+      const eventsData: ClassEvent[] = []
       snapshot?.forEach((doc) => {
         eventsData?.push({
           id: doc?.id,
           ...doc?.data(),
-        } as Event)
+        } as ClassEvent)
       })
       setEvents(eventsData)
       setLoading(false)

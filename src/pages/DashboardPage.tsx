@@ -31,7 +31,7 @@ import type { CalendarEvent } from '@/components/calendar'
 import StudentProfileModal from '@/components/StudentProfileModal'
 import PaymentModal from '@/components/PaymentModal'
 import EventModal from '@/components/EventModal'
-import type { Student, Event, Group } from '@/types'
+import type { Student, ClassEvent, Group } from '@/types'
 import { useMemo, useState } from 'react'
 import { format, getDay } from 'date-fns'
 import toast from 'react-hot-toast'
@@ -92,7 +92,7 @@ export default function DashboardPage() {
   const [isLessonModalOpen, setIsLessonModalOpen] = useState(false)
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
   const [selectedCalendarEvent, setSelectedCalendarEvent] = useState<CalendarEvent | null>(null)
-  const [editingEvent, setEditingEvent] = useState<Event | null>(null)
+  const [editingEvent, setEditingEvent] = useState<ClassEvent | null>(null)
   const [selectedLessonGroup, setSelectedLessonGroup] = useState<Group | null>(null)
 
   // Handle click on overdue/upcoming payment student

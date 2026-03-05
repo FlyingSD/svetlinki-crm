@@ -186,9 +186,6 @@ export interface StudentPayment {
   hasItems?: boolean // If true, ignore 'article' field and query paymentItems collection
 }
 
-// @deprecated Use StudentPayment instead
-export type Payment = StudentPayment
-
 // Expense interface
 export interface Expense {
   id: string
@@ -221,9 +218,6 @@ export interface ClassEvent {
   createdBy: string
   createdAt: Date | Timestamp
 }
-
-// @deprecated Use ClassEvent instead (renamed to avoid conflict with browser Event API)
-export type Event = ClassEvent
 
 // Attendance interface
 export interface Attendance {
@@ -968,8 +962,3 @@ export type StockTransactionFormValues = Omit<
 >
 export type InvoiceFormValues = Omit<Invoice, 'id' | 'createdAt' | 'updatedAt' | 'createdBy'>
 export type UserFormValues = Omit<UserProfile, 'id' | 'createdAt' | 'lastLogin'>
-
-// @deprecated Use StudentPaymentFormValues instead
-export type PaymentFormValues = StudentPaymentFormValues
-// @deprecated Use ClassEventFormValues instead
-export type EventFormValues = ClassEventFormValues
