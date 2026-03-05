@@ -275,27 +275,6 @@ export function canDelete(userData: UserProfile): boolean {
   return userData?.role === 'admin' || userData?.role === 'teacher'
 }
 
-/**
- * Check if user is admin
- */
-export function isAdmin(userData: UserProfile): boolean {
-  return userData?.role === 'admin'
-}
-
-/**
- * Check if user is teacher
- */
-export function isTeacher(userData: UserProfile): boolean {
-  return userData?.role === 'teacher'
-}
-
-/**
- * Check if user is parent
- */
-export function isParent(userData: UserProfile): boolean {
-  return userData?.role === 'parent'
-}
-
 // ============================================================================
 // 🔒 INPUT SANITIZATION (CRITICAL #3 FIX - XSS PROTECTION)
 // ============================================================================
