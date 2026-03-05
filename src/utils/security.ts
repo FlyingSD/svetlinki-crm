@@ -29,6 +29,7 @@ export interface OwnedDocument {
 export interface GroupDocument {
   id: string
   group: string
+  groups?: string[]
   [key: string]: unknown
 }
 
@@ -134,7 +135,9 @@ export function validateGroupAccess(
       }
     }
 
-    if (userData?.assignedGroups.includes(document?.group)) {
+    const hasGroupsAccess = document?.groups?.some((g) => userData?.assignedGroups?.includes(g))
+    const hasLegacyAccess = userData?.assignedGroups?.includes(document?.group)
+    if (hasGroupsAccess || hasLegacyAccess) {
       return { allowed: true }
     }
 

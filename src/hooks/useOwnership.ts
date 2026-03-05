@@ -81,7 +81,10 @@ export function useCanModifyStudent(student?: Student): boolean {
   if (userData?.role === 'teacher') {
     // Check if teacher has assigned groups and student is in one of them
     if (userData?.assignedGroups && userData?.assignedGroups.length > 0) {
-      return userData?.assignedGroups.includes(student?.group)
+      return (
+        student?.groups?.some((g) => userData?.assignedGroups?.includes(g)) ||
+        userData?.assignedGroups?.includes(student?.group)
+      )
     }
     // If teacher has no assigned groups, they can't modify any students
     return false
@@ -110,7 +113,10 @@ export function useCanViewStudent(student?: Student): boolean {
   // Teachers can view students ONLY in their assigned groups
   if (userData?.role === 'teacher') {
     if (userData?.assignedGroups && userData?.assignedGroups.length > 0) {
-      return userData?.assignedGroups.includes(student?.group)
+      return (
+        student?.groups?.some((g) => userData?.assignedGroups?.includes(g)) ||
+        userData?.assignedGroups?.includes(student?.group)
+      )
     }
     return false
   }
