@@ -99,7 +99,7 @@ service cloud.firestore {
       allow list: if isParent() &&
                      resource.data.parentIds != null &&
                      request.auth.uid in resource.data.parentIds;
-      allow create: if isAdmin() && isValidStudent(); // Only admins create students, with data validation
+      allow create: if isAdminOrTeacher() && isValidStudent(); // Admins and teachers create students, with data validation
 
       // Soft Delete: Only admins can mark students as deleted/restored
       allow update: if isAdmin() &&
@@ -181,7 +181,7 @@ service cloud.firestore {
       // Get (single doc by ID): Only authenticated users (admin, teacher, or self)
       allow get: if isAdminOrTeacher() ||
                     (isAuthenticated() && request.auth.uid == parentId);
-      allow create: if isAdminOrTeacher(); // Only admin or teacher can create parent profiles (whitelist)
+      allow create: if isAdminOrTeacher(); // Admins and teachers can create parent profiles
       allow update: if isAdmin() ||
                        (isAuthenticated() && request.auth.uid == parentId); // Parent's UID matches their parent doc ID
       allow delete: if isAdmin(); // Only admins delete parents
@@ -247,7 +247,7 @@ service cloud.firestore {
       allow write: if isAdmin(); // Only admins manage invoices
     }
 
-    match /payment_plans/{planId} {
+    match /paymentPlans/{planId} {
       allow read: if isAdminOrTeacher(); // Parents must NOT see payment plans
       allow write: if isAdmin();
     }

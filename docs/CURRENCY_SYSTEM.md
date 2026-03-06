@@ -60,8 +60,7 @@
 │  └── Предоставя: format(), formatDual(), formatWithConfig() │
 │  └── Предоставя: toEur(), toBgn()                           │
 │                                                              │
-│  usePrimaryAmount()                                          │
-│  └── Helper за извличане на суми в primary валута           │
+│  (usePrimaryAmount — ПРЕМАХНАТ)                              │
 └─────────────────────────────────────────────────────────────┘
                            │
                            ▼
@@ -86,7 +85,7 @@
 | ----------------------------------- | ------------------------------------------------------ |
 | `src/hooks/useSystemConfig.ts`      | Зарежда currency config от Firestore, съдържа auto-fix |
 | `src/hooks/useCurrencyFormatter.ts` | Форматиране и конверсия на валути                      |
-| `src/hooks/usePrimaryAmount.ts`     | Helper за извличане на суми                            |
+| ~~`src/hooks/usePrimaryAmount.ts`~~ | ~~ПРЕМАХНАТ — не съществува в кода~~                   |
 | `src/constants/appConstants.ts`     | Хардкоднат курс `BGN_TO_EUR_RATE: 1.95583`             |
 | `src/utils/formatters.ts`           | Utility функции `bgnToEur()`, `eurToBgn()`             |
 

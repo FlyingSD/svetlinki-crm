@@ -3,6 +3,7 @@
 ## Обзор
 
 Системата за известия поддържа 3 канала за доставка:
+
 - **In-App** - съхранява се във Firestore, показва се в Notification Center
 - **Push** - FCM (Firebase Cloud Messaging) към регистрирани устройства
 - **Email** - чрез Firebase Trigger Email Extension
@@ -11,29 +12,29 @@
 
 ## Видове известия
 
-| Тип | Код | Получател | Trigger | Приоритет |
-|-----|-----|-----------|---------|-----------|
-| Домашно верифицирано | `homework_verified` | Родител | Учител маркира редове | medium |
-| Токени награда | `tokens_awarded` | Родител | Ученик получава токени | medium |
-| Бележка от учител | `teacher_note` | Родител | Учител добавя бележка | high |
-| Логнато домашно | `homework_logged_daily` | Учител | Родител логва домашно | low |
-| Напомняне за плащане | `payment_reminder` | Родител | 7/3/1 дни преди падеж | medium |
-| Просрочено плащане | `payment_overdue` | Родител | След падежа | high |
-| Напомняне за урок | `lesson` | Родител | 1 час преди урок | medium |
-| Напомняне за събитие | `event` | Всички | 1 ден + 1 час преди | medium |
-| Ниска наличност | `inventory_low` | Админ | Под минимален stock | high |
-| Системно | `system` | Всички | Ръчно | varies |
+| Тип                  | Код                     | Получател | Trigger                | Приоритет |
+| -------------------- | ----------------------- | --------- | ---------------------- | --------- |
+| Домашно верифицирано | `homework_verified`     | Родител   | Учител маркира редове  | medium    |
+| Токени награда       | `tokens_awarded`        | Родител   | Ученик получава токени | medium    |
+| Бележка от учител    | `teacher_note`          | Родител   | Учител добавя бележка  | high      |
+| Логнато домашно      | `homework_logged_daily` | Учител    | Родител логва домашно  | low       |
+| Напомняне за плащане | `payment_reminder`      | Родител   | 7/3/1 дни преди падеж  | medium    |
+| Просрочено плащане   | `payment_overdue`       | Родител   | След падежа            | high      |
+| Напомняне за урок    | `lesson`                | Родител   | 1 час преди урок       | medium    |
+| Напомняне за събитие | `event`                 | Всички    | 1 ден + 1 час преди    | medium    |
+| Ниска наличност      | `inventory_low`         | Админ     | Под минимален stock    | high      |
+| Системно             | `system`                | Всички    | Ръчно                  | varies    |
 
 ---
 
 ## Приоритети
 
-| Приоритет | Поведение |
-|-----------|-----------|
-| `critical` | Винаги изпраща email, игнорира quiet hours |
-| `high` | Изпраща email ако е включен, vibration pattern |
-| `medium` | Стандартно поведение |
-| `low` | Без email, без vibration |
+| Приоритет  | Поведение                                      |
+| ---------- | ---------------------------------------------- |
+| `critical` | Винаги изпраща email, игнорира quiet hours     |
+| `high`     | Изпраща email ако е включен, vibration pattern |
+| `medium`   | Стандартно поведение                           |
+| `low`      | Без email, без vibration                       |
 
 ---
 
@@ -207,20 +208,20 @@ processReminders (Pub/Sub, всеки 30 мин):
 
 ### Hooks
 
-| Hook | Цел |
-|------|-----|
-| `useNotificationCenter` | Списък известия, mark as read |
-| `useFCM` | FCM токен регистрация |
-| `useNotificationPreferences` | Управление на настройки |
-| `useNotifications` | Badge counter за родители |
+| Hook                         | Цел                           |
+| ---------------------------- | ----------------------------- |
+| `useNotificationCenter`      | Списък известия, mark as read |
+| `useFCM`                     | FCM токен регистрация         |
+| `useNotificationPreferences` | Управление на настройки       |
+| `useNotifications`           | Badge counter за родители     |
 
 ### Components
 
-| Component | Описание |
-|-----------|----------|
-| `NotificationBell.tsx` | Звънче в navbar с dropdown |
-| `NotificationItem.tsx` | Единично известие |
-| `NotificationSettingsTab.tsx` | Админ панел за настройки |
+| Component                     | Описание                   |
+| ----------------------------- | -------------------------- |
+| `NotificationBell.tsx`        | Звънче в navbar с dropdown |
+| `NotificationItem.tsx`        | Единично известие          |
+| `NotificationSettingsTab.tsx` | Админ панел за настройки   |
 
 ---
 
@@ -254,37 +255,37 @@ const DEFAULT_PREFERENCES = {
   channels: {
     inApp: true,
     push: true,
-    email: false
+    email: false,
   },
 
   preferences: {
     lessons: {
       enabled: true,
-      reminderMinutes: [60]        // 1 час преди
+      reminderMinutes: [60], // 1 час преди
     },
     events: {
       enabled: true,
-      reminderMinutes: [1440, 60]  // 1 ден + 1 час
+      reminderMinutes: [1440, 60], // 1 ден + 1 час
     },
     payments: {
       enabled: true,
       reminderDays: [7, 3, 1],
-      overdueAlerts: true
+      overdueAlerts: true,
     },
     homework: {
       enabled: true,
-      reminderDays: [2, 1]
+      reminderDays: [2, 1],
     },
     inventory: {
-      enabled: true
-    }
+      enabled: true,
+    },
   },
 
   quietHours: {
     enabled: true,
     startHour: 22,
-    endHour: 7
-  }
+    endHour: 7,
+  },
 }
 ```
 
@@ -330,10 +331,10 @@ Notification   Email         Badge +
 
 ## Роли и достъп
 
-| Роля | Известия които получава |
-|------|-------------------------|
-| **Админ** | Всички + inventory_low |
-| **Учител** | homework_logged_daily, system |
+| Роля        | Известия които получава                                                    |
+| ----------- | -------------------------------------------------------------------------- |
+| **Админ**   | Всички + inventory_low                                                     |
+| **Учител**  | homework_logged_daily, system                                              |
 | **Родител** | homework_verified, tokens_awarded, teacher_note, payments, lessons, events |
 
 ---
@@ -391,7 +392,7 @@ Notification   Email         Badge +
 
 ### Test Page
 
-**Път:** `/notification-test` (само за dev)
+**Път:** `/test-notifications` (само за dev)
 
 - Изпращане на тестови известия от всички типове
 - Тест на FCM регистрация
@@ -413,10 +414,12 @@ firebase firestore:get userNotificationSettings/{userId}
 ## Файлова структура
 
 ```
-functions/src/
-├── index.ts                    # Main handlers
-├── parentNotifications.ts      # Parent-specific triggers
-└── rateLimiter.ts             # DoS protection
+functions/
+├── src/                        # Source code (TypeScript)
+│   ├── index.ts                # Main handlers
+│   ├── parentNotifications.ts  # Parent-specific triggers
+│   └── rateLimiter.ts         # DoS protection
+└── lib/                        # Compiled (deployment target)
 
 src/
 ├── hooks/

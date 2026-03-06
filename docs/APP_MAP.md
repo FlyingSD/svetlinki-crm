@@ -18,12 +18,12 @@
 
 ```
 src/
-├── pages/           # 35 страници (routes)
+├── pages/           # 29 страници (routes)
 ├── components/      # UI компоненти
-│   ├── modals/      # 30 модални прозорци
+│   ├── modals/      # 29 модални прозорци
 │   ├── admin/       # Административни панели
 │   └── parent/      # Parent Portal UI
-├── hooks/           # 58 custom hooks
+├── hooks/           # 52 custom hooks
 ├── contexts/        # React contexts
 ├── stores/          # Zustand stores
 ├── constants/       # Константи и конфигурация
@@ -60,7 +60,6 @@ src/
 (Admin only)
 ├─ Настройки      /administrative-settings
 ├─ Архив          /archive
-├─ Bento          /bento
 └─ Seed Data      /seed-data
 ```
 
@@ -82,35 +81,33 @@ src/
 
 ### Landing & Автентикация
 
-| Страница           | Файл                     | Route            | Описание                      |
-| ------------------ | ------------------------ | ---------------- | ----------------------------- |
-| LandingPage        | `LandingPage.tsx`        | /                | Landing страница              |
-| LoginPage          | `LoginPage.tsx`          | /login           | Redirect към съответния login |
-| AdminLoginPage     | `AdminLoginPage.tsx`     | /sys             | Форма за админ                |
-| TeacherLoginPage   | `TeacherLoginPage.tsx`   | /login/teacher   | Форма за учител               |
-| ParentLoginPage    | `ParentLoginPage.tsx`    | /login/parent    | Форма за родител              |
-| ParentRegisterPage | `ParentRegisterPage.tsx` | /parent-register | Самостоятелна регистрация     |
-| ForgotPasswordPage | `ForgotPasswordPage.tsx` | /forgot-password | Възстановяване на парола      |
-| ResetPasswordPage  | `ResetPasswordPage.tsx`  | /reset-password  | Нова парола чрез линк         |
+| Страница           | Файл                     | Route            | Описание                  |
+| ------------------ | ------------------------ | ---------------- | ------------------------- |
+| LandingPage        | `LandingPage.tsx`        | /                | Landing страница          |
+| AdminLoginPage     | `AdminLoginPage.tsx`     | /sys             | Форма за админ            |
+| TeacherLoginPage   | `TeacherLoginPage.tsx`   | /login/teacher   | Форма за учител           |
+| ParentLoginPage    | `ParentLoginPage.tsx`    | /login/parent    | Форма за родител          |
+| ParentRegisterPage | `ParentRegisterPage.tsx` | /register/parent | Самостоятелна регистрация |
+| ForgotPasswordPage | `ForgotPasswordPage.tsx` | /forgot-password | Възстановяване на парола  |
+| ResetPasswordPage  | `ResetPasswordPage.tsx`  | /reset-password  | Нова парола чрез линк     |
 
 ### Основни (Admin/Teacher)
 
-| Страница           | Файл                     | Route        | Описание                               |
-| ------------------ | ------------------------ | ------------ | -------------------------------------- |
-| DashboardPage      | `DashboardPage.tsx`      | /dashboard   | Календар, задачи, статистики           |
-| BentoDashboardPage | `BentoDashboardPage.tsx` | /bento       | Bento grid dashboard                   |
-| StudentsPage       | `StudentsPage.tsx`       | /students    | CRUD ученици, QR кодове, import/export |
-| GroupsPage         | `GroupsPage.tsx`         | /groups      | Управление на групи и график           |
-| PaymentsPage       | `PaymentsPage.tsx`       | /payments    | Плащания, филтри, bulk операции        |
-| ParentsPage        | `ParentsPage.tsx`        | /parents     | Родители и връзки с деца               |
-| HomeworkPage       | `HomeworkPage.tsx`       | /homework    | Домашни задания                        |
-| EventsPage         | `EventsPage.tsx`         | /events      | Календар със събития                   |
-| AttendancePage     | `AttendancePage.tsx`     | /attendance  | Присъствие (архив от GameCenter)       |
-| GameCenterPage     | `GameCenterPage.tsx`     | /game-center | Токени, уроци, верификация             |
-| DiscountsPage      | `DiscountsPage.tsx`      | /discounts   | Отстъпки на ученици                    |
-| ExpensesPage       | `ExpensesPage.tsx`       | /expenses    | Разходи                                |
-| InventoryPage      | `InventoryPage.tsx`      | /inventory   | Склад и наличности                     |
-| ReportsPage        | `ReportsPage.tsx`        | /reports     | Финансови отчети                       |
+| Страница       | Файл                 | Route        | Описание                               |
+| -------------- | -------------------- | ------------ | -------------------------------------- |
+| DashboardPage  | `DashboardPage.tsx`  | /dashboard   | Календар, задачи, статистики           |
+| StudentsPage   | `StudentsPage.tsx`   | /students    | CRUD ученици, QR кодове, import/export |
+| GroupsPage     | `GroupsPage.tsx`     | /groups      | Управление на групи и график           |
+| PaymentsPage   | `PaymentsPage.tsx`   | /payments    | Плащания, филтри, bulk операции        |
+| ParentsPage    | `ParentsPage.tsx`    | /parents     | Родители и връзки с деца               |
+| HomeworkPage   | `HomeworkPage.tsx`   | /homework    | Домашни задания                        |
+| EventsPage     | `EventsPage.tsx`     | /events      | Календар със събития                   |
+| AttendancePage | `AttendancePage.tsx` | /attendance  | Присъствие (архив от GameCenter)       |
+| GameCenterPage | `GameCenterPage.tsx` | /game-center | Токени, уроци, верификация             |
+| DiscountsPage  | `DiscountsPage.tsx`  | /discounts   | Отстъпки на ученици                    |
+| ExpensesPage   | `ExpensesPage.tsx`   | /expenses    | Разходи                                |
+| InventoryPage  | `InventoryPage.tsx`  | /inventory   | Склад и наличности                     |
+| ReportsPage    | `ReportsPage.tsx`    | /reports     | Финансови отчети                       |
 
 ### Административни (Admin only)
 
@@ -118,11 +115,10 @@ src/
 | -------------------------- | -------------------------------- | ------------------------ | ------------------ |
 | AdministrativeSettingsPage | `AdministrativeSettingsPage.tsx` | /administrative-settings | Панел с табове     |
 | ArchivePage                | `ArchivePage.tsx`                | /archive                 | Изтрити ученици    |
-| InvoicesPage               | `InvoicesPage.tsx`               | /invoices                | Фактури            |
 | LabelsManagementPage       | `LabelsManagementPage.tsx`       | /labels                  | Управление етикети |
 | ErrorDashboardPage         | `ErrorDashboardPage.tsx`         | /errors                  | Грешки в данните   |
 | SeedDataPage               | `SeedDataPage.tsx`               | /seed-data               | Seed данни за тест |
-| NotificationTestPage       | `NotificationTestPage.tsx`       | /notification-test       | Тест на известия   |
+| NotificationTestPage       | `NotificationTestPage.tsx`       | /test-notifications      | Тест на известия   |
 
 ### Parent Portal
 
@@ -136,22 +132,18 @@ src/
 
 ## Допълнителни модали
 
-### Admin
+### Admin & System
 
 | Модал                 | Файл                        | Какво прави                |
 | --------------------- | --------------------------- | -------------------------- |
 | InvoiceModal          | `InvoiceModal.tsx`          | Създаване/редакция фактура |
 | PaymentPlanModal      | `PaymentPlanModal.tsx`      | Планове за плащане         |
 | StockTransactionModal | `StockTransactionModal.tsx` | Складови транзакции        |
-| LabelModal            | `LabelModal.tsx`            | Създаване/редакция етикет  |
-| MobileModal           | `MobileModal.tsx`           | Мобилен изглед             |
-
-### Calendar
-
-| Модал              | Файл                     | Какво прави              |
-| ------------------ | ------------------------ | ------------------------ |
-| CalendarEventModal | `CalendarEventModal.tsx` | Събитие от календар      |
-| UpdateModal        | `UpdateModal.tsx`        | Обновяване на приложение |
+| ManualEmailModal      | `ManualEmailModal.tsx`      | Ръчно изпращане на имейл   |
+| VideoModal            | `VideoModal.tsx`            | Управление на видео        |
+| VideoProfileModal     | `VideoProfileModal.tsx`     | Видео профил на ученик     |
+| SystemConfigModal     | `SystemConfigModal.tsx`     | Системна конфигурация      |
+| UpdateModal           | `UpdateModal.tsx`           | Обновяване на приложение   |
 
 ---
 
@@ -176,12 +168,14 @@ src/
 
 ### GameCenter
 
-| Модал             | Файл                    | Какво прави                            |
-| ----------------- | ----------------------- | -------------------------------------- |
-| LessonModal       | `LessonModal.tsx`       | Отбележи урок (нов/повторен/прескочен) |
-| VerificationModal | `VerificationModal.tsx` | Верифицирай домашно, дай токени        |
-| GameSettingsModal | `GameSettingsModal.tsx` | Настройки на играта                    |
-| LessonTokensModal | `LessonTokensModal.tsx` | Награди токени на група                |
+| Модал               | Файл                      | Какво прави                            |
+| ------------------- | ------------------------- | -------------------------------------- |
+| LessonModal         | `LessonModal.tsx`         | Отбележи урок (нов/повторен/прескочен) |
+| VerificationModal   | `VerificationModal.tsx`   | Верифицирай домашно, дай токени        |
+| GameSettingsModal   | `GameSettingsModal.tsx`   | Настройки на играта                    |
+| LessonTokensModal   | `LessonTokensModal.tsx`   | Награди токени на група                |
+| AssignHomeworkModal | `AssignHomeworkModal.tsx` | Задаване на домашно                    |
+| EditProgressModal   | `EditProgressModal.tsx`   | Редактиране на прогрес                 |
 
 ### Bulk операции
 
@@ -268,7 +262,7 @@ src/
 | -------------------- | ------------------------- | ------------------- |
 | useTokenTransactions | `useTokenTransactions.ts` | Токен история       |
 | useGameSettings      | `useGameSettings.ts`      | Настройки на играта |
-| useLessonData        | `useLessonData.ts`        | Данни за уроци      |
+| useGameCenter        | `useGameCenter.ts`        | GameCenter логика   |
 
 ### Допълнителни Data Hooks
 
@@ -290,7 +284,6 @@ src/
 | Hook                  | Файл                       | Какво прави                   |
 | --------------------- | -------------------------- | ----------------------------- |
 | useAuth               | `useAuth.ts`               | Автентикация, user data, роли |
-| usePermissions        | `usePermissions.ts`        | Проверка на права             |
 | useOwnership          | `useOwnership.ts`          | Проверка на ownership         |
 | useFeaturePermissions | `useFeaturePermissions.ts` | Feature-based permissions     |
 | useViewAs             | `useViewAs.ts`             | Преглед като друга роля       |
@@ -298,12 +291,25 @@ src/
 
 ### UI & Utils
 
-| Hook                  | Файл                       | Какво прави            |
-| --------------------- | -------------------------- | ---------------------- |
-| useCurrencyFormatter  | `useCurrencyFormatter.ts`  | BGN/EUR форматиране    |
-| useNotificationCenter | `useNotificationCenter.ts` | Известия (parent)      |
-| useDenormalizedSync   | `useDenormalizedSync.ts`   | Синхронизация на данни |
-| useFormValidation     | `useFormValidation.ts`     | Валидация на форми     |
+| Hook                       | Файл                            | Какво прави            |
+| -------------------------- | ------------------------------- | ---------------------- |
+| useCurrencyFormatter       | `useCurrencyFormatter.ts`       | BGN/EUR форматиране    |
+| useNotificationCenter      | `useNotificationCenter.ts`      | Известия (parent)      |
+| useDenormalizedSync        | `useDenormalizedSync.ts`        | Синхронизация на данни |
+| useClickOutside            | `useClickOutside.ts`            | Click outside handler  |
+| useDebounce                | `useDebounce.ts`                | Debounce стойности     |
+| useMediaQuery              | `useMediaQuery.ts`              | Media query hook       |
+| useOnlineStatus            | `useOnlineStatus.ts`            | Online/offline статус  |
+| usePagination              | `usePagination.ts`              | Пагинация              |
+| usePullToRefresh           | `usePullToRefresh.ts`           | Pull-to-refresh        |
+| useSwipe                   | `useSwipe.ts`                   | Swipe gesture          |
+| useHomeworkRows            | `useHomeworkRows.ts`            | Редове домашни         |
+| useCalendarEvents          | `useCalendarEvents.ts`          | Календарни събития     |
+| useNotificationPreferences | `useNotificationPreferences.ts` | Настройки известия     |
+| useStudentGameProfile      | `useStudentGameProfile.ts`      | Игрови профил          |
+| useStudentMutations        | `useStudentMutations.ts`        | Мутации за ученици     |
+| useStudentQueries          | `useStudentQueries.ts`          | Заявки за ученици      |
+| useModalAccessibility      | `useModalAccessibility.ts`      | Достъпност на модали   |
 
 ---
 
