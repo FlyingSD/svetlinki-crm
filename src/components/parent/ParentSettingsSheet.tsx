@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useChildDataExport } from '@/hooks/useChildDataExport'
+import { useRequestDeletion, useMyDeletionRequests } from '@/hooks/useDeletionRequests'
 import type { Student } from '@/types'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
@@ -41,8 +42,10 @@ export default function ParentSettingsSheet({
   linkedChildren,
 }: ParentSettingsSheetProps) {
   const navigate = useNavigate()
-  const { userData, signOut, updateUserProfile, changePassword, deleteAccount } = useAuth()
+  const { user, userData, signOut, updateUserProfile, changePassword, deleteAccount } = useAuth()
   const { exportChildData, isExporting } = useChildDataExport()
+  const requestDeletion = useRequestDeletion()
+  const { requests: myDeletionRequests } = useMyDeletionRequests(user?.uid)
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('profile')
   const [exportingChildId, setExportingChildId] = useState<string | null>(null)
@@ -481,6 +484,68 @@ export default function ParentSettingsSheet({
                   <div className="text-sm text-white/50">Излезте от профила си</div>
                 </div>
               </button>
+
+              {/* GDPR Data Deletion Request */}
+              {linkedChildren.length > 0 && (
+                <div className="p-4 bg-white/5 rounded-2xl border border-white/10">
+                  <h3 className="text-sm font-bold text-white/50 uppercase tracking-wider mb-3">
+                    Изтриване на данни (GDPR)
+                  </h3>
+                  <p className="text-white/60 text-sm mb-4">
+                    Подайте заявка за окончателно изтриване на данните на вашето дете (чл.17 GDPR).
+                  </p>
+                  <div className="space-y-2">
+                    {linkedChildren.map((child) => {
+                      const pendingRequest = myDeletionRequests.find(
+                        (r) => r.studentId === child.id && r.status === 'pending'
+                      )
+                      return (
+                        <div
+                          key={child.id}
+                          className="flex items-center justify-between p-3 bg-white/5 rounded-xl"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center">
+                              <Trash2 className="w-5 h-5 text-red-400" />
+                            </div>
+                            <span className="text-white font-medium">{child.name}</span>
+                          </div>
+                          {pendingRequest ? (
+                            <span className="text-xs text-amber-400 font-medium px-3 py-1.5 bg-amber-500/10 rounded-lg">
+                              Заявка в обработка
+                            </span>
+                          ) : (
+                            <button
+                              onClick={() => {
+                                if (
+                                  !user ||
+                                  !userData ||
+                                  !window.confirm(
+                                    `Сигурни ли сте, че искате да поискате изтриване на данните за ${child.name}?\n\nТова действие е необратимо след одобрение от администратор.`
+                                  )
+                                ) {
+                                  return
+                                }
+                                requestDeletion.mutate({
+                                  parentId: user.uid,
+                                  parentName: userData.name,
+                                  parentEmail: userData.email || '',
+                                  studentId: child.id,
+                                  studentName: child.name,
+                                })
+                              }}
+                              disabled={requestDeletion.isPending}
+                              className="text-xs text-red-400 font-medium px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 rounded-lg transition disabled:opacity-50"
+                            >
+                              Поискай изтриване
+                            </button>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* Delete Account */}
               <div className="p-4 bg-red-500/10 rounded-2xl border border-red-500/20">

@@ -16,6 +16,7 @@ import {
   CalendarDays,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
+import { usePendingDeletionRequests } from '@/hooks/useDeletionRequests'
 import { useStudents, useUpdateStudent } from '@/hooks/useStudents'
 import { usePayments } from '@/hooks/usePayments'
 import { useExpenses } from '@/hooks/useExpenses'
@@ -64,6 +65,7 @@ const dayIndexToBulgarian: Record<
 export default function DashboardPage() {
   const navigate = useNavigate()
   const { isAdmin, isTeacher, isParent, userData } = useAuth()
+  const { requests: pendingDeletionRequests } = usePendingDeletionRequests()
   const { students } = useStudents()
   const { payments } = usePayments()
   const { expenses } = useExpenses()
@@ -426,6 +428,23 @@ export default function DashboardPage() {
           <div className="w-64 h-64 bg-purple-300 rounded-full mix-blend-multiply filter blur-xl animate-blob animation-delay-2000 ml-12"></div>
         </div>
       </div>
+
+      {/* GDPR Deletion Requests Banner */}
+      {isAdmin && pendingDeletionRequests.length > 0 && (
+        <Link
+          to="/archive"
+          className="block bg-amber-50 border border-amber-200 rounded-xl p-4 hover:bg-amber-100 transition"
+        >
+          <div className="flex items-center gap-3">
+            <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0" />
+            <p className="text-amber-800 font-medium">
+              Има {pendingDeletionRequests.length} заявк
+              {pendingDeletionRequests.length === 1 ? 'а' : 'и'} за изтриване на данни (GDPR)
+            </p>
+            <ChevronRight className="w-5 h-5 text-amber-400 ml-auto" />
+          </div>
+        </Link>
+      )}
 
       {/* Quick Actions - Only for admins and teachers - NOW ABOVE CALENDAR */}
       {(isAdmin || isTeacher) && (

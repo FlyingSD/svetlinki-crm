@@ -962,3 +962,25 @@ export type StockTransactionFormValues = Omit<
 >
 export type InvoiceFormValues = Omit<Invoice, 'id' | 'createdAt' | 'updatedAt' | 'createdBy'>
 export type UserFormValues = Omit<UserProfile, 'id' | 'createdAt' | 'lastLogin'>
+
+// GDPR Deletion Request (чл.17 Right to Erasure)
+export interface DeletionRequest {
+  id: string
+  parentId: string
+  parentName: string
+  parentEmail: string
+  studentId: string
+  studentName: string
+  requestedAt: Date | Timestamp
+  status: 'pending' | 'approved' | 'rejected' | 'completed'
+  processedAt?: Date | Timestamp
+  processedBy?: string
+  rejectionReason?: string
+}
+
+export interface GdprDeleteResult {
+  success: boolean
+  studentId: string
+  summary: Record<string, number>
+  errors: string[]
+}

@@ -60,6 +60,9 @@ export const COLLECTIONS = {
   TOKEN_TRANSACTIONS: 'tokenTransactions', // 🆕 Token earning/spending history
   GAME_SETTINGS: 'gameSettings', // 🆕 Gamification settings (shop items, rewards)
 
+  // GDPR
+  DELETION_REQUESTS: 'deletion_requests', // 🔒 GDPR чл.17 заявки за изтриване
+
   // Video Access System
   VIDEOS: 'videos', // 📹 Video content (YouTube hosted)
   VIDEO_PROFILES: 'videoProfiles', // 📹 Access profiles for students

@@ -425,6 +425,20 @@ service cloud.firestore {
       allow write: if false; // Only Cloud Functions write
     }
 
+    // --- GDPR DELETION REQUESTS ---
+    match /deletion_requests/{requestId} {
+      // Parents can read their own requests, admins can read all
+      allow read: if isAdmin() ||
+        (isParent() && resource.data.parentId == request.auth.uid);
+      // Parents can create requests for their own children
+      allow create: if isParent() &&
+        request.resource.data.parentId == request.auth.uid &&
+        request.resource.data.status == 'pending';
+      // Only admins can update (approve/reject) or delete
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
     // --- RATE LIMITS (Cloud Functions only) ---
     match /_rateLimits/{docId} {
       allow read, write: if false; // Only accessible by Cloud Functions (Admin SDK)

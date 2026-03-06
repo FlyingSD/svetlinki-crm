@@ -1,22 +1,41 @@
 import { useState, useMemo } from 'react'
-import { Archive, Search, RotateCcw, Eye, Calendar, Users } from 'lucide-react'
+import {
+  Archive,
+  Search,
+  RotateCcw,
+  Eye,
+  Calendar,
+  Users,
+  Trash2,
+  CheckCircle,
+  XCircle,
+} from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useDeletedStudents, useRestoreStudent } from '@/hooks/useStudents'
-import { formatDate, getStatusColor } from '@/utils/formatters'
+import { formatDate } from '@/utils/formatters'
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
+import { usePendingDeletionRequests, useProcessDeletionRequest } from '@/hooks/useDeletionRequests'
 import StudentProfileModal from '@/components/StudentProfileModal'
+import GdprDeleteConfirmModal from '@/components/GdprDeleteConfirmModal'
 import { Student } from '@/types'
 import toast from 'react-hot-toast'
 
 export default function ArchivePage() {
   const { isAdmin } = useAuth()
+  const { user } = useAuth()
   const { formatWithConfig: formatCurrency } = useCurrencyFormatter()
   const { students: deletedStudents, loading } = useDeletedStudents()
   const restoreStudent = useRestoreStudent()
+  const { requests: pendingRequests } = usePendingDeletionRequests()
+  const processRequest = useProcessDeletionRequest()
 
   const [searchQuery, setSearchQuery] = useState('')
   const [viewingStudent, setViewingStudent] = useState<Student | null>(null)
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false)
+  const [hardDeletingStudent, setHardDeletingStudent] = useState<Student | null>(null)
+  const [deletionRequestIdForModal, setDeletionRequestIdForModal] = useState<string | undefined>(
+    undefined
+  )
 
   // Filter deleted students based on search query
   const filteredStudents = useMemo(() => {
@@ -58,6 +77,39 @@ export default function ArchivePage() {
   const handleCloseProfileModal = () => {
     setIsProfileModalOpen(false)
     setViewingStudent(null)
+  }
+
+  const handleHardDelete = (student: Student) => {
+    setHardDeletingStudent(student)
+    setDeletionRequestIdForModal(undefined)
+  }
+
+  const handleCloseHardDeleteModal = () => {
+    setHardDeletingStudent(null)
+    setDeletionRequestIdForModal(undefined)
+  }
+
+  const handleApproveRequest = (requestId: string, studentId: string) => {
+    const student = deletedStudents.find((s) => s.id === studentId)
+    if (student) {
+      setHardDeletingStudent(student)
+      setDeletionRequestIdForModal(requestId)
+    } else {
+      toast.error('Ученикът не е намерен в архива')
+    }
+  }
+
+  const handleRejectRequest = async (requestId: string) => {
+    if (!user) {
+      return
+    }
+    const reason = window.prompt('Причина за отхвърляне (по избор):')
+    await processRequest.mutateAsync({
+      requestId,
+      action: 'rejected',
+      processedBy: user.uid,
+      rejectionReason: reason || undefined,
+    })
   }
 
   // Only admins can access this page
@@ -141,6 +193,51 @@ export default function ArchivePage() {
           </div>
         </div>
       </div>
+
+      {/* Pending Deletion Requests */}
+      {pendingRequests.length > 0 && (
+        <div className="bg-amber-50 rounded-xl border border-amber-200 p-6">
+          <h2 className="text-lg font-bold text-amber-800 mb-4 flex items-center gap-2">
+            <Trash2 className="w-5 h-5" />
+            Заявки за изтриване на данни ({pendingRequests.length})
+          </h2>
+          <div className="space-y-3">
+            {pendingRequests.map((request) => (
+              <div
+                key={request.id}
+                className="flex items-center justify-between bg-white rounded-lg p-4 border border-amber-100"
+              >
+                <div>
+                  <p className="font-medium text-gray-900">{request.studentName}</p>
+                  <p className="text-sm text-gray-500">
+                    Заявка от {request.parentName} ({request.parentEmail})
+                  </p>
+                  <p className="text-xs text-gray-400">
+                    {request.requestedAt ? formatDate(request.requestedAt) : ''}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => handleApproveRequest(request.id, request.studentId)}
+                    className="p-2 bg-green-50 hover:bg-green-100 rounded-lg transition"
+                    title="Одобри и изтрий"
+                  >
+                    <CheckCircle className="w-5 h-5 text-green-600" />
+                  </button>
+                  <button
+                    onClick={() => handleRejectRequest(request.id)}
+                    disabled={processRequest.isPending}
+                    className="p-2 bg-red-50 hover:bg-red-100 rounded-lg transition disabled:opacity-50"
+                    title="Отхвърли"
+                  >
+                    <XCircle className="w-5 h-5 text-red-600" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Deleted Students Table */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
@@ -243,6 +340,13 @@ export default function ArchivePage() {
                         >
                           <RotateCcw className="w-4 h-4 text-green-600" />
                         </button>
+                        <button
+                          onClick={() => handleHardDelete(student)}
+                          className="p-2 hover:bg-red-50 rounded-lg transition-colors"
+                          title="Изтрий окончателно (GDPR)"
+                        >
+                          <Trash2 className="w-4 h-4 text-red-600" />
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -256,6 +360,15 @@ export default function ArchivePage() {
       {/* Student Profile Modal */}
       {isProfileModalOpen && viewingStudent && (
         <StudentProfileModal student={viewingStudent} onClose={handleCloseProfileModal} />
+      )}
+
+      {/* GDPR Delete Confirm Modal */}
+      {hardDeletingStudent && (
+        <GdprDeleteConfirmModal
+          student={hardDeletingStudent}
+          onClose={handleCloseHardDeleteModal}
+          deletionRequestId={deletionRequestIdForModal}
+        />
       )}
     </div>
   )

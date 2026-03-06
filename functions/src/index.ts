@@ -30,6 +30,9 @@ import { renderNotificationFromTemplate } from './templateHelper'
 // 🔒 SECURITY: Rate limiting for DoS protection
 import { checkRateLimit, cleanupRateLimits } from './rateLimiter'
 
+// 🔒 GDPR: Hard delete (чл.17 Right to Erasure)
+import { gdprHardDeleteStudent } from './gdprHardDelete'
+
 admin.initializeApp()
 
 // 🔒 SECURITY: HTML-encode strings before inserting into email templates
@@ -45,6 +48,9 @@ function escapeHtml(str: string): string {
 
 // Re-export parent notification functions
 export { onStudentHomeworkUpdate, onTokenTransaction, onParentNoteAdded }
+
+// Re-export GDPR function
+export { gdprHardDeleteStudent }
 
 // ============================================================================
 // TYPES
