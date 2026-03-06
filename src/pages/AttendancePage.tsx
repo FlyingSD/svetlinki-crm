@@ -30,6 +30,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useStudents } from '@/hooks/useStudents'
+import { getStudentGroups } from '@/hooks/studentHelpers'
 import { useAttendance } from '@/hooks/useAttendance'
 import { exportAttendanceToExcel } from '@/utils/excelExport'
 import StudentModal from '@/components/StudentModal'
@@ -111,7 +112,7 @@ export default function AttendancePage() {
           return false
         }
 
-        const studentGroups = student.groups || (student.group ? [student.group] : [])
+        const studentGroups = getStudentGroups(student)
         if (!studentGroups.includes(selectedGroup)) {
           return false
         }

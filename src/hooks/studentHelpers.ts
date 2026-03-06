@@ -28,6 +28,20 @@ export async function getGroupVideoProfileId(groupId: string): Promise<string | 
 }
 
 /**
+ * Normalize student group data — single source of truth for group access.
+ * Handles both legacy `group` (string) and new `groups` (string[]) fields.
+ */
+export function getStudentGroups(student: { groups?: string[]; group?: string }): string[] {
+  if (student.groups?.length) {
+    return student.groups
+  }
+  if (student.group?.trim()) {
+    return [student.group]
+  }
+  return []
+}
+
+/**
  * 🆕 ПРИОРИТЕТ 2.3: Auto-migration helper for backward compatibility
  *
  * Converts old format (group: string) to new format (groups: string[]) for UI

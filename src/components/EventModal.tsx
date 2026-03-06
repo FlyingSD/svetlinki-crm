@@ -18,6 +18,7 @@ import { format } from 'date-fns'
 import { useAddEvent, useUpdateEvent } from '@/hooks/useEvents'
 import { useGroups } from '@/hooks/useGroups'
 import { useStudents } from '@/hooks/useStudents'
+import { getStudentGroups } from '@/hooks/studentHelpers'
 import { useSystemConfig } from '@/hooks/useSystemConfig'
 import { ClassEvent, ClassEventFormValues } from '@/types'
 import { Timestamp } from 'firebase/firestore'
@@ -198,7 +199,7 @@ function EventModal({ event, onClose, defaultDate }: EventModalProps) {
 
     // Filter by selected group if applicable
     if (formData?.group && formData?.group?.trim()) {
-      filtered = filtered?.filter((s) => s.group === formData?.group)
+      filtered = filtered?.filter((s) => getStudentGroups(s).includes(formData?.group ?? ''))
     }
 
     // Sort by name

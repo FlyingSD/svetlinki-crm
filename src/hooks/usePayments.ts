@@ -139,16 +139,41 @@ export function usePayments() {
       const allUnsubscribes: (() => void)[] = []
       let paymentUnsubscribes: (() => void)[] = []
 
-      // Get students in teacher's assigned groups
-      const studentsQuery = query(
+      // Get students in teacher's assigned groups (dual query: legacy `group` + new `groups[]`)
+      const assignedGroups = userData?.assignedGroups
+      const legacyQ = query(
         collection(db, COLLECTIONS?.STUDENTS),
-        where('group', 'in', userData?.assignedGroups)
+        where('group', 'in', assignedGroups)
+      )
+      const newQ = query(
+        collection(db, COLLECTIONS?.STUDENTS),
+        where('groups', 'array-contains-any', assignedGroups)
       )
 
-      const unsubscribeStudents = onSnapshot(studentsQuery, (studentsSnapshot) => {
-        const studentIds: string[] = []
-        studentsSnapshot?.forEach((doc) => studentIds?.push(doc?.id))
+      // Track results from both queries, merge on each update
+      const legacyIds = new Set<string>()
+      const newIds = new Set<string>()
 
+      const mergeAndHandle = () => {
+        const merged = new Set([...legacyIds, ...newIds])
+        handleStudentIds(Array.from(merged))
+      }
+
+      const unsub1 = onSnapshot(legacyQ, (snap) => {
+        legacyIds.clear()
+        snap?.forEach((d) => legacyIds.add(d.id))
+        mergeAndHandle()
+      })
+
+      const unsub2 = onSnapshot(newQ, (snap) => {
+        newIds.clear()
+        snap?.forEach((d) => newIds.add(d.id))
+        mergeAndHandle()
+      })
+
+      allUnsubscribes.push(unsub1, unsub2)
+
+      const handleStudentIds = (studentIds: string[]) => {
         // 🔒 MEMORY LEAK FIX: Cleanup old payment subscriptions before creating new ones
         paymentUnsubscribes?.forEach((unsub) => unsub())
         paymentUnsubscribes = []
@@ -187,9 +212,7 @@ export function usePayments() {
 
           paymentUnsubscribes?.push(unsubscribe)
         })
-      })
-
-      allUnsubscribes?.push(unsubscribeStudents)
+      }
 
       // 🔒 MEMORY LEAK FIX: Cleanup ALL subscriptions (students + payments)
       return () => {

@@ -23,6 +23,7 @@ import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import PullToRefreshIndicator from '@/components/PullToRefresh'
 import { useGroups, useDeleteGroup } from '@/hooks/useGroups'
 import { useStudents, useUpdateStudent } from '@/hooks/useStudents'
+import { getStudentGroups } from '@/hooks/studentHelpers'
 import toast from 'react-hot-toast'
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import GroupModal from '@/components/GroupModal'
@@ -216,7 +217,9 @@ export default function GroupsPage() {
   // Get students not in this group (for add student dropdown)
   const getAvailableStudentsForGroup = (groupName: string) => {
     const availableStudents =
-      students?.filter((s) => s.group !== groupName && !s.isDeleted && s.status === 'active') || []
+      students?.filter(
+        (s) => !getStudentGroups(s).includes(groupName) && !s.isDeleted && s.status === 'active'
+      ) || []
 
     if (!addStudentSearchTerm) {
       return availableStudents.slice(0, 10)

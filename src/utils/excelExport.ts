@@ -17,6 +17,7 @@ import {
   Group,
 } from '@/types'
 import { formatDate } from './formatters'
+import { getStudentGroups } from '@/hooks/studentHelpers'
 import type ExcelJS from 'exceljs'
 
 /**
@@ -118,7 +119,7 @@ export async function exportStudentsToExcel(students: Student[]) {
   students.forEach((student) => {
     worksheet.addRow({
       name: sanitizeCell(student?.name),
-      group: sanitizeCell(student?.group),
+      group: sanitizeCell(getStudentGroups(student).join(', ') || 'Няма'),
       studyType: sanitizeCell(student?.studyType),
       fee: student?.fee,
       feeEUR: student?.feeEUR,

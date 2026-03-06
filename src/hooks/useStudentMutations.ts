@@ -17,7 +17,7 @@ import {
   decrementGroupCount,
   updateGroupCountsOnStudentUpdate,
 } from '@/utils/groupSync'
-import { studentsCollection, getGroupVideoProfileId } from './studentHelpers'
+import { studentsCollection, getGroupVideoProfileId, getStudentGroups } from './studentHelpers'
 
 /**
  * Hook to add a new student
@@ -49,6 +49,7 @@ export function useAddStudent() {
         ...cleanStudentData,
         studentCode, // Add generated or provided studentCode
         group: studentData?.group?.trim() || null, // 🔧 FIX: Empty string → null
+        groups: studentData?.group?.trim() ? [studentData.group.trim()] : [], // Sync groups[] on create
         notes: studentData?.notes?.trim() || null, // 🔧 FIX: Empty string → null
         dueDate: toTimestamp(studentData?.dueDate),
         dateOfBirth: studentData?.dateOfBirth ? toTimestamp(studentData?.dateOfBirth) : null,
@@ -166,9 +167,11 @@ export function useUpdateStudent() {
         updateData.discountId = discountId
       }
 
-      // 🔧 FIX: Convert empty strings to null for optional fields
+      // 🔧 FIX: Convert empty strings to null for optional fields + sync group ↔ groups[]
       if (updateData.group !== undefined) {
-        updateData.group = (updateData.group as string)?.trim() || null
+        const trimmed = (updateData.group as string)?.trim() || null
+        updateData.group = trimmed
+        updateData.groups = trimmed ? [trimmed] : []
       }
       if (updateData.notes !== undefined) {
         updateData.notes = (updateData.notes as string)?.trim() || null
@@ -319,10 +322,12 @@ export function useDeleteStudent() {
       }
 
       // 🔄 AUTO-SYNC: Decrement group count when soft deleting (only if student was active)
-      const studentGroup = studentData?.group
       const studentStatus = studentData?.status
-      if (studentGroup && studentStatus === 'active') {
-        await decrementGroupCount(studentGroup)
+      if (studentStatus === 'active') {
+        const groups = getStudentGroups(studentData as Student)
+        for (const g of groups) {
+          await decrementGroupCount(g)
+        }
       }
 
       // Mark as deleted instead of physically deleting
@@ -459,9 +464,9 @@ export function useRestoreStudent() {
       })
 
       // 🔄 AUTO-SYNC: Increment group count when restoring
-      const studentGroup = studentData?.group
-      if (studentGroup) {
-        await incrementGroupCount(studentGroup)
+      const groups = getStudentGroups(studentData as Student)
+      for (const g of groups) {
+        await incrementGroupCount(g)
       }
 
       // 🔍 AUDIT LOG: Log student restoration
