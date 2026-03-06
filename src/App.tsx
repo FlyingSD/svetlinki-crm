@@ -19,6 +19,7 @@ const ParentRegisterPage = lazy(() => import('@/pages/ParentRegisterPage'))
 const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage'))
 const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage'))
 const LinkStudentPage = lazy(() => import('@/pages/LinkStudentPage'))
+const PrivacyPolicyPage = lazy(() => import('@/pages/PrivacyPolicyPage'))
 
 // Lazy load all page components for code splitting
 const DashboardPage = lazy(() => import('@/pages/DashboardPage'))
@@ -156,6 +157,16 @@ export default function App() {
                 ) : (
                   <Navigate to="/" replace />
                 )
+              }
+            />
+
+            {/* Privacy Policy - public, no auth required */}
+            <Route
+              path="/privacy"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <PrivacyPolicyPage />
+                </Suspense>
               }
             />
 
