@@ -81,8 +81,9 @@ export interface SetUserRoleRequest {
  *
  * @security Only runs after Firestore user document is created
  */
-export const onUserCreate = functions.firestore
-  .document('users/{userId}')
+export const onUserCreate = functions
+  .region('europe-west1')
+  .firestore.document('users/{userId}')
   .onCreate(async (snap, context) => {
     const userId = context.params.userId
     const userData = snap.data()
@@ -125,8 +126,9 @@ export const onUserCreate = functions.firestore
  *
  * @security Ensures custom claims stay in sync with Firestore
  */
-export const onUserUpdate = functions.firestore
-  .document('users/{userId}')
+export const onUserUpdate = functions
+  .region('europe-west1')
+  .firestore.document('users/{userId}')
   .onUpdate(async (change, context) => {
     const userId = context.params.userId
     const beforeData = change.before.data()
@@ -756,8 +758,9 @@ async function sendPushNotificationToUser(
  * Sends FCM push notification if push channel is enabled
  * Sends email notification if email channel is enabled
  */
-export const onNotificationCreate = functions.firestore
-  .document('notifications/{notificationId}')
+export const onNotificationCreate = functions
+  .region('europe-west1')
+  .firestore.document('notifications/{notificationId}')
   .onCreate(async (snap, context) => {
     const notificationId = context.params.notificationId
     const notification = snap.data()
@@ -1155,6 +1158,7 @@ function isTemplateEnabled(disabledTemplates: string[], templateKey: string): bo
  * Respects disabledTemplates from system_config/notifications
  */
 export const processReminders = functions
+  .region('europe-west1')
   .runWith({ maxInstances: 1 })
   .pubsub.schedule('every 30 minutes')
   .timeZone('Europe/Sofia')
@@ -1977,8 +1981,9 @@ export const triggerRemindersManually = functions
  * Cloud Function triggered when inventory item is updated
  * Sends notification to admins when stock falls below minimum
  */
-export const onInventoryUpdate = functions.firestore
-  .document('inventory/{itemId}')
+export const onInventoryUpdate = functions
+  .region('europe-west1')
+  .firestore.document('inventory/{itemId}')
   .onUpdate(async (change, context) => {
     const itemId = context.params.itemId
     const before = change.before.data()
@@ -2065,8 +2070,9 @@ export const onInventoryUpdate = functions.firestore
 /**
  * Cloud Function triggered when inventory item is created with low stock
  */
-export const onInventoryCreate = functions.firestore
-  .document('inventory/{itemId}')
+export const onInventoryCreate = functions
+  .region('europe-west1')
+  .firestore.document('inventory/{itemId}')
   .onCreate(async (snap, context) => {
     const itemId = context.params.itemId
     const item = snap.data()
@@ -2138,8 +2144,9 @@ export const onInventoryCreate = functions.firestore
  * Cloud Function triggered when an event is updated
  * Handles rescheduling: cancels old reminders, creates new ones, notifies users
  */
-export const onEventUpdate = functions.firestore
-  .document('events/{eventId}')
+export const onEventUpdate = functions
+  .region('europe-west1')
+  .firestore.document('events/{eventId}')
   .onUpdate(async (change, context) => {
     const eventId = context.params.eventId
     const before = change.before.data()
@@ -2667,8 +2674,9 @@ async function sendDigestToUsers(isWeekly: boolean, types: string[]): Promise<nu
  * Scheduled function to send daily digest
  * Runs every hour and checks if it's time to send
  */
-export const sendDailyDigest = functions.pubsub
-  .schedule('0 * * * *') // Every hour at minute 0
+export const sendDailyDigest = functions
+  .region('europe-west1')
+  .pubsub.schedule('0 * * * *') // Every hour at minute 0
   .timeZone('Europe/Sofia')
   .onRun(async () => {
     const db = admin.firestore()
@@ -2710,8 +2718,9 @@ export const sendDailyDigest = functions.pubsub
  * Scheduled function to send weekly digest
  * Runs every hour and checks if it's the right day/time
  */
-export const sendWeeklyDigest = functions.pubsub
-  .schedule('0 * * * *') // Every hour at minute 0
+export const sendWeeklyDigest = functions
+  .region('europe-west1')
+  .pubsub.schedule('0 * * * *') // Every hour at minute 0
   .timeZone('Europe/Sofia')
   .onRun(async () => {
     const db = admin.firestore()
@@ -2758,8 +2767,9 @@ export const sendWeeklyDigest = functions.pubsub
  * Scheduled function to send daily homework summary to teachers
  * Runs once daily and summarizes all homework logged by parents in the past 24 hours
  */
-export const processDailyHomeworkSummary = functions.pubsub
-  .schedule('0 8 * * *') // Every day at 8:00 AM Sofia time
+export const processDailyHomeworkSummary = functions
+  .region('europe-west1')
+  .pubsub.schedule('0 8 * * *') // Every day at 8:00 AM Sofia time
   .timeZone('Europe/Sofia')
   .onRun(async () => {
     const db = admin.firestore()
@@ -2880,8 +2890,9 @@ export const processDailyHomeworkSummary = functions.pubsub
  * Prevents unbounded growth of _rateLimits collection
  * Runs daily at 3 AM Sofia time (low traffic period)
  */
-export const cleanupOldRateLimits = functions.pubsub
-  .schedule('0 3 * * *')
+export const cleanupOldRateLimits = functions
+  .region('europe-west1')
+  .pubsub.schedule('0 3 * * *')
   .timeZone('Europe/Sofia')
   .onRun(async () => {
     try {
