@@ -13,12 +13,13 @@ import {
   getDocs,
   doc,
   updateDoc,
+  addDoc,
   serverTimestamp,
 } from 'firebase/firestore'
 import { db, auth } from '@/lib/firebase'
 import { COLLECTIONS } from '@/lib/collections'
 import { useAuth } from '@/hooks/useAuth'
-import type { Parent } from '@/types'
+import type { Parent, ConsentPurpose } from '@/types'
 import {
   Mail,
   Phone,
@@ -29,10 +30,12 @@ import {
   UserPlus,
   Lock,
   User,
+  Shield,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { validatePassword } from '@/utils/security'
 import SvetlinkiBackground from '@/components/parent/SvetlinkiBackground'
+import { PRIVACY_POLICY_VERSION, CONSENT_PURPOSE_LABELS } from '@/constants/privacy'
 
 type VerificationStatus = 'idle' | 'checking' | 'found' | 'not_found'
 
@@ -45,6 +48,13 @@ export default function ParentRegisterPage() {
   const [verificationStatus, setVerificationStatus] = useState<VerificationStatus>('idle')
   const [foundParentId, setFoundParentId] = useState<string | null>(null)
   const [foundParentData, setFoundParentData] = useState<Parent | null>(null)
+
+  // GDPR Consent state
+  const [consentEnrollment, setConsentEnrollment] = useState(false)
+  const [consentPayments, setConsentPayments] = useState(false)
+  const [consentCommunication, setConsentCommunication] = useState(false)
+  const [consentGamification, setConsentGamification] = useState(false)
+  const allMandatoryConsented = consentEnrollment && consentPayments && consentCommunication
 
   const { signUp } = useAuth()
   const navigate = useNavigate()
@@ -175,6 +185,38 @@ export default function ParentRegisterPage() {
           hasAccount: true,
           updatedAt: serverTimestamp(),
         })
+
+        // 3. Запиши GDPR consent log
+        const purposes: ConsentPurpose[] = [
+          ...(consentEnrollment ? (['enrollment'] as const) : []),
+          ...(consentPayments ? (['payments'] as const) : []),
+          ...(consentCommunication ? (['communication'] as const) : []),
+          ...(consentGamification ? (['gamification'] as const) : []),
+        ]
+        const studentIds = foundParentData?.studentIds || []
+        if (studentIds.length > 0) {
+          for (const sid of studentIds) {
+            await addDoc(collection(db, COLLECTIONS.CONSENT_LOGS), {
+              parentId: currentUser.uid,
+              studentId: sid,
+              action: 'grant',
+              purposes,
+              policyVersion: PRIVACY_POLICY_VERSION,
+              method: 'digital',
+              createdAt: serverTimestamp(),
+            })
+          }
+        } else {
+          await addDoc(collection(db, COLLECTIONS.CONSENT_LOGS), {
+            parentId: currentUser.uid,
+            studentId: '',
+            action: 'grant',
+            purposes,
+            policyVersion: PRIVACY_POLICY_VERSION,
+            method: 'digital',
+            createdAt: serverTimestamp(),
+          })
+        }
       }
 
       navigate('/link-student')
@@ -374,6 +416,78 @@ export default function ParentRegisterPage() {
                   <p className="text-white/50 text-xs mt-1 ml-1">Минимум 6 символа</p>
                 </div>
 
+                {/* GDPR Consent Section */}
+                <div className="p-4 bg-white/5 rounded-2xl border border-white/10 space-y-3">
+                  <div className="flex items-center gap-2 mb-1">
+                    <Shield className="w-4 h-4 text-[#FDD649]" />
+                    <span className="text-sm font-bold text-white">
+                      Съгласие за обработка на лични данни
+                    </span>
+                  </div>
+                  <p className="text-white/50 text-xs">
+                    Съгласно ЗЗЛД чл.25в, като родител/настойник давате съгласие за обработка на
+                    личните данни на вашето дете.
+                  </p>
+
+                  {/* Mandatory consents */}
+                  <label className="flex items-start gap-3 cursor-pointer group">
+                    <input
+                      type="checkbox"
+                      checked={consentEnrollment}
+                      onChange={(e) => setConsentEnrollment(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 rounded accent-[#FDD649]"
+                    />
+                    <span className="text-sm text-white/80 group-hover:text-white transition">
+                      {CONSENT_PURPOSE_LABELS.enrollment}
+                    </span>
+                  </label>
+                  <label className="flex items-start gap-3 cursor-pointer group">
+                    <input
+                      type="checkbox"
+                      checked={consentPayments}
+                      onChange={(e) => setConsentPayments(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 rounded accent-[#FDD649]"
+                    />
+                    <span className="text-sm text-white/80 group-hover:text-white transition">
+                      {CONSENT_PURPOSE_LABELS.payments}
+                    </span>
+                  </label>
+                  <label className="flex items-start gap-3 cursor-pointer group">
+                    <input
+                      type="checkbox"
+                      checked={consentCommunication}
+                      onChange={(e) => setConsentCommunication(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 rounded accent-[#FDD649]"
+                    />
+                    <span className="text-sm text-white/80 group-hover:text-white transition">
+                      {CONSENT_PURPOSE_LABELS.communication}
+                    </span>
+                  </label>
+
+                  {/* Optional consent */}
+                  <label className="flex items-start gap-3 cursor-pointer group">
+                    <input
+                      type="checkbox"
+                      checked={consentGamification}
+                      onChange={(e) => setConsentGamification(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 rounded accent-[#FDD649]"
+                    />
+                    <span className="text-sm text-white/80 group-hover:text-white transition">
+                      {CONSENT_PURPOSE_LABELS.gamification}{' '}
+                      <span className="text-white/40">(по избор)</span>
+                    </span>
+                  </label>
+
+                  <a
+                    href="/privacy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block text-xs text-[#FDD649] hover:underline mt-1"
+                  >
+                    Прочетете нашата Политика за поверителност
+                  </a>
+                </div>
+
                 <div className="flex gap-3 pt-2">
                   <button
                     type="button"
@@ -390,7 +504,7 @@ export default function ParentRegisterPage() {
                   </button>
                   <button
                     type="submit"
-                    disabled={loading}
+                    disabled={loading || !allMandatoryConsented}
                     className="flex-1 bg-gradient-to-r from-[#FDD649] to-[#E85D26] hover:from-[#E85D26] hover:to-[#FDD649] text-[#1A254F] font-bold py-3.5 px-6 rounded-2xl shadow-lg shadow-[#FDD649]/30 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                   >
                     {loading ? (

@@ -439,6 +439,19 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // --- GDPR CONSENT LOGS (immutable) ---
+    match /consent_logs/{logId} {
+      // Parents read own, admins read all
+      allow read: if isAdmin() ||
+        (isParent() && resource.data.parentId == request.auth.uid);
+      // Parents create for themselves only
+      allow create: if isParent() &&
+        request.resource.data.parentId == request.auth.uid;
+      // НИКОЙ не може да редактира или трие — append-only
+      allow update: if false;
+      allow delete: if false;
+    }
+
     // --- RATE LIMITS (Cloud Functions only) ---
     match /_rateLimits/{docId} {
       allow read, write: if false; // Only accessible by Cloud Functions (Admin SDK)

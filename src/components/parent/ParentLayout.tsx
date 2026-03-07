@@ -31,6 +31,7 @@ import {
   AlertCircle,
   QrCode,
   Video,
+  Shield,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useStudents } from '@/hooks/useStudents'
@@ -46,9 +47,27 @@ import SvetlinkiBackground from './SvetlinkiBackground'
 import { ParentHomeSkeleton } from '@/components/ui/Skeleton'
 import { NotesSheet } from './ui'
 import ParentSettingsSheet from './ParentSettingsSheet'
-import { doc, updateDoc, serverTimestamp } from 'firebase/firestore'
+import {
+  doc,
+  updateDoc,
+  serverTimestamp,
+  onSnapshot,
+  addDoc,
+  collection,
+  query,
+  where,
+  orderBy,
+} from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { COLLECTIONS } from '@/lib/collections'
+import type { ConsentLog, ConsentPurpose } from '@/types'
+import { getChildrenWithoutConsent } from '@/utils/consent'
+import toast from 'react-hot-toast'
+import {
+  PRIVACY_POLICY_VERSION,
+  CONSENT_PURPOSE_LABELS,
+  CONSENT_PURPOSES,
+} from '@/constants/privacy'
 
 type NavItem = 'home' | 'history' | 'chat' | 'profile'
 
@@ -240,6 +259,78 @@ export default function ParentLayout() {
   const [historyTab, setHistoryTab] = useState<'payments' | 'tokens'>('payments')
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null)
   const [notesMarkedAsRead, setNotesMarkedAsRead] = useState(false) // Optimistic UI for notes badge
+
+  // GDPR Consent state
+  const [consentLogs, setConsentLogs] = useState<ConsentLog[]>([])
+  const [consentBannerConsents, setConsentBannerConsents] = useState({
+    enrollment: false,
+    payments: false,
+    communication: false,
+    gamification: false,
+  })
+  const [submittingConsent, setSubmittingConsent] = useState(false)
+
+  // GDPR Consent logs listener
+  useEffect(() => {
+    if (!user?.uid) {
+      return
+    }
+    const q = query(
+      collection(db, COLLECTIONS.CONSENT_LOGS),
+      where('parentId', '==', user.uid),
+      orderBy('createdAt', 'asc')
+    )
+    return onSnapshot(q, (snap) => {
+      setConsentLogs(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as ConsentLog))
+    })
+  }, [user?.uid])
+
+  const childrenWithoutConsent = getChildrenWithoutConsent(
+    consentLogs,
+    children.map((c) => c.id)
+  )
+
+  const allBannerMandatory =
+    consentBannerConsents.enrollment &&
+    consentBannerConsents.payments &&
+    consentBannerConsents.communication
+
+  const handleConsentBannerSubmit = async () => {
+    if (!user?.uid || !allBannerMandatory) {
+      return
+    }
+    setSubmittingConsent(true)
+    try {
+      const purposes: ConsentPurpose[] = [
+        ...(consentBannerConsents.enrollment ? (['enrollment'] as const) : []),
+        ...(consentBannerConsents.payments ? (['payments'] as const) : []),
+        ...(consentBannerConsents.communication ? (['communication'] as const) : []),
+        ...(consentBannerConsents.gamification ? (['gamification'] as const) : []),
+      ]
+      for (const sid of childrenWithoutConsent) {
+        await addDoc(collection(db, COLLECTIONS.CONSENT_LOGS), {
+          parentId: user.uid,
+          studentId: sid,
+          action: 'grant',
+          purposes,
+          policyVersion: PRIVACY_POLICY_VERSION,
+          method: 'digital',
+          createdAt: serverTimestamp(),
+        })
+      }
+      toast.success('Съгласието е записано успешно')
+      setConsentBannerConsents({
+        enrollment: false,
+        payments: false,
+        communication: false,
+        gamification: false,
+      })
+    } catch {
+      toast.error('Грешка при записване на съгласието')
+    } finally {
+      setSubmittingConsent(false)
+    }
+  }
 
   // Set initial selected child when data loads
   useEffect(() => {
@@ -628,6 +719,68 @@ export default function ParentLayout() {
           </button>
         </div>
       </header>
+
+      {/* GDPR Retroactive Consent Banner */}
+      {!childrenLoading && childrenWithoutConsent.length > 0 && (
+        <div className="mx-4 mt-2 p-4 bg-amber-500/20 border border-amber-500/30 rounded-2xl z-20 relative">
+          <div className="flex items-center gap-2 mb-2">
+            <Shield className="w-5 h-5 text-amber-400" />
+            <span className="text-white font-bold text-sm">Необходимо е вашето съгласие</span>
+          </div>
+          <p className="text-white/70 text-xs mb-3">
+            За да продължим да обработваме данните на вашето дете съгласно ЗЗЛД чл.25в, моля
+            потвърдете съгласието си.
+          </p>
+          <div className="space-y-2 mb-3">
+            {CONSENT_PURPOSES.MANDATORY.map((purpose) => (
+              <label key={purpose} className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={consentBannerConsents[purpose]}
+                  onChange={(e) =>
+                    setConsentBannerConsents((prev) => ({ ...prev, [purpose]: e.target.checked }))
+                  }
+                  className="w-4 h-4 rounded accent-[#FDD649]"
+                />
+                <span className="text-xs text-white/80">{CONSENT_PURPOSE_LABELS[purpose]}</span>
+              </label>
+            ))}
+            {CONSENT_PURPOSES.OPTIONAL.map((purpose) => (
+              <label key={purpose} className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={consentBannerConsents[purpose]}
+                  onChange={(e) =>
+                    setConsentBannerConsents((prev) => ({ ...prev, [purpose]: e.target.checked }))
+                  }
+                  className="w-4 h-4 rounded accent-[#FDD649]"
+                />
+                <span className="text-xs text-white/80">
+                  {CONSENT_PURPOSE_LABELS[purpose]}{' '}
+                  <span className="text-white/40">(по избор)</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <div className="flex items-center justify-between">
+            <a
+              href="/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-[#FDD649] hover:underline"
+            >
+              Политика за поверителност
+            </a>
+            <button
+              onClick={handleConsentBannerSubmit}
+              disabled={!allBannerMandatory || submittingConsent}
+              className="px-4 py-2 bg-[#FDD649] text-[#1A254F] text-sm font-bold rounded-xl disabled:opacity-50 transition"
+            >
+              {submittingConsent ? 'Записване...' : 'Приемам'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Main Content */}
       <main className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar px-4 pt-4 pb-28 z-10 relative">

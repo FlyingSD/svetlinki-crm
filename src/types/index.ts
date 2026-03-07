@@ -984,3 +984,18 @@ export interface GdprDeleteResult {
   summary: Record<string, number>
   errors: string[]
 }
+
+// GDPR Consent (чл.7 — доказуемост на съгласие)
+export type ConsentPurpose = 'enrollment' | 'payments' | 'communication' | 'gamification'
+export type ConsentAction = 'grant' | 'withdraw'
+
+export interface ConsentLog {
+  id: string
+  parentId: string
+  studentId: string
+  action: ConsentAction
+  purposes: ConsentPurpose[]
+  policyVersion: string
+  method: 'digital'
+  createdAt: Date | Timestamp
+}

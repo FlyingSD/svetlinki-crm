@@ -3,24 +3,21 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
 
-    // Helper functions
+    // Helper functions — use custom claims (same as firestore.rules, zero Firestore reads)
     function isAuthenticated() {
       return request.auth != null;
     }
 
     function isAdmin() {
-      return isAuthenticated() &&
-        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      return isAuthenticated() && request.auth.token.role == 'admin';
     }
 
     function isTeacher() {
-      return isAuthenticated() &&
-        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'teacher';
+      return isAuthenticated() && request.auth.token.role == 'teacher';
     }
 
     function isParent() {
-      return isAuthenticated() &&
-        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'parent';
+      return isAuthenticated() && request.auth.token.role == 'parent';
     }
 
     function isAdminOrTeacher() {

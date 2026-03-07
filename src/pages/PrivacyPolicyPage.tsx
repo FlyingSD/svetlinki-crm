@@ -7,8 +7,9 @@
 
 import { Shield, ArrowLeft } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { PRIVACY_POLICY_VERSION } from '@/constants/privacy'
 
-const LAST_UPDATED = '06.03.2026'
+const LAST_UPDATED = PRIVACY_POLICY_VERSION
 
 export default function PrivacyPolicyPage() {
   return (

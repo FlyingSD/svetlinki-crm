@@ -102,6 +102,10 @@ export const QUERY_KEYS = {
   pendingDeletionRequests: ['deletionRequests', 'pending'] as const,
   myDeletionRequests: (parentId: string) => ['deletionRequests', 'mine', parentId] as const,
 
+  // GDPR Consent Logs
+  consentLogs: ['consentLogs'] as const,
+  consentLogsByParent: (parentId: string) => ['consentLogs', 'byParent', parentId] as const,
+
   // Video Access System
   videos: ['videos'] as const,
   video: (id: string) => ['video', id] as const,

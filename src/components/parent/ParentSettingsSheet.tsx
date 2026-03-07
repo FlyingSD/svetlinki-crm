@@ -20,13 +20,31 @@ import {
   ChevronRight,
   LogOut,
   FileDown,
+  Shield,
 } from 'lucide-react'
+import {
+  onSnapshot,
+  addDoc,
+  collection,
+  query,
+  where,
+  orderBy,
+  serverTimestamp,
+} from 'firebase/firestore'
+import { db } from '@/lib/firebase'
+import { COLLECTIONS } from '@/lib/collections'
 import { useAuth } from '@/hooks/useAuth'
 import { useChildDataExport } from '@/hooks/useChildDataExport'
 import { useRequestDeletion, useMyDeletionRequests } from '@/hooks/useDeletionRequests'
-import type { Student } from '@/types'
+import type { Student, ConsentLog, ConsentPurpose } from '@/types'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
+import { getActiveConsents } from '@/utils/consent'
+import {
+  CONSENT_PURPOSE_LABELS,
+  CONSENT_PURPOSES,
+  PRIVACY_POLICY_VERSION,
+} from '@/constants/privacy'
 
 type SettingsTab = 'profile' | 'security'
 
@@ -65,6 +83,10 @@ export default function ParentSettingsSheet({
   const [showNewPassword, setShowNewPassword] = useState(false)
   const [isChangingPassword, setIsChangingPassword] = useState(false)
 
+  // GDPR Consent state
+  const [consentLogs, setConsentLogs] = useState<ConsentLog[]>([])
+  const [togglingConsent, setTogglingConsent] = useState(false)
+
   // Delete account state
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [deletePassword, setDeletePassword] = useState('')
@@ -91,6 +113,21 @@ export default function ParentSettingsSheet({
       setDeletePassword('')
     }
   }, [isOpen])
+
+  // GDPR Consent logs listener
+  useEffect(() => {
+    if (!user?.uid) {
+      return
+    }
+    const q = query(
+      collection(db, COLLECTIONS.CONSENT_LOGS),
+      where('parentId', '==', user.uid),
+      orderBy('createdAt', 'asc')
+    )
+    return onSnapshot(q, (snap) => {
+      setConsentLogs(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as ConsentLog))
+    })
+  }, [user?.uid])
 
   const handleSaveProfile = async () => {
     if (!name.trim()) {
@@ -484,6 +521,103 @@ export default function ParentSettingsSheet({
                   <div className="text-sm text-white/50">Излезте от профила си</div>
                 </div>
               </button>
+
+              {/* GDPR Consent Management */}
+              {linkedChildren.length > 0 && (
+                <div className="p-4 bg-white/5 rounded-2xl border border-white/10">
+                  <h3 className="text-sm font-bold text-white/50 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <Shield className="w-4 h-4 text-[#FDD649]" />
+                    Съгласия (GDPR)
+                  </h3>
+                  <div className="space-y-4">
+                    {linkedChildren.map((child) => {
+                      const activeConsents = getActiveConsents(consentLogs, child.id)
+                      const hasGamification = activeConsents.has('gamification')
+
+                      const handleToggleGamification = async () => {
+                        if (!user) {
+                          return
+                        }
+                        setTogglingConsent(true)
+                        try {
+                          await addDoc(collection(db, COLLECTIONS.CONSENT_LOGS), {
+                            parentId: user.uid,
+                            studentId: child.id,
+                            action: hasGamification ? 'withdraw' : 'grant',
+                            purposes: ['gamification'] as ConsentPurpose[],
+                            policyVersion: PRIVACY_POLICY_VERSION,
+                            method: 'digital',
+                            createdAt: serverTimestamp(),
+                          })
+                          toast.success(
+                            hasGamification
+                              ? 'Съгласието за геймификация е оттеглено'
+                              : 'Съгласието за геймификация е дадено'
+                          )
+                        } catch {
+                          toast.error('Грешка при промяна на съгласието')
+                        } finally {
+                          setTogglingConsent(false)
+                        }
+                      }
+
+                      return (
+                        <div key={child.id} className="p-3 bg-white/5 rounded-xl space-y-2">
+                          <p className="text-white font-medium text-sm">{child.name}</p>
+
+                          {/* Mandatory consents - read-only badges */}
+                          <div className="flex flex-wrap gap-1.5">
+                            {CONSENT_PURPOSES.MANDATORY.map((purpose) => (
+                              <span
+                                key={purpose}
+                                className={`text-xs px-2 py-1 rounded-lg ${
+                                  activeConsents.has(purpose)
+                                    ? 'bg-green-500/20 text-green-400'
+                                    : 'bg-white/10 text-white/40'
+                                }`}
+                              >
+                                {CONSENT_PURPOSE_LABELS[purpose]}{' '}
+                                {activeConsents.has(purpose) ? '✓' : '—'}
+                              </span>
+                            ))}
+                          </div>
+
+                          {/* Gamification toggle */}
+                          <div className="flex items-center justify-between pt-1">
+                            <span className="text-xs text-white/60">
+                              {CONSENT_PURPOSE_LABELS.gamification}
+                            </span>
+                            <button
+                              onClick={handleToggleGamification}
+                              disabled={togglingConsent}
+                              className={`relative w-11 h-6 rounded-full transition-colors ${
+                                hasGamification ? 'bg-green-500' : 'bg-white/20'
+                              }`}
+                            >
+                              <span
+                                className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                                  hasGamification ? 'translate-x-5' : 'translate-x-0'
+                                }`}
+                              />
+                            </button>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                  <p className="text-white/40 text-xs mt-3">
+                    За оттегляне на задължителни съгласия, поискайте изтриване на данните на детето.
+                  </p>
+                  <a
+                    href="/privacy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block text-xs text-[#FDD649] hover:underline mt-2"
+                  >
+                    Политика за поверителност
+                  </a>
+                </div>
+              )}
 
               {/* GDPR Data Deletion Request */}
               {linkedChildren.length > 0 && (

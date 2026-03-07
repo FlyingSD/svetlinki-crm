@@ -62,6 +62,7 @@ export const COLLECTIONS = {
 
   // GDPR
   DELETION_REQUESTS: 'deletion_requests', // 🔒 GDPR чл.17 заявки за изтриване
+  CONSENT_LOGS: 'consent_logs', // 🔒 GDPR чл.7(1) лог на съгласия
 
   // Video Access System
   VIDEOS: 'videos', // 📹 Video content (YouTube hosted)
