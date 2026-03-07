@@ -1053,6 +1053,7 @@ async function createNotification(params: {
   priority: 'low' | 'medium' | 'high' | 'critical'
   referenceType?: string
   referenceId?: string
+  reminderKey?: string
   channels?: { push: boolean; email: boolean; inApp: boolean }
 }): Promise<string> {
   const notificationRef = admin.firestore().collection('notifications').doc()
@@ -1095,6 +1096,7 @@ async function createNotification(params: {
 
   await notificationRef.set({
     ...params,
+    reminderKey: params.reminderKey || params.referenceId || null,
     isRead: false,
     channels: {
       inApp: params.channels?.inApp ?? true,
@@ -1110,11 +1112,12 @@ async function createNotification(params: {
 
 /**
  * Check if a reminder was already sent recently (within 24 hours)
+ * Uses reminderKey field for deduplication (falls back to referenceId for backwards compat)
  */
 async function wasReminderSentRecently(
   userId: string,
   type: string,
-  referenceId: string,
+  reminderKey: string,
   withinHours: number = 24
 ): Promise<boolean> {
   const cutoffTime = new Date()
@@ -1125,7 +1128,7 @@ async function wasReminderSentRecently(
     .collection('notifications')
     .where('userId', '==', userId)
     .where('type', '==', type)
-    .where('referenceId', '==', referenceId)
+    .where('reminderKey', '==', reminderKey)
     .where('createdAt', '>=', cutoffTime)
     .limit(1)
     .get()
@@ -1248,6 +1251,7 @@ export const processReminders = functions
                 priority: 'medium',
                 referenceType: 'group',
                 referenceId: groupDoc.id,
+                reminderKey,
               })
               stats.lessons++
               functions.logger.info(`Lesson reminder sent: ${group.name} at ${slotTime}`)
@@ -1290,6 +1294,7 @@ export const processReminders = functions
                       priority: 'medium',
                       referenceType: 'group',
                       referenceId: groupDoc.id,
+                      reminderKey: parentReminderKey,
                     })
                     stats.lessons++
                   } catch (err) {
@@ -1371,6 +1376,7 @@ export const processReminders = functions
                       priority: 'low',
                       referenceType: 'group',
                       referenceId: groupDoc.id,
+                      reminderKey: parentReminderKey,
                     })
                     stats.lessons++
                   } catch (err) {
@@ -1448,6 +1454,7 @@ export const processReminders = functions
                       priority: 'medium',
                       referenceType: 'group',
                       referenceId: groupDoc.id,
+                      reminderKey: parentReminderKey,
                     })
                     stats.lessons++
                   } catch (err) {
@@ -1558,6 +1565,7 @@ export const processReminders = functions
               priority: daysUntilDue <= 1 ? 'high' : 'medium',
               referenceType: 'student',
               referenceId: studentDoc.id,
+              reminderKey,
             })
             stats.payments++
           } catch (err) {
@@ -1587,6 +1595,7 @@ export const processReminders = functions
               priority: daysUntilDue <= 1 ? 'high' : 'medium',
               referenceType: 'student',
               referenceId: studentDoc.id,
+              reminderKey,
             })
             stats.payments++
           } catch (err) {
@@ -1696,6 +1705,7 @@ export const processReminders = functions
                 priority: rendered.priority,
                 referenceType: 'student',
                 referenceId: studentDoc.id,
+                reminderKey,
                 channels: rendered.channels,
               })
               stats.payments++
@@ -1847,6 +1857,7 @@ export const triggerRemindersManually = functions
               priority: 'medium',
               referenceType: 'group',
               referenceId: groupDoc.id,
+              reminderKey,
             })
             stats.lessons++
           } catch (err) {
@@ -2862,6 +2873,7 @@ export const processDailyHomeworkSummary = functions
               priority: 'low',
               referenceType: 'student',
               referenceId: studentId,
+              reminderKey: `${studentId}-${now.toISOString().split('T')[0]}`,
             })
             sentCount++
           } catch (err) {
