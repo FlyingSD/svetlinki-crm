@@ -1112,7 +1112,7 @@ async function createNotification(params: {
 
 /**
  * Check if a reminder was already sent recently (within 24 hours)
- * Uses reminderKey field for deduplication (falls back to referenceId for backwards compat)
+ * Uses reminderKey field for deduplication, falls back to referenceId for old notifications
  */
 async function wasReminderSentRecently(
   userId: string,
@@ -1123,7 +1123,8 @@ async function wasReminderSentRecently(
   const cutoffTime = new Date()
   cutoffTime.setHours(cutoffTime.getHours() - withinHours)
 
-  const existing = await admin
+  // Primary: check by reminderKey (new notifications)
+  const byKey = await admin
     .firestore()
     .collection('notifications')
     .where('userId', '==', userId)
@@ -1133,7 +1134,26 @@ async function wasReminderSentRecently(
     .limit(1)
     .get()
 
-  return !existing.empty
+  if (!byKey.empty) return true
+
+  // Fallback: check by referenceId for old notifications without reminderKey
+  // Extract the base referenceId (before the first dash-separated suffix like "-payment_reminder_3days")
+  const baseRefId = reminderKey.split('-')[0]
+  if (baseRefId && baseRefId !== reminderKey) {
+    const byRef = await admin
+      .firestore()
+      .collection('notifications')
+      .where('userId', '==', userId)
+      .where('type', '==', type)
+      .where('referenceId', '==', baseRefId)
+      .where('createdAt', '>=', cutoffTime)
+      .limit(1)
+      .get()
+
+    if (!byRef.empty) return true
+  }
+
+  return false
 }
 
 /**
