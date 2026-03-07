@@ -70,9 +70,10 @@ export default function AttendancePage() {
   const [isStudentModalOpen, setIsStudentModalOpen] = useState(false)
   const [viewingStudent, setViewingStudent] = useState<Student | null>(null)
 
-  // Pull-to-refresh
+  // Pull-to-refresh — reset pagination to force fresh data load
   const handleRefresh = useCallback(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 800))
+    setLimit(PAGE_SIZE)
+    await new Promise((resolve) => setTimeout(resolve, 500))
   }, [])
 
   const { containerRef, pullProgress, isRefreshing, pullDistance } = usePullToRefresh({

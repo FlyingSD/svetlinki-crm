@@ -494,11 +494,12 @@ export default function GroupsPage() {
                             Присъствие
                           </button>
                           <button
-                            onClick={() => {}}
-                            className="w-full px-4 py-2.5 text-left text-gray-900 hover:bg-cream-100 flex items-center gap-3 transition"
+                            disabled
+                            className="w-full px-4 py-2.5 text-left text-gray-400 cursor-not-allowed flex items-center gap-3 transition"
+                            title="Скоро"
                           >
-                            <FileText className="w-4 h-4 text-purple-400" />
-                            Отчет
+                            <FileText className="w-4 h-4 text-gray-300" />
+                            Отчет (скоро)
                           </button>
                           {isAdmin && (
                             <>

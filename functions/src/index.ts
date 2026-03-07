@@ -31,7 +31,7 @@ import { renderNotificationFromTemplate } from './templateHelper'
 import { checkRateLimit, cleanupRateLimits } from './rateLimiter'
 
 // 🔒 GDPR: Hard delete (чл.17 Right to Erasure)
-import { gdprHardDeleteStudent } from './gdprHardDelete'
+import { gdprHardDeleteStudent, executeHardDelete } from './gdprHardDelete'
 
 admin.initializeApp()
 
@@ -3380,6 +3380,46 @@ export const dataRetentionCleanup = functions
       functions.logger.info(`Deleted ${oldErrors.size} system_errors older than 1 year`)
     }
 
+    // 3. GDPR чл.5(1)(д): Hard-delete soft-deleted students older than 90 days
+    const ninetyDaysAgo = new Date(now)
+    ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90)
+    const retentionCutoff = admin.firestore.Timestamp.fromDate(ninetyDaysAgo)
+
+    const expiredStudents = await db
+      .collection('students')
+      .where('isDeleted', '==', true)
+      .where('deletedAt', '<', retentionCutoff)
+      .limit(10) // Process in small batches to avoid timeout
+      .get()
+
+    let hardDeletedCount = 0
+    const hardDeleteErrors: string[] = []
+
+    for (const studentDoc of expiredStudents.docs) {
+      try {
+        const result = await executeHardDelete(db, studentDoc.id, 'system:dataRetentionCleanup')
+        if (result.success) {
+          hardDeletedCount++
+        } else {
+          hardDeleteErrors.push(`${studentDoc.id}: ${result.errors.join(', ')}`)
+        }
+      } catch (error) {
+        hardDeleteErrors.push(
+          `${studentDoc.id}: ${error instanceof Error ? error.message : String(error)}`
+        )
+      }
+    }
+
+    if (hardDeletedCount > 0) {
+      functions.logger.info(
+        `GDPR retention: hard-deleted ${hardDeletedCount} students (soft-deleted > 90 days)`
+      )
+    }
+    if (hardDeleteErrors.length > 0) {
+      functions.logger.warn('GDPR retention errors:', hardDeleteErrors)
+    }
+
+    totalDeleted += hardDeletedCount
     functions.logger.info(`Data retention cleanup completed: ${totalDeleted} total entries deleted`)
     return null
   })

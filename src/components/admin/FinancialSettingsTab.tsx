@@ -322,7 +322,7 @@ export default function FinancialSettingsTab() {
 
       if (result.errors.length > 0) {
         toast.error(`⚠️ ${result.errors.length} грешки при почистване`)
-        console.error('Cleanup errors:', result.errors)
+        console.error(`Cleanup completed with ${result.errors.length} errors`)
       }
 
       // Reload page to show updated data

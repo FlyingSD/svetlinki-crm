@@ -89,7 +89,7 @@ async function deleteQueryDocs(
 /**
  * Core GDPR hard delete logic
  */
-async function executeHardDelete(
+export async function executeHardDelete(
   db: admin.firestore.Firestore,
   studentId: string,
   adminUid: string,
