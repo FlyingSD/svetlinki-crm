@@ -155,7 +155,9 @@ export default function PrivacyPolicyPage() {
                     </td>
                   </tr>
                   <tr>
-                    <td className="p-3 border border-gray-200">Обработка на плащания и фактури</td>
+                    <td className="p-3 border border-gray-200">
+                      Проследяване и напомняне за такси
+                    </td>
                     <td className="p-3 border border-gray-200">
                       Изпълнение на договор (чл.6(1)(б)) + правно задължение (чл.6(1)(в)) — Закон за
                       счетоводството
@@ -209,8 +211,28 @@ export default function PrivacyPolicyPage() {
               упражняващия родителските права родител или настойник.
             </p>
             <p className="mt-2">
-              Съгласието може да бъде оттеглено по всяко време. Оттеглянето не засяга
-              законосъобразността на обработването, извършено преди това.
+              При регистрация в Родителския портал се изисква изрично съгласие за всяка цел на
+              обработка. Съгласието се записва в електронен регистър с дата, версия на политиката и
+              конкретните цели.
+            </p>
+            <h3 className="font-semibold text-gray-800 mt-4 mb-2">Задължителни съгласия</h3>
+            <ul className="list-disc pl-6 space-y-1">
+              <li>Записване и управление на обучението</li>
+              <li>Проследяване и напомняне за такси</li>
+              <li>Комуникация с родителя</li>
+            </ul>
+            <h3 className="font-semibold text-gray-800 mt-4 mb-2">По избор</h3>
+            <ul className="list-disc pl-6 space-y-1">
+              <li>
+                Геймификация (точки, награди, класации) — може да се включи/изключи по всяко време
+              </li>
+            </ul>
+            <h3 className="font-semibold text-gray-800 mt-4 mb-2">Оттегляне на съгласие</h3>
+            <p>
+              Съгласието за геймификация може да се оттегли по всяко време от Настройки → Сигурност
+              → Съгласия. За оттегляне на задължителните съгласия е необходимо да подадете заявка за
+              изтриване на данните на детето (чл.17 GDPR). Оттеглянето не засяга законосъобразността
+              на обработването, извършено преди това.
             </p>
           </section>
 
@@ -315,6 +337,23 @@ export default function PrivacyPolicyPage() {
                       Soft delete → hard delete при заявка
                     </td>
                   </tr>
+                  <tr>
+                    <td className="p-3 border border-gray-200">Регистър на съгласията</td>
+                    <td className="p-3 border border-gray-200">Безсрочно</td>
+                    <td className="p-3 border border-gray-200">
+                      GDPR чл.7(1) — доказуемост на съгласие
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="p-3 border border-gray-200">Журнал на действията</td>
+                    <td className="p-3 border border-gray-200">3 години</td>
+                    <td className="p-3 border border-gray-200">Автоматично изтриване</td>
+                  </tr>
+                  <tr>
+                    <td className="p-3 border border-gray-200">Системни грешки</td>
+                    <td className="p-3 border border-gray-200">1 година</td>
+                    <td className="p-3 border border-gray-200">Автоматично изтриване</td>
+                  </tr>
                 </tbody>
               </table>
             </div>
@@ -353,8 +392,9 @@ export default function PrivacyPolicyPage() {
                 легитимен интерес.
               </li>
               <li>
-                <strong>Оттегляне на съгласие (чл.7(3)):</strong> По всяко време, без последици за
-                вече извършена обработка.
+                <strong>Оттегляне на съгласие (чл.7(3)):</strong> По всяко време от Настройки →
+                Сигурност → Съгласия. Геймификацията може да се изключи с превключвател. За
+                задължителните съгласия — чрез заявка за изтриване на данните.
               </li>
             </ul>
           </section>
@@ -367,7 +407,10 @@ export default function PrivacyPolicyPage() {
               <li>Ролеви контрол на достъпа (администратор / учител / родител)</li>
               <li>Родител вижда данни само за своите деца (Firestore Security Rules)</li>
               <li>Защита от XSS, CSRF и инжекции</li>
-              <li>Security headers: HSTS, X-Frame-Options (DENY), X-Content-Type-Options</li>
+              <li>
+                Security headers: HSTS, X-Frame-Options (DENY), X-Content-Type-Options,
+                Content-Security-Policy (CSP), Referrer-Policy
+              </li>
               <li>Rate limiting на чувствителни операции</li>
               <li>Автентикация чрез Firebase Auth с custom claims</li>
             </ul>
