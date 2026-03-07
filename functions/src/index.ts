@@ -3320,3 +3320,66 @@ export const cleanupExpiredPasswordResetTokens = functions
 
     return null
   })
+
+// ============================================================================
+// SCHEDULED - Data Retention Cleanup (GDPR чл.5(1)(д))
+// ============================================================================
+
+/**
+ * Automatically delete old logs per Data Retention Policy:
+ * - activity_logs: older than 3 years
+ * - system_errors: older than 1 year
+ *
+ * Runs on the 1st of every month at 4 AM Sofia time.
+ * consent_logs are NEVER deleted (GDPR чл.7(1) — доказуемост).
+ */
+export const dataRetentionCleanup = functions
+  .region('europe-west1')
+  .pubsub.schedule('0 4 1 * *')
+  .timeZone('Europe/Sofia')
+  .onRun(async () => {
+    const db = admin.firestore()
+    const now = new Date()
+    let totalDeleted = 0
+
+    // 1. activity_logs older than 3 years
+    const threeYearsAgo = new Date(now)
+    threeYearsAgo.setFullYear(threeYearsAgo.getFullYear() - 3)
+    const activityCutoff = admin.firestore.Timestamp.fromDate(threeYearsAgo)
+
+    const oldActivityLogs = await db
+      .collection('activity_logs')
+      .where('timestamp', '<', activityCutoff)
+      .limit(500)
+      .get()
+
+    if (!oldActivityLogs.empty) {
+      const batch = db.batch()
+      oldActivityLogs.docs.forEach((doc) => batch.delete(doc.ref))
+      await batch.commit()
+      totalDeleted += oldActivityLogs.size
+      functions.logger.info(`Deleted ${oldActivityLogs.size} activity_logs older than 3 years`)
+    }
+
+    // 2. system_errors older than 1 year
+    const oneYearAgo = new Date(now)
+    oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1)
+    const errorCutoff = admin.firestore.Timestamp.fromDate(oneYearAgo)
+
+    const oldErrors = await db
+      .collection('system_errors')
+      .where('timestamp', '<', errorCutoff)
+      .limit(500)
+      .get()
+
+    if (!oldErrors.empty) {
+      const batch = db.batch()
+      oldErrors.docs.forEach((doc) => batch.delete(doc.ref))
+      await batch.commit()
+      totalDeleted += oldErrors.size
+      functions.logger.info(`Deleted ${oldErrors.size} system_errors older than 1 year`)
+    }
+
+    functions.logger.info(`Data retention cleanup completed: ${totalDeleted} total entries deleted`)
+    return null
+  })
