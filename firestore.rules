@@ -86,12 +86,11 @@ service cloud.firestore {
     match /students/{studentId} {
       // Admin/Teacher: read all students (teachers need visibility for substitution)
       allow read: if isAdminOrTeacher();
-      // Parent get (single doc by ID): allowed if parent is in student's parentIds (own child)
-      // Also allows get when student has studentCode (needed for QR linking flow)
-      // Risk is minimal: parent would need to know the auto-generated Firestore document ID
+      // Parent get (single doc by ID): ONLY own children (pen test fix — was IDOR via studentCode != null)
+      // QR linking flow migrated to Cloud Function (lookupStudentByCode)
       allow get: if isParent() &&
-                    ((resource.data.parentIds != null && request.auth.uid in resource.data.parentIds) ||
-                     resource.data.studentCode != null);
+                    resource.data.parentIds != null &&
+                    request.auth.uid in resource.data.parentIds;
       // Parent list (query): ONLY own children - parent must be in student's parentIds
       // NOTE: This blocks the linking flow query (where studentCode == X).
       // LinkStudentPage.tsx should be migrated to use a Cloud Function for student lookup by code.

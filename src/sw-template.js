@@ -104,12 +104,13 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // Skip Firebase API calls (always fresh)
+  // Skip Firebase API calls and external font/asset CDNs (always fresh)
   if (
     url.hostname.includes('firebaseio.com') ||
     url.hostname.includes('firestore.googleapis.com') ||
     url.hostname.includes('googleapis.com') ||
-    url.hostname.includes('fcm.googleapis.com')
+    url.hostname.includes('fcm.googleapis.com') ||
+    url.hostname.includes('gstatic.com')
   ) {
     return
   }
