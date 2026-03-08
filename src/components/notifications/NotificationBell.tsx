@@ -134,14 +134,16 @@ export default function NotificationBell({
                   <Check className="w-3.5 h-3.5 text-green-600" />
                 </button>
               )}
-              <Link
-                to="/test-notifications"
-                className="p-1 hover:bg-gray-200 rounded transition-colors"
-                title="Тест на известията"
-                onClick={() => setIsOpen(false)}
-              >
-                <Settings className="w-3.5 h-3.5 text-gray-500" />
-              </Link>
+              {import.meta.env.DEV && (
+                <Link
+                  to="/test-notifications"
+                  className="p-1 hover:bg-gray-200 rounded transition-colors"
+                  title="Тест на известията"
+                  onClick={() => setIsOpen(false)}
+                >
+                  <Settings className="w-3.5 h-3.5 text-gray-500" />
+                </Link>
+              )}
             </div>
           </div>
 
