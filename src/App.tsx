@@ -14,7 +14,6 @@ import ParentLoginPage from '@/pages/ParentLoginPage'
 import TeacherLoginPage from '@/pages/TeacherLoginPage'
 
 // Lazy load less critical auth pages
-const AdminLoginPage = lazy(() => import('@/pages/AdminLoginPage'))
 const ParentRegisterPage = lazy(() => import('@/pages/ParentRegisterPage'))
 const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage'))
 const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage'))
@@ -114,18 +113,7 @@ export default function App() {
               path="/login/teacher"
               element={!user ? <TeacherLoginPage /> : <Navigate to="/dashboard" replace />}
             />
-            <Route
-              path="/sys"
-              element={
-                !user ? (
-                  <Suspense fallback={<PageLoader />}>
-                    <AdminLoginPage />
-                  </Suspense>
-                ) : (
-                  <Navigate to="/dashboard" replace />
-                )
-              }
-            />
+            {/* /sys removed — admin login is behind hidden gesture on LandingPage */}
             <Route
               path="/register/parent"
               element={

@@ -5,15 +5,17 @@
  * Hidden admin access: double tap on copyright text → /sys
  */
 
-import { useRef } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useRef, useState, Suspense, lazy } from 'react'
+import { Link } from 'react-router-dom'
 import { Users, GraduationCap } from 'lucide-react'
 import SvetlinkiBackground from '@/components/parent/SvetlinkiBackground'
 import PWAInstallPrompt from '@/components/PWAInstallPrompt'
 
+const AdminLoginPage = lazy(() => import('@/pages/AdminLoginPage'))
+
 export default function LandingPage() {
-  const navigate = useNavigate()
   const lastTapRef = useRef<number>(0)
+  const [showAdminLogin, setShowAdminLogin] = useState(false)
 
   // Double tap handler for hidden admin access
   const handleFooterTap = () => {
@@ -21,10 +23,17 @@ export default function LandingPage() {
     const DOUBLE_TAP_DELAY = 400 // ms
 
     if (now - lastTapRef.current < DOUBLE_TAP_DELAY) {
-      // Double tap detected - go to admin
-      navigate('/sys')
+      setShowAdminLogin(true)
     }
     lastTapRef.current = now
+  }
+
+  if (showAdminLogin) {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-cream-50" />}>
+        <AdminLoginPage />
+      </Suspense>
+    )
   }
 
   return (
