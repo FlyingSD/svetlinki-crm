@@ -15,6 +15,7 @@
 
 import * as functions from 'firebase-functions'
 import * as admin from 'firebase-admin'
+import { beforeUserCreated, HttpsError } from 'firebase-functions/v2/identity'
 
 // Import parent notification triggers
 import {
@@ -51,6 +52,40 @@ export { onStudentHomeworkUpdate, onTokenTransaction, onParentNoteAdded }
 
 // Re-export GDPR function
 export { gdprHardDeleteStudent }
+
+// ============================================================================
+// BLOCKING FUNCTION — Prevent unauthorized sign-up (R0 pen test fix)
+// ============================================================================
+
+/**
+ * Blocks account creation unless the email exists in the `parents` collection.
+ *
+ * - Admin SDK operations (createUserByAdmin) do NOT trigger blocking functions,
+ *   so admin/teacher creation is unaffected.
+ * - Only client-side createUserWithEmailAndPassword() is checked.
+ * - Generic error message to avoid information leakage.
+ */
+export const beforecreated = beforeUserCreated({ region: 'europe-west1' }, async (event) => {
+  const email = event.data.email?.toLowerCase().trim()
+
+  if (!email) {
+    throw new HttpsError('invalid-argument', 'Registration is not allowed.')
+  }
+
+  const parentsSnap = await admin
+    .firestore()
+    .collection('parents')
+    .where('email', '==', email)
+    .limit(1)
+    .get()
+
+  if (parentsSnap.empty) {
+    functions.logger.warn(`Blocked sign-up attempt for unregistered email: ${email}`)
+    throw new HttpsError('permission-denied', 'Registration is not allowed.')
+  }
+
+  functions.logger.info(`Allowed parent sign-up for: ${email}`)
+})
 
 // ============================================================================
 // TYPES
