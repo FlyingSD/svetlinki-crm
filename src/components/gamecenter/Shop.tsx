@@ -32,6 +32,7 @@ import {
 import { doc, getDoc } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { useStudents } from '@/hooks/useStudents'
+import { getStudentGroups } from '@/hooks/studentHelpers'
 import { useGroups } from '@/hooks/useGroups'
 import { useSpendTokens } from '@/hooks/useTokenTransactions'
 import { COLLECTIONS, SUBCOLLECTIONS } from '@/lib/collections'
@@ -136,9 +137,9 @@ export default function Shop() {
 
     // Filter by group
     if (selectedGroup === 'individual') {
-      result = result.filter((s) => !s.group || s.group.trim() === '')
+      result = result.filter((s) => getStudentGroups(s).length === 0)
     } else if (selectedGroup !== 'all') {
-      result = result.filter((s) => s.group === selectedGroup)
+      result = result.filter((s) => getStudentGroups(s).includes(selectedGroup))
     }
 
     // Filter by search
@@ -168,7 +169,7 @@ export default function Shop() {
     }
 
     const activeStudents = students.filter((s) => s.status === 'active' && !s.isDeleted)
-    const individualCount = activeStudents.filter((s) => !s.group || s.group.trim() === '').length
+    const individualCount = activeStudents.filter((s) => getStudentGroups(s).length === 0).length
 
     const counts: Record<string, number> = {
       all: activeStudents.length,
@@ -176,7 +177,7 @@ export default function Shop() {
     }
 
     groupNames.forEach((name) => {
-      counts[name] = activeStudents.filter((s) => s.group === name).length
+      counts[name] = activeStudents.filter((s) => getStudentGroups(s).includes(name)).length
     })
 
     return counts

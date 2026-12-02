@@ -17,6 +17,7 @@ import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import PullToRefreshIndicator from '@/components/PullToRefresh'
 import { useHomework, useDeleteHomework, useUpdateHomework } from '@/hooks/useHomework'
 import { useStudents } from '@/hooks/useStudents'
+import { getStudentGroups } from '@/hooks/studentHelpers'
 import { formatDate, timestampToDate } from '@/utils/formatters'
 import { usePagination } from '@/hooks/usePagination'
 import HomeworkModal from '@/components/HomeworkModal'
@@ -126,7 +127,9 @@ export default function HomeworkPage() {
   // ============================================================================
 
   // Get unique groups from students
-  const uniqueGroups = Array.from(new Set(students?.map((s) => s.group).filter(Boolean))).sort()
+  const uniqueGroups = Array.from(
+    new Set(students?.flatMap((s) => getStudentGroups(s)).filter(Boolean))
+  ).sort()
 
   /**
    * Filter homework based on search term, status, and due date

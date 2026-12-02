@@ -30,6 +30,7 @@ import {
   useDeleteVideoFromParent,
 } from '@/hooks/useParents'
 import { useStudents } from '@/hooks/useStudents'
+import { getStudentGroups } from '@/hooks/studentHelpers'
 import { usePayments } from '@/hooks/usePayments'
 import { exportParentsToExcel } from '@/utils/excelExport'
 import { formatDate } from '@/utils/formatters'
@@ -125,7 +126,9 @@ export default function ParentsPage() {
   }, [viewingParent, payments])
 
   // Get unique groups from students
-  const uniqueGroups = Array.from(new Set(students?.map((s) => s.group).filter(Boolean))).sort()
+  const uniqueGroups = Array.from(
+    new Set(students?.flatMap((s) => getStudentGroups(s)).filter(Boolean))
+  ).sort()
 
   // Filter parents
   const filteredParents = parents?.filter((parent) => {

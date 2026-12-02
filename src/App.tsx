@@ -19,10 +19,10 @@ const ParentRegisterPage = lazy(() => import('@/pages/ParentRegisterPage'))
 const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage'))
 const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage'))
 const LinkStudentPage = lazy(() => import('@/pages/LinkStudentPage'))
+const PrivacyPolicyPage = lazy(() => import('@/pages/PrivacyPolicyPage'))
 
 // Lazy load all page components for code splitting
 const DashboardPage = lazy(() => import('@/pages/DashboardPage'))
-// ParentDashboardPage removed - parents use separate portal at /parent
 const StudentsPage = lazy(() => import('@/pages/StudentsPage'))
 const GroupsPage = lazy(() => import('@/pages/GroupsPage'))
 const PaymentsPage = lazy(() => import('@/pages/PaymentsPage'))
@@ -35,9 +35,6 @@ const ExpensesPage = lazy(() => import('@/pages/ExpensesPage'))
 const LabelsManagementPage = lazy(() => import('@/pages/LabelsManagementPage'))
 const AttendancePage = lazy(() => import('@/pages/AttendancePage'))
 const ErrorDashboardPage = lazy(() => import('@/pages/ErrorDashboardPage'))
-// Legacy parent pages - no longer used, redirected to /parent
-// const MyChildrenPage = lazy(() => import('@/pages/MyChildrenPage'))
-// const MyChildDetailPage = lazy(() => import('@/pages/MyChildDetailPage'))
 const HomeworkPage = lazy(() => import('@/pages/HomeworkPage'))
 const AdministrativeSettingsPage = lazy(() => import('@/pages/AdministrativeSettingsPage'))
 const ArchivePage = lazy(() => import('@/pages/ArchivePage'))
@@ -160,6 +157,16 @@ export default function App() {
                 ) : (
                   <Navigate to="/" replace />
                 )
+              }
+            />
+
+            {/* Privacy Policy - public, no auth required */}
+            <Route
+              path="/privacy"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <PrivacyPolicyPage />
+                </Suspense>
               }
             />
 

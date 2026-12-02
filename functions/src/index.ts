@@ -30,6 +30,9 @@ import { renderNotificationFromTemplate } from './templateHelper'
 // 🔒 SECURITY: Rate limiting for DoS protection
 import { checkRateLimit, cleanupRateLimits } from './rateLimiter'
 
+// 🔒 GDPR: Hard delete (чл.17 Right to Erasure)
+import { gdprHardDeleteStudent, executeHardDelete } from './gdprHardDelete'
+
 admin.initializeApp()
 
 // 🔒 SECURITY: HTML-encode strings before inserting into email templates
@@ -45,6 +48,9 @@ function escapeHtml(str: string): string {
 
 // Re-export parent notification functions
 export { onStudentHomeworkUpdate, onTokenTransaction, onParentNoteAdded }
+
+// Re-export GDPR function
+export { gdprHardDeleteStudent }
 
 // ============================================================================
 // TYPES
@@ -75,8 +81,9 @@ export interface SetUserRoleRequest {
  *
  * @security Only runs after Firestore user document is created
  */
-export const onUserCreate = functions.firestore
-  .document('users/{userId}')
+export const onUserCreate = functions
+  .region('europe-west1')
+  .firestore.document('users/{userId}')
   .onCreate(async (snap, context) => {
     const userId = context.params.userId
     const userData = snap.data()
@@ -119,8 +126,9 @@ export const onUserCreate = functions.firestore
  *
  * @security Ensures custom claims stay in sync with Firestore
  */
-export const onUserUpdate = functions.firestore
-  .document('users/{userId}')
+export const onUserUpdate = functions
+  .region('europe-west1')
+  .firestore.document('users/{userId}')
   .onUpdate(async (change, context) => {
     const userId = context.params.userId
     const beforeData = change.before.data()
@@ -750,8 +758,9 @@ async function sendPushNotificationToUser(
  * Sends FCM push notification if push channel is enabled
  * Sends email notification if email channel is enabled
  */
-export const onNotificationCreate = functions.firestore
-  .document('notifications/{notificationId}')
+export const onNotificationCreate = functions
+  .region('europe-west1')
+  .firestore.document('notifications/{notificationId}')
   .onCreate(async (snap, context) => {
     const notificationId = context.params.notificationId
     const notification = snap.data()
@@ -1044,6 +1053,7 @@ async function createNotification(params: {
   priority: 'low' | 'medium' | 'high' | 'critical'
   referenceType?: string
   referenceId?: string
+  reminderKey?: string
   channels?: { push: boolean; email: boolean; inApp: boolean }
 }): Promise<string> {
   const notificationRef = admin.firestore().collection('notifications').doc()
@@ -1086,6 +1096,7 @@ async function createNotification(params: {
 
   await notificationRef.set({
     ...params,
+    reminderKey: params.reminderKey || params.referenceId || null,
     isRead: false,
     channels: {
       inApp: params.channels?.inApp ?? true,
@@ -1101,27 +1112,48 @@ async function createNotification(params: {
 
 /**
  * Check if a reminder was already sent recently (within 24 hours)
+ * Uses reminderKey field for deduplication, falls back to referenceId for old notifications
  */
 async function wasReminderSentRecently(
   userId: string,
   type: string,
-  referenceId: string,
+  reminderKey: string,
   withinHours: number = 24
 ): Promise<boolean> {
   const cutoffTime = new Date()
   cutoffTime.setHours(cutoffTime.getHours() - withinHours)
 
-  const existing = await admin
+  // Primary: check by reminderKey (new notifications)
+  const byKey = await admin
     .firestore()
     .collection('notifications')
     .where('userId', '==', userId)
     .where('type', '==', type)
-    .where('referenceId', '==', referenceId)
+    .where('reminderKey', '==', reminderKey)
     .where('createdAt', '>=', cutoffTime)
     .limit(1)
     .get()
 
-  return !existing.empty
+  if (!byKey.empty) return true
+
+  // Fallback: check by referenceId for old notifications without reminderKey
+  // Extract the base referenceId (before the first dash-separated suffix like "-payment_reminder_3days")
+  const baseRefId = reminderKey.split('-')[0]
+  if (baseRefId && baseRefId !== reminderKey) {
+    const byRef = await admin
+      .firestore()
+      .collection('notifications')
+      .where('userId', '==', userId)
+      .where('type', '==', type)
+      .where('referenceId', '==', baseRefId)
+      .where('createdAt', '>=', cutoffTime)
+      .limit(1)
+      .get()
+
+    if (!byRef.empty) return true
+  }
+
+  return false
 }
 
 /**
@@ -1149,6 +1181,7 @@ function isTemplateEnabled(disabledTemplates: string[], templateKey: string): bo
  * Respects disabledTemplates from system_config/notifications
  */
 export const processReminders = functions
+  .region('europe-west1')
   .runWith({ maxInstances: 1 })
   .pubsub.schedule('every 30 minutes')
   .timeZone('Europe/Sofia')
@@ -1238,6 +1271,7 @@ export const processReminders = functions
                 priority: 'medium',
                 referenceType: 'group',
                 referenceId: groupDoc.id,
+                reminderKey,
               })
               stats.lessons++
               functions.logger.info(`Lesson reminder sent: ${group.name} at ${slotTime}`)
@@ -1280,6 +1314,7 @@ export const processReminders = functions
                       priority: 'medium',
                       referenceType: 'group',
                       referenceId: groupDoc.id,
+                      reminderKey: parentReminderKey,
                     })
                     stats.lessons++
                   } catch (err) {
@@ -1361,6 +1396,7 @@ export const processReminders = functions
                       priority: 'low',
                       referenceType: 'group',
                       referenceId: groupDoc.id,
+                      reminderKey: parentReminderKey,
                     })
                     stats.lessons++
                   } catch (err) {
@@ -1438,6 +1474,7 @@ export const processReminders = functions
                       priority: 'medium',
                       referenceType: 'group',
                       referenceId: groupDoc.id,
+                      reminderKey: parentReminderKey,
                     })
                     stats.lessons++
                   } catch (err) {
@@ -1548,6 +1585,7 @@ export const processReminders = functions
               priority: daysUntilDue <= 1 ? 'high' : 'medium',
               referenceType: 'student',
               referenceId: studentDoc.id,
+              reminderKey,
             })
             stats.payments++
           } catch (err) {
@@ -1577,6 +1615,7 @@ export const processReminders = functions
               priority: daysUntilDue <= 1 ? 'high' : 'medium',
               referenceType: 'student',
               referenceId: studentDoc.id,
+              reminderKey,
             })
             stats.payments++
           } catch (err) {
@@ -1686,6 +1725,7 @@ export const processReminders = functions
                 priority: rendered.priority,
                 referenceType: 'student',
                 referenceId: studentDoc.id,
+                reminderKey,
                 channels: rendered.channels,
               })
               stats.payments++
@@ -1837,6 +1877,7 @@ export const triggerRemindersManually = functions
               priority: 'medium',
               referenceType: 'group',
               referenceId: groupDoc.id,
+              reminderKey,
             })
             stats.lessons++
           } catch (err) {
@@ -1971,8 +2012,9 @@ export const triggerRemindersManually = functions
  * Cloud Function triggered when inventory item is updated
  * Sends notification to admins when stock falls below minimum
  */
-export const onInventoryUpdate = functions.firestore
-  .document('inventory/{itemId}')
+export const onInventoryUpdate = functions
+  .region('europe-west1')
+  .firestore.document('inventory/{itemId}')
   .onUpdate(async (change, context) => {
     const itemId = context.params.itemId
     const before = change.before.data()
@@ -2059,8 +2101,9 @@ export const onInventoryUpdate = functions.firestore
 /**
  * Cloud Function triggered when inventory item is created with low stock
  */
-export const onInventoryCreate = functions.firestore
-  .document('inventory/{itemId}')
+export const onInventoryCreate = functions
+  .region('europe-west1')
+  .firestore.document('inventory/{itemId}')
   .onCreate(async (snap, context) => {
     const itemId = context.params.itemId
     const item = snap.data()
@@ -2132,8 +2175,9 @@ export const onInventoryCreate = functions.firestore
  * Cloud Function triggered when an event is updated
  * Handles rescheduling: cancels old reminders, creates new ones, notifies users
  */
-export const onEventUpdate = functions.firestore
-  .document('events/{eventId}')
+export const onEventUpdate = functions
+  .region('europe-west1')
+  .firestore.document('events/{eventId}')
   .onUpdate(async (change, context) => {
     const eventId = context.params.eventId
     const before = change.before.data()
@@ -2661,8 +2705,9 @@ async function sendDigestToUsers(isWeekly: boolean, types: string[]): Promise<nu
  * Scheduled function to send daily digest
  * Runs every hour and checks if it's time to send
  */
-export const sendDailyDigest = functions.pubsub
-  .schedule('0 * * * *') // Every hour at minute 0
+export const sendDailyDigest = functions
+  .region('europe-west1')
+  .pubsub.schedule('0 * * * *') // Every hour at minute 0
   .timeZone('Europe/Sofia')
   .onRun(async () => {
     const db = admin.firestore()
@@ -2704,8 +2749,9 @@ export const sendDailyDigest = functions.pubsub
  * Scheduled function to send weekly digest
  * Runs every hour and checks if it's the right day/time
  */
-export const sendWeeklyDigest = functions.pubsub
-  .schedule('0 * * * *') // Every hour at minute 0
+export const sendWeeklyDigest = functions
+  .region('europe-west1')
+  .pubsub.schedule('0 * * * *') // Every hour at minute 0
   .timeZone('Europe/Sofia')
   .onRun(async () => {
     const db = admin.firestore()
@@ -2752,8 +2798,9 @@ export const sendWeeklyDigest = functions.pubsub
  * Scheduled function to send daily homework summary to teachers
  * Runs once daily and summarizes all homework logged by parents in the past 24 hours
  */
-export const processDailyHomeworkSummary = functions.pubsub
-  .schedule('0 8 * * *') // Every day at 8:00 AM Sofia time
+export const processDailyHomeworkSummary = functions
+  .region('europe-west1')
+  .pubsub.schedule('0 8 * * *') // Every day at 8:00 AM Sofia time
   .timeZone('Europe/Sofia')
   .onRun(async () => {
     const db = admin.firestore()
@@ -2846,6 +2893,7 @@ export const processDailyHomeworkSummary = functions.pubsub
               priority: 'low',
               referenceType: 'student',
               referenceId: studentId,
+              reminderKey: `${studentId}-${now.toISOString().split('T')[0]}`,
             })
             sentCount++
           } catch (err) {
@@ -2874,8 +2922,9 @@ export const processDailyHomeworkSummary = functions.pubsub
  * Prevents unbounded growth of _rateLimits collection
  * Runs daily at 3 AM Sofia time (low traffic period)
  */
-export const cleanupOldRateLimits = functions.pubsub
-  .schedule('0 3 * * *')
+export const cleanupOldRateLimits = functions
+  .region('europe-west1')
+  .pubsub.schedule('0 3 * * *')
   .timeZone('Europe/Sofia')
   .onRun(async () => {
     try {
@@ -3301,5 +3350,108 @@ export const cleanupExpiredPasswordResetTokens = functions
     await batch.commit()
     functions.logger.info(`Cleaned up ${expiredTokens.size} expired password reset tokens`)
 
+    return null
+  })
+
+// ============================================================================
+// SCHEDULED - Data Retention Cleanup (GDPR чл.5(1)(д))
+// ============================================================================
+
+/**
+ * Automatically delete old logs per Data Retention Policy:
+ * - activity_logs: older than 3 years
+ * - system_errors: older than 1 year
+ *
+ * Runs on the 1st of every month at 4 AM Sofia time.
+ * consent_logs are NEVER deleted (GDPR чл.7(1) — доказуемост).
+ */
+export const dataRetentionCleanup = functions
+  .region('europe-west1')
+  .pubsub.schedule('0 4 1 * *')
+  .timeZone('Europe/Sofia')
+  .onRun(async () => {
+    const db = admin.firestore()
+    const now = new Date()
+    let totalDeleted = 0
+
+    // 1. activity_logs older than 3 years
+    const threeYearsAgo = new Date(now)
+    threeYearsAgo.setFullYear(threeYearsAgo.getFullYear() - 3)
+    const activityCutoff = admin.firestore.Timestamp.fromDate(threeYearsAgo)
+
+    const oldActivityLogs = await db
+      .collection('activity_logs')
+      .where('timestamp', '<', activityCutoff)
+      .limit(500)
+      .get()
+
+    if (!oldActivityLogs.empty) {
+      const batch = db.batch()
+      oldActivityLogs.docs.forEach((doc) => batch.delete(doc.ref))
+      await batch.commit()
+      totalDeleted += oldActivityLogs.size
+      functions.logger.info(`Deleted ${oldActivityLogs.size} activity_logs older than 3 years`)
+    }
+
+    // 2. system_errors older than 1 year
+    const oneYearAgo = new Date(now)
+    oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1)
+    const errorCutoff = admin.firestore.Timestamp.fromDate(oneYearAgo)
+
+    const oldErrors = await db
+      .collection('system_errors')
+      .where('timestamp', '<', errorCutoff)
+      .limit(500)
+      .get()
+
+    if (!oldErrors.empty) {
+      const batch = db.batch()
+      oldErrors.docs.forEach((doc) => batch.delete(doc.ref))
+      await batch.commit()
+      totalDeleted += oldErrors.size
+      functions.logger.info(`Deleted ${oldErrors.size} system_errors older than 1 year`)
+    }
+
+    // 3. GDPR чл.5(1)(д): Hard-delete soft-deleted students older than 90 days
+    const ninetyDaysAgo = new Date(now)
+    ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90)
+    const retentionCutoff = admin.firestore.Timestamp.fromDate(ninetyDaysAgo)
+
+    const expiredStudents = await db
+      .collection('students')
+      .where('isDeleted', '==', true)
+      .where('deletedAt', '<', retentionCutoff)
+      .limit(10) // Process in small batches to avoid timeout
+      .get()
+
+    let hardDeletedCount = 0
+    const hardDeleteErrors: string[] = []
+
+    for (const studentDoc of expiredStudents.docs) {
+      try {
+        const result = await executeHardDelete(db, studentDoc.id, 'system:dataRetentionCleanup')
+        if (result.success) {
+          hardDeletedCount++
+        } else {
+          hardDeleteErrors.push(`${studentDoc.id}: ${result.errors.join(', ')}`)
+        }
+      } catch (error) {
+        hardDeleteErrors.push(
+          `${studentDoc.id}: ${error instanceof Error ? error.message : String(error)}`
+        )
+      }
+    }
+
+    if (hardDeletedCount > 0) {
+      functions.logger.info(
+        `GDPR retention: hard-deleted ${hardDeletedCount} students (soft-deleted > 90 days)`
+      )
+    }
+    if (hardDeleteErrors.length > 0) {
+      functions.logger.warn('GDPR retention errors:', hardDeleteErrors)
+    }
+
+    totalDeleted += hardDeletedCount
+    functions.logger.info(`Data retention cleanup completed: ${totalDeleted} total entries deleted`)
     return null
   })

@@ -233,36 +233,3 @@ export function handleComponentError(
 export function isError(error: unknown): error is Error {
   return error instanceof Error
 }
-
-/**
- * Extract error message from unknown error type
- * Safely handles various error formats
- *
- * @param error - Unknown error value
- * @returns Error message string
- *
- * @example
- * ```ts
- * try {
- *   await operation()
- * } catch (error) {
- *   const message = getErrorString(error)
- *   console.log(message) // Always returns a string
- * }
- * ```
- */
-export function getErrorString(error: unknown): string {
-  if (isError(error)) {
-    return error.message
-  }
-
-  if (typeof error === 'string') {
-    return error
-  }
-
-  if (typeof error === 'object' && error !== null && 'message' in error) {
-    return String((error as any).message)
-  }
-
-  return 'An unknown error occurred'
-}

@@ -107,7 +107,10 @@ export function useFCM(): UseFCMReturn {
         }
 
         unsubscribe = await subscribeToForegroundMessages((payload: MessagePayload) => {
-          // Show toast for foreground notifications
+          // Show toast for foreground notifications (skip on localhost to avoid duplicates)
+          if (window.location.hostname === 'localhost') {
+            return
+          }
           const { title, body } = payload.notification || {}
           if (title) {
             const message = body ? `${title}\n${body}` : title

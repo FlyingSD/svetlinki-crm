@@ -7,7 +7,7 @@
 
 import {
   Student,
-  Payment,
+  StudentPayment,
   Expense,
   Parent,
   Invoice,
@@ -17,6 +17,7 @@ import {
   Group,
 } from '@/types'
 import { formatDate } from './formatters'
+import { getStudentGroups } from '@/hooks/studentHelpers'
 import type ExcelJS from 'exceljs'
 
 /**
@@ -118,7 +119,7 @@ export async function exportStudentsToExcel(students: Student[]) {
   students.forEach((student) => {
     worksheet.addRow({
       name: sanitizeCell(student?.name),
-      group: sanitizeCell(student?.group),
+      group: sanitizeCell(getStudentGroups(student).join(', ') || 'Няма'),
       studyType: sanitizeCell(student?.studyType),
       fee: student?.fee,
       feeEUR: student?.feeEUR,
@@ -132,7 +133,7 @@ export async function exportStudentsToExcel(students: Student[]) {
   await downloadWorkbook(workbook, `Ученици_${formatDate(new Date(), 'yyyy-MM-dd')}.xlsx`)
 }
 
-export async function exportPaymentsToExcel(payments: Payment[]) {
+export async function exportPaymentsToExcel(payments: StudentPayment[]) {
   const workbook = await createWorkbook()
   const worksheet = workbook.addWorksheet('Плащания')
 

@@ -16,6 +16,7 @@ import {
   CalendarDays,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
+import { usePendingDeletionRequests } from '@/hooks/useDeletionRequests'
 import { useStudents, useUpdateStudent } from '@/hooks/useStudents'
 import { usePayments } from '@/hooks/usePayments'
 import { useExpenses } from '@/hooks/useExpenses'
@@ -31,7 +32,7 @@ import type { CalendarEvent } from '@/components/calendar'
 import StudentProfileModal from '@/components/StudentProfileModal'
 import PaymentModal from '@/components/PaymentModal'
 import EventModal from '@/components/EventModal'
-import type { Student, Event, Group } from '@/types'
+import type { Student, ClassEvent, Group } from '@/types'
 import { useMemo, useState } from 'react'
 import { format, getDay } from 'date-fns'
 import toast from 'react-hot-toast'
@@ -64,6 +65,7 @@ const dayIndexToBulgarian: Record<
 export default function DashboardPage() {
   const navigate = useNavigate()
   const { isAdmin, isTeacher, isParent, userData } = useAuth()
+  const { requests: pendingDeletionRequests } = usePendingDeletionRequests()
   const { students } = useStudents()
   const { payments } = usePayments()
   const { expenses } = useExpenses()
@@ -92,7 +94,7 @@ export default function DashboardPage() {
   const [isLessonModalOpen, setIsLessonModalOpen] = useState(false)
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
   const [selectedCalendarEvent, setSelectedCalendarEvent] = useState<CalendarEvent | null>(null)
-  const [editingEvent, setEditingEvent] = useState<Event | null>(null)
+  const [editingEvent, setEditingEvent] = useState<ClassEvent | null>(null)
   const [selectedLessonGroup, setSelectedLessonGroup] = useState<Group | null>(null)
 
   // Handle click on overdue/upcoming payment student
@@ -426,6 +428,23 @@ export default function DashboardPage() {
           <div className="w-64 h-64 bg-purple-300 rounded-full mix-blend-multiply filter blur-xl animate-blob animation-delay-2000 ml-12"></div>
         </div>
       </div>
+
+      {/* GDPR Deletion Requests Banner */}
+      {isAdmin && pendingDeletionRequests.length > 0 && (
+        <Link
+          to="/archive"
+          className="block bg-amber-50 border border-amber-200 rounded-xl p-4 hover:bg-amber-100 transition"
+        >
+          <div className="flex items-center gap-3">
+            <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0" />
+            <p className="text-amber-800 font-medium">
+              Има {pendingDeletionRequests.length} заявк
+              {pendingDeletionRequests.length === 1 ? 'а' : 'и'} за изтриване на данни (GDPR)
+            </p>
+            <ChevronRight className="w-5 h-5 text-amber-400 ml-auto" />
+          </div>
+        </Link>
+      )}
 
       {/* Quick Actions - Only for admins and teachers - NOW ABOVE CALENDAR */}
       {(isAdmin || isTeacher) && (

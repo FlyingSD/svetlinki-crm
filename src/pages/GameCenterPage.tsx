@@ -29,6 +29,7 @@ import {
 import { useAuth } from '@/hooks/useAuth'
 import { useLeaderboard, useShopItems } from '@/hooks/useGameCenter'
 import { useStudents } from '@/hooks/useStudents'
+import { getStudentGroups } from '@/hooks/studentHelpers'
 import { useGroups } from '@/hooks/useGroups'
 import { getTodaysLessons } from '@/utils/gamification'
 
@@ -77,11 +78,12 @@ export default function GameCenterPage() {
       return map
     }
     students.forEach((student) => {
-      if (student.group) {
-        const groupStudents = map.get(student.group) || []
+      const groups = getStudentGroups(student)
+      groups.forEach((g) => {
+        const groupStudents = map.get(g) || []
         groupStudents.push(student)
-        map.set(student.group, groupStudents)
-      }
+        map.set(g, groupStudents)
+      })
     })
     return map
   }, [students])

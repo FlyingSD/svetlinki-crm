@@ -114,17 +114,12 @@ export function useLeaderboard(options?: { limit?: number }) {
         )
 
         const studentsSnapshot = await getDocs(studentsQuery)
-        const leaderboardData: LeaderboardEntry[] = []
 
-        for (const studentDoc of studentsSnapshot.docs) {
-          const studentData = studentDoc.data()
+        // Filter out soft-deleted students first
+        const activeStudents = studentsSnapshot.docs.filter((d) => d.data().isDeleted !== true)
 
-          // Skip soft-deleted students (filter client-side)
-          if (studentData.isDeleted === true) {
-            continue
-          }
-
-          // Get game profile
+        // Fetch all game profiles in parallel (fixes N+1 query)
+        const profilePromises = activeStudents.map((studentDoc) => {
           const profileRef = doc(
             db,
             COLLECTIONS.STUDENTS,
@@ -132,9 +127,15 @@ export function useLeaderboard(options?: { limit?: number }) {
             SUBCOLLECTIONS.GAME_PROFILE,
             'default'
           )
-          const profileSnap = await getDoc(profileRef)
+          return getDoc(profileRef).then((snap) => ({ studentDoc, snap }))
+        })
 
+        const profileResults = await Promise.all(profilePromises)
+
+        const leaderboardData: LeaderboardEntry[] = []
+        for (const { studentDoc, snap: profileSnap } of profileResults) {
           if (profileSnap.exists()) {
+            const studentData = studentDoc.data()
             const profileData = profileSnap.data() as StudentGameProfile
             leaderboardData.push({
               rank: 0, // Will be set after sorting

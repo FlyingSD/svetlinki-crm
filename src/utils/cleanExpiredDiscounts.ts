@@ -77,7 +77,7 @@ export async function cleanExpiredDiscounts(userId: string): Promise<CleanExpire
           result.cleanedCount++
         }
       } catch (error) {
-        const errorMsg = `Failed to clean discount for student ${studentDoc.id}: ${error}`
+        const errorMsg = `Failed to clean discount for student [ID redacted]: ${error instanceof Error ? error.message : 'Unknown error'}`
         console.error(errorMsg)
         result.errors.push(errorMsg)
       }

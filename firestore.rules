@@ -99,7 +99,7 @@ service cloud.firestore {
       allow list: if isParent() &&
                      resource.data.parentIds != null &&
                      request.auth.uid in resource.data.parentIds;
-      allow create: if isAdmin() && isValidStudent(); // Only admins create students, with data validation
+      allow create: if isAdminOrTeacher() && isValidStudent(); // Admins and teachers create students, with data validation
 
       // Soft Delete: Only admins can mark students as deleted/restored
       allow update: if isAdmin() &&
@@ -181,7 +181,7 @@ service cloud.firestore {
       // Get (single doc by ID): Only authenticated users (admin, teacher, or self)
       allow get: if isAdminOrTeacher() ||
                     (isAuthenticated() && request.auth.uid == parentId);
-      allow create: if isAdminOrTeacher(); // Only admin or teacher can create parent profiles (whitelist)
+      allow create: if isAdminOrTeacher(); // Admins and teachers can create parent profiles
       allow update: if isAdmin() ||
                        (isAuthenticated() && request.auth.uid == parentId); // Parent's UID matches their parent doc ID
       allow delete: if isAdmin(); // Only admins delete parents
@@ -247,7 +247,7 @@ service cloud.firestore {
       allow write: if isAdmin(); // Only admins manage invoices
     }
 
-    match /payment_plans/{planId} {
+    match /paymentPlans/{planId} {
       allow read: if isAdminOrTeacher(); // Parents must NOT see payment plans
       allow write: if isAdmin();
     }
@@ -423,6 +423,33 @@ service cloud.firestore {
     match /mail/{mailId} {
       allow read: if isAdmin(); // Only admins see email queue
       allow write: if false; // Only Cloud Functions write
+    }
+
+    // --- GDPR DELETION REQUESTS ---
+    match /deletion_requests/{requestId} {
+      // Parents can read their own requests, admins can read all
+      allow read: if isAdmin() ||
+        (isParent() && resource.data.parentId == request.auth.uid);
+      // Parents can create requests for their own children
+      allow create: if isParent() &&
+        request.resource.data.parentId == request.auth.uid &&
+        request.resource.data.status == 'pending';
+      // Only admins can update (approve/reject) or delete
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // --- GDPR CONSENT LOGS (immutable) ---
+    match /consent_logs/{logId} {
+      // Parents read own, admins read all
+      allow read: if isAdmin() ||
+        (isParent() && resource.data.parentId == request.auth.uid);
+      // Parents create for themselves only
+      allow create: if isParent() &&
+        request.resource.data.parentId == request.auth.uid;
+      // НИКОЙ не може да редактира или трие — append-only
+      allow update: if false;
+      allow delete: if false;
     }
 
     // --- RATE LIMITS (Cloud Functions only) ---

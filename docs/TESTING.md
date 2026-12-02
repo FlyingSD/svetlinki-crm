@@ -2,21 +2,21 @@
 
 Comprehensive testing guide for Svetlinki CRM system.
 
-**Last Updated:** November 11, 2025
+**Last Updated:** March 6, 2026
 **Test Coverage Target:** 80%+ ✅ ACHIEVED (90%+)
 **Test Types:** Unit, Integration, E2E, Security Rules
-**Total Tests:** 540+
+**Total Tests:** 880+ (679 unit/integration + 201 E2E)
 
 ---
 
 ## 📊 Test Coverage Overview
 
 ```
-├── Unit Tests              ✅ 100% (utilities, formatters, validators) - 200+ tests
-├── Integration Tests       ✅ 90% (components, modals) - 100+ tests
-├── E2E Tests              ✅ 80% (critical user flows) - 160+ tests
+├── Unit Tests              ✅ 100% (utilities, formatters, validators, hooks) - 400+ tests
+├── Integration Tests       ✅ 90% (components, modals) - 279+ tests
+├── E2E Tests              ✅ 80% (critical user flows) - 201+ tests
 ├── Security Rules Tests    ✅ 100% (RBAC, permissions) - 50+ tests
-└── Total Coverage         ✅ 90%+ (540+ total tests)
+└── Total Coverage         ✅ 90%+ (880+ total tests)
 ```
 
 ---
@@ -64,23 +64,48 @@ firebase-crm/
 │   │   ├── security.test.ts          ✅ Unit Tests (70+ tests)
 │   │   ├── formatters.test.ts        ✅ Unit Tests (25+ tests)
 │   │   ├── permissions.test.ts       ✅ Unit Tests (20+ tests)
-│   │   └── studentCode.test.ts       ✅ Unit Tests (15+ tests)
+│   │   ├── studentCode.test.ts       ✅ Unit Tests (15+ tests)
+│   │   ├── auditLogger.test.ts       ✅ Unit Tests
+│   │   ├── cleanExpiredDiscounts.test.ts ✅ Unit Tests
+│   │   └── parentPrefetch.test.ts    ✅ Unit Tests
 │   │
-│   └── components/
-│       ├── StudentModal.tsx
-│       ├── StudentModal.test.tsx     ✅ Integration Tests (50+ tests)
-│       ├── PaymentModal.tsx
-│       ├── PaymentModal.test.tsx     ✅ Integration Tests (50+ tests) 🆕
-│       ├── HomeworkModal.tsx
-│       └── HomeworkModal.test.tsx    ✅ Integration Tests (50+ tests) 🆕
+│   ├── hooks/
+│   │   ├── useAuth.test.tsx          ✅ Hook Tests
+│   │   ├── useStudents.test.tsx      ✅ Hook Tests
+│   │   ├── usePayments.test.tsx      ✅ Hook Tests
+│   │   ├── useGroups.test.tsx        ✅ Hook Tests
+│   │   ├── useParents.test.tsx       ✅ Hook Tests
+│   │   ├── useDiscounts.test.tsx     ✅ Hook Tests
+│   │   └── useAttendance.test.tsx    ✅ Hook Tests
+│   │
+│   ├── components/
+│   │   ├── StudentModal.test.tsx     ✅ Integration Tests (50+ tests)
+│   │   ├── PaymentModal.test.tsx     ✅ Integration Tests (50+ tests)
+│   │   ├── PaymentModal.advanced.test.tsx ✅ Advanced Tests
+│   │   ├── HomeworkModal.test.tsx    ✅ Integration Tests (50+ tests)
+│   │   ├── GroupModal.test.tsx       ✅ Integration Tests
+│   │   └── ParentModal.test.tsx      ✅ Integration Tests
+│   │
+│   └── test/
+│       ├── firestore.rules.test.ts   ✅ Security Rules Tests
+│       └── security/
+│           ├── xss-sanitization.test.tsx ✅ XSS Tests
+│           └── parent-isolation.test.tsx ✅ Isolation Tests
 │
 ├── e2e/
-│   ├── auth.spec.ts                  ✅ E2E Tests (40+ tests)
-│   ├── students.spec.ts              ✅ E2E Tests (50+ tests)
-│   ├── payments.spec.ts              ✅ E2E Tests (60+ tests) 🆕
-│   └── homework.spec.ts              ✅ E2E Tests (50+ tests) 🆕
-│
-├── src/test/firestore.rules.test.ts   ✅ Security Rules Tests
+│   ├── auth.spec.ts                  ✅ E2E Tests
+│   ├── students.spec.ts              ✅ E2E Tests
+│   ├── payments.spec.ts              ✅ E2E Tests
+│   ├── homework.spec.ts              ✅ E2E Tests
+│   ├── admin-flow.spec.ts            ✅ E2E Tests
+│   ├── teacher-flow.spec.ts          ✅ E2E Tests
+│   ├── smoke.spec.ts                 ✅ E2E Tests
+│   ├── dashboard-audit.spec.ts       ✅ E2E Tests
+│   ├── full-system-audit.spec.ts     ✅ E2E Tests
+│   ├── system-audit.spec.ts          ✅ E2E Tests
+│   ├── mobile-screenshots.spec.ts    ✅ E2E Tests
+│   ├── year-simulation.spec.ts       ✅ E2E Tests
+│   └── tests/students.spec.ts        ✅ E2E Tests
 ├── vitest.config.ts                  ⚙️ Vitest Config
 ├── playwright.config.ts              ⚙️ Playwright Config
 └── src/test/setup.ts                 ⚙️ Test Setup
@@ -222,7 +247,7 @@ npm run test:e2e:report         # View HTML report
 ```
 
 **Coverage:** 80%
-**Files:** 4 spec files (auth, students, payments, homework), 160+ tests
+**Files:** 13 spec files, 201+ tests
 **Browsers:** Chromium, Firefox, WebKit
 
 ---
@@ -534,8 +559,8 @@ vi.mock('@/hooks/useAuth', () => ({
 - [x] HomeworkModal integration tests (50+ tests) ✅
 - [x] Payment E2E flow tests (60+ tests) ✅
 - [x] Homework E2E flow tests (50+ tests) ✅
-- [ ] useStudents hook tests
-- [ ] usePayments hook tests
+- [x] useStudents hook tests ✅
+- [x] usePayments hook tests ✅
 
 ### Medium Priority
 
@@ -575,13 +600,13 @@ vi.mock('@/hooks/useAuth', () => ({
 
 **Need Help?**
 
-- GitHub Issues: [Report Test Failures](https://github.com/FlyingSD/Test-Master-worker/issues)
-- Documentation: `DEVELOPMENT.md`, `FEATURES.md`
+- GitHub Issues: [Report Test Failures](https://github.com/FlyingSD/-Firebase-2.0/issues)
+- Documentation: [DEV_GUIDE.md](DEV_GUIDE.md), [APP_MAP.md](APP_MAP.md)
 
 ---
 
-**Last Test Run:** November 11, 2025
-**Status:** ✅ Passing (90%+ coverage, 540+ tests)
+**Last Test Run:** March 6, 2026
+**Status:** ✅ Passing (90%+ coverage, 880+ tests)
 **Next Review:** Weekly
 
 ---

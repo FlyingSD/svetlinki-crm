@@ -48,34 +48,6 @@ export function toDate(timestamp: Date | Timestamp): Date {
   return timestamp?.toDate()
 }
 
-/**
- * Converts all Date fields in an object to Firestore Timestamps
- * Useful for form data before saving to Firestore
- *
- * @param obj - Object with potential Date fields
- * @param dateFields - Array of field names that should be converted
- * @returns Object with converted Timestamps
- *
- * @example
- * const formData = { name: 'John', dueDate: new Date(), createdAt: new Date() }
- * const firestoreData = convertDatesToTimestamps(formData, ['dueDate', 'createdAt'])
- */
-export function convertDatesToTimestamps<T extends Record<string, any>>(
-  obj: T,
-  dateFields: (keyof T)[]
-): T {
-  const result = { ...obj }
-
-  dateFields?.forEach((field) => {
-    const value = result[field] as unknown
-    if (value !== null && typeof value === 'object' && value instanceof Date) {
-      result[field] = Timestamp?.fromDate(value) as any
-    }
-  })
-
-  return result
-}
-
 // ============================================================================
 // DATE CALCULATIONS
 // ============================================================================
@@ -226,28 +198,6 @@ export function isWithinDays(date: Date | Timestamp, days: number): boolean {
 }
 
 /**
- * Checks if date is overdue (past and not completed)
- *
- * @param dueDate - Due date
- * @param completedDate - Optional completion date
- * @returns true if overdue
- *
- * @example
- * if (isOverdue(homework?.dueDate, homework?.completedDate)) {
- *   homework.status = 'overdue'
- * }
- */
-export function isOverdue(
-  dueDate: Date | Timestamp,
-  completedDate?: Date | Timestamp | null
-): boolean {
-  if (completedDate) {
-    return false // Already completed
-  }
-  return isPast(dueDate)
-}
-
-/**
  * Calculate next due date by adding one month
  *
  * @description Calculates the next payment due date by adding exactly one month
@@ -351,24 +301,6 @@ export function getLastNDaysRange(days: number): { start: Date; end: Date } {
 // ============================================================================
 
 /**
- * Formats date for display (Bulgarian format: DD?.MM.YYYY)
- *
- * @param date - Date to format
- * @returns Formatted date string
- *
- * @example
- * formatDate(new Date()) // "15?.01.2024"
- */
-export function formatDate(date: Date | Timestamp): string {
-  const d = toDate(date)
-  const day = String(d?.getDate()).padStart(2, '0')
-  const month = String(d?.getMonth() + 1).padStart(2, '0')
-  const year = d?.getFullYear()
-
-  return `${day}.${month}.${year}`
-}
-
-/**
  * Formats datetime for display (Bulgarian format: DD?.MM.YYYY HH:mm)
  *
  * @param date - Date to format
@@ -379,7 +311,10 @@ export function formatDate(date: Date | Timestamp): string {
  */
 export function formatDateTime(date: Date | Timestamp): string {
   const d = toDate(date)
-  const dateStr = formatDate(d)
+  const day = String(d?.getDate()).padStart(2, '0')
+  const month = String(d?.getMonth() + 1).padStart(2, '0')
+  const year = d?.getFullYear()
+  const dateStr = `${day}.${month}.${year}`
   const hours = String(d?.getHours()).padStart(2, '0')
   const minutes = String(d?.getMinutes()).padStart(2, '0')
 

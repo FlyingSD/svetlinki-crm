@@ -9,6 +9,7 @@ import { useMemo } from 'react'
 import { Users, User, Clock, MapPin, Play, CheckCircle2, Calendar, RefreshCw } from 'lucide-react'
 import { useGroups } from '@/hooks/useGroups'
 import { useStudents } from '@/hooks/useStudents'
+import { getStudentGroups } from '@/hooks/studentHelpers'
 import { getTodaysLessons, getBulgarianDayName, isTimePassedToday } from '@/utils/gamification'
 import type { TodaysLesson, Student } from '@/types'
 
@@ -27,11 +28,7 @@ export default function TodaysLessons({ onStartLesson, compact = false }: Todays
   const studentsByGroup = useMemo(() => {
     const map = new Map<string, Student[]>()
     students.forEach((student) => {
-      const groupIds = student.groups?.length
-        ? student.groups
-        : student.group
-          ? [student.group]
-          : []
+      const groupIds = getStudentGroups(student)
       groupIds.forEach((groupId) => {
         if (!map.has(groupId)) {
           map.set(groupId, [])

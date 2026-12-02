@@ -97,6 +97,15 @@ export const QUERY_KEYS = {
   studentProgress: (studentId: string) => ['gameCenter', 'progress', studentId] as const,
   streakData: (studentId: string) => ['gameCenter', 'streak', studentId] as const,
 
+  // GDPR Deletion Requests
+  deletionRequests: ['deletionRequests'] as const,
+  pendingDeletionRequests: ['deletionRequests', 'pending'] as const,
+  myDeletionRequests: (parentId: string) => ['deletionRequests', 'mine', parentId] as const,
+
+  // GDPR Consent Logs
+  consentLogs: ['consentLogs'] as const,
+  consentLogsByParent: (parentId: string) => ['consentLogs', 'byParent', parentId] as const,
+
   // Video Access System
   videos: ['videos'] as const,
   video: (id: string) => ['video', id] as const,

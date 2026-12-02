@@ -15,14 +15,14 @@ import {
 } from 'lucide-react'
 import { format } from 'date-fns'
 import { bg } from 'date-fns/locale'
-import type { Event, Student } from '@/types'
+import type { ClassEvent, Student } from '@/types'
 import { useStudents } from '@/hooks/useStudents'
 import { useDeleteEvent, useUpdateEvent } from '@/hooks/useEvents'
 import { useAuth } from '@/hooks/useAuth'
 import toast from 'react-hot-toast'
 
 interface EventProfileModalProps {
-  event: Event
+  event: ClassEvent
   onClose: () => void
   onEdit?: () => void
   onStudentClick?: (student: Student) => void

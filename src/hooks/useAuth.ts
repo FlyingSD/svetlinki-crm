@@ -12,8 +12,21 @@ import {
   deleteUser,
   User as FirebaseUser,
 } from 'firebase/auth'
-import { doc, getDoc, setDoc, serverTimestamp, deleteDoc } from 'firebase/firestore'
-import { auth, db, googleProvider } from '@/lib/firebase'
+import {
+  doc,
+  getDoc,
+  setDoc,
+  serverTimestamp,
+  deleteDoc,
+  collection,
+  query,
+  where,
+  getDocs,
+  updateDoc,
+} from 'firebase/firestore'
+import { httpsCallable } from 'firebase/functions'
+import { COLLECTIONS } from '@/lib/collections'
+import { auth, db, googleProvider, functions } from '@/lib/firebase'
 import { User, UserRole } from '@/types'
 import { useViewAs } from './useViewAs'
 import toast from 'react-hot-toast'
@@ -43,6 +56,52 @@ export function useAuth() {
 
           if (userDoc?.exists()) {
             const data = userDoc.data() as User
+
+            // Self-healing: ensure user doc's studentIds matches actual student
+            // parentIds, then sync custom claims. This fixes cases where the user
+            // doc was created without studentIds or they drifted out of sync.
+            if (data.role === 'parent') {
+              try {
+                let docStudentIds: string[] = (data.studentIds as string[]) || []
+
+                // If user doc has no studentIds, query students by parentIds
+                if (docStudentIds.length === 0 && firebaseUser.uid) {
+                  const studentsQuery = query(
+                    collection(db, COLLECTIONS.STUDENTS),
+                    where('parentIds', 'array-contains', firebaseUser.uid)
+                  )
+                  const studentsSnap = await getDocs(studentsQuery)
+                  const foundIds = studentsSnap.docs
+                    .filter((d) => !d.data().isDeleted)
+                    .map((d) => d.id)
+
+                  if (foundIds.length > 0) {
+                    // Fix user doc — add missing studentIds
+                    const userDocRef = doc(db, COLLECTIONS.USERS, firebaseUser.uid)
+                    await updateDoc(userDocRef, { studentIds: foundIds })
+                    docStudentIds = foundIds
+                    data.studentIds = foundIds
+                  }
+                }
+
+                // Check if token claims have studentIds
+                const tokenResult = await firebaseUser.getIdTokenResult(true)
+                const tokenStudentIds = tokenResult.claims.studentIds as string[] | undefined
+
+                // If user doc has studentIds but token claims don't — force sync
+                if (
+                  docStudentIds.length > 0 &&
+                  (!tokenStudentIds || tokenStudentIds.length === 0)
+                ) {
+                  const refreshClaims = httpsCallable(functions, 'refreshCustomClaims')
+                  await refreshClaims({})
+                  await firebaseUser.getIdToken(true)
+                }
+              } catch {
+                // Claims sync failed (e.g. offline) — continue with cached token
+              }
+            }
+
             setUserData(data)
 
             // Prefetch parent portal data during auth loading (parallel with logo screen)
