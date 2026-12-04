@@ -23,7 +23,7 @@ import { useStudentsByParent } from '@/hooks/useStudents'
 import { useSystemConfig } from '@/hooks/useSystemConfig'
 import EventModal from '@/components/EventModal'
 import { EventProfileModal } from '@/components/calendar'
-import type { Event } from '@/types'
+import type { ClassEvent } from '@/types'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 export default function EventsPage() {
@@ -39,8 +39,8 @@ export default function EventsPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [isProfileOpen, setIsProfileOpen] = useState(false)
-  const [selectedEvent, setSelectedEvent] = useState<Event | null>(null)
-  const [editingEvent, setEditingEvent] = useState<Event | null>(null)
+  const [selectedEvent, setSelectedEvent] = useState<ClassEvent | null>(null)
+  const [editingEvent, setEditingEvent] = useState<ClassEvent | null>(null)
   const [filterType, setFilterType] = useState<string>('all')
   const [shouldOpenModal, setShouldOpenModal] = useState(false)
   const [showFilters, setShowFilters] = useState(false)
@@ -121,7 +121,7 @@ export default function EventsPage() {
   })
 
   // Open profile modal (preview)
-  const handleCardClick = (event: Event) => {
+  const handleCardClick = (event: ClassEvent) => {
     setSelectedEvent(event)
     setIsProfileOpen(true)
   }
@@ -144,7 +144,7 @@ export default function EventsPage() {
   }
 
   // Navigate to calendar with date
-  const handleShowInCalendar = (event: Event) => {
+  const handleShowInCalendar = (event: ClassEvent) => {
     const eventDate =
       event.startTime instanceof Date ? event.startTime : event.startTime?.toDate?.()
     if (eventDate) {

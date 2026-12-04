@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useStudents, useDeleteStudent } from '@/hooks/useStudents'
+import { getStudentGroups } from '@/hooks/studentHelpers'
 import { usePayments } from '@/hooks/usePayments'
 import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import PullToRefreshIndicator from '@/components/PullToRefresh'
@@ -122,7 +123,7 @@ export default function StudentsPage() {
 
   // 🚀 PERF: Memoize unique groups to prevent recalculation on every render
   const uniqueGroups = useMemo(
-    () => Array.from(new Set(students?.map((s) => s.group).filter(Boolean))),
+    () => Array.from(new Set(students?.flatMap((s) => getStudentGroups(s)).filter(Boolean))),
     [students]
   )
 
@@ -131,7 +132,7 @@ export default function StudentsPage() {
     return students?.filter((student) => {
       const matchesSearch = student?.name.toLowerCase().includes(searchTerm?.toLowerCase())
       const matchesStatus = filterStatus === 'all' || student.status === filterStatus
-      const matchesGroup = filterGroup === 'all' || student.group === filterGroup
+      const matchesGroup = filterGroup === 'all' || getStudentGroups(student).includes(filterGroup)
 
       return matchesSearch && matchesStatus && matchesGroup
     })

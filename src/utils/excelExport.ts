@@ -7,7 +7,7 @@
 
 import {
   Student,
-  Payment,
+  StudentPayment,
   Expense,
   Parent,
   Invoice,
@@ -17,7 +17,22 @@ import {
   Group,
 } from '@/types'
 import { formatDate } from './formatters'
+import { getStudentGroups } from '@/hooks/studentHelpers'
 import type ExcelJS from 'exceljs'
+
+/**
+ * Sanitize cell value to prevent CSV/Excel formula injection.
+ * Cells starting with =, +, -, @, \t, \r can be interpreted as formulas by Excel.
+ */
+function sanitizeCell(value: string): string {
+  if (!value) {
+    return value
+  }
+  if (/^[=+\-@\t\r]/.test(value)) {
+    return "'" + value
+  }
+  return value
+}
 
 // Lazy load ExcelJS only when export is triggered (saves ~1.4MB initial bundle)
 let excelJSModule: typeof import('exceljs') | null = null
@@ -103,14 +118,14 @@ export async function exportStudentsToExcel(students: Student[]) {
 
   students.forEach((student) => {
     worksheet.addRow({
-      name: student?.name,
-      group: student?.group,
-      studyType: student?.studyType,
+      name: sanitizeCell(student?.name),
+      group: sanitizeCell(getStudentGroups(student).join(', ') || 'Няма'),
+      studyType: sanitizeCell(student?.studyType),
       fee: student?.fee,
       feeEUR: student?.feeEUR,
       dueDate: formatDate(student?.dueDate),
       status: student.status === 'active' ? 'Активен' : 'Неактивен',
-      notes: student?.notes || '',
+      notes: sanitizeCell(student?.notes || ''),
       createdAt: formatDate(student?.createdAt),
     })
   })
@@ -118,7 +133,7 @@ export async function exportStudentsToExcel(students: Student[]) {
   await downloadWorkbook(workbook, `Ученици_${formatDate(new Date(), 'yyyy-MM-dd')}.xlsx`)
 }
 
-export async function exportPaymentsToExcel(payments: Payment[]) {
+export async function exportPaymentsToExcel(payments: StudentPayment[]) {
   const workbook = await createWorkbook()
   const worksheet = workbook.addWorksheet('Плащания')
 
@@ -137,14 +152,14 @@ export async function exportPaymentsToExcel(payments: Payment[]) {
 
   payments.forEach((payment) => {
     worksheet.addRow({
-      studentName: payment?.studentName,
+      studentName: sanitizeCell(payment?.studentName),
       amount: payment?.amount,
       amountEUR: payment?.amountEUR,
-      item: payment?.item || 'Месечна такса',
-      method: payment?.method,
+      item: sanitizeCell(payment?.item || 'Месечна такса'),
+      method: sanitizeCell(payment?.method),
       date: formatDate(payment?.date),
-      documentNumber: payment?.documentNumber || '',
-      notes: payment?.notes || '',
+      documentNumber: sanitizeCell(payment?.documentNumber || ''),
+      notes: sanitizeCell(payment?.notes || ''),
     })
   })
 
@@ -177,12 +192,12 @@ export async function exportExpensesToExcel(expenses: Expense[]) {
   expenses.forEach((expense) => {
     worksheet.addRow({
       date: formatDate(expense?.date),
-      category: expense?.category,
+      category: sanitizeCell(expense?.category),
       amount: expense?.amount,
-      description: expense?.description,
-      receiptNumber: expense?.receiptNumber || '',
-      createdBy: expense?.createdBy,
-      notes: expense?.notes || '',
+      description: sanitizeCell(expense?.description),
+      receiptNumber: sanitizeCell(expense?.receiptNumber || ''),
+      createdBy: sanitizeCell(expense?.createdBy),
+      notes: sanitizeCell(expense?.notes || ''),
     })
   })
 
@@ -219,18 +234,18 @@ export async function exportParentsToExcel(parents: Parent[]) {
 
   parents.forEach((parent) => {
     worksheet.addRow({
-      name: parent?.name,
-      phone: parent?.phone,
-      phone2: parent?.phone2 || '',
-      email: parent?.email || '',
-      address: parent?.address || '',
-      city: parent?.city || '',
-      relationship: parent?.relationship || '',
-      paymentMethod: parent?.paymentMethod || '',
-      companyName: parent?.companyName || '',
-      companyVAT: parent?.companyVAT || '',
+      name: sanitizeCell(parent?.name),
+      phone: sanitizeCell(parent?.phone),
+      phone2: sanitizeCell(parent?.phone2 || ''),
+      email: sanitizeCell(parent?.email || ''),
+      address: sanitizeCell(parent?.address || ''),
+      city: sanitizeCell(parent?.city || ''),
+      relationship: sanitizeCell(parent?.relationship || ''),
+      paymentMethod: sanitizeCell(parent?.paymentMethod || ''),
+      companyName: sanitizeCell(parent?.companyName || ''),
+      companyVAT: sanitizeCell(parent?.companyVAT || ''),
       childCount: parent?.studentIds.length,
-      notes: parent?.notes || '',
+      notes: sanitizeCell(parent?.notes || ''),
     })
   })
 
@@ -260,18 +275,18 @@ export async function exportInvoicesToExcel(invoices: Invoice[]) {
 
   invoices.forEach((invoice) => {
     worksheet.addRow({
-      invoiceNumber: invoice?.invoiceNumber,
-      type: invoice?.type,
-      clientName: invoice?.clientName,
-      clientVAT: invoice?.clientVAT || '',
+      invoiceNumber: sanitizeCell(invoice?.invoiceNumber),
+      type: sanitizeCell(invoice?.type),
+      clientName: sanitizeCell(invoice?.clientName),
+      clientVAT: sanitizeCell(invoice?.clientVAT || ''),
       issueDate: formatDate(invoice?.issueDate),
       dueDate: invoice?.dueDate ? formatDate(invoice?.dueDate) : '',
       subtotal: invoice?.subtotal.toFixed(2),
       vatAmount: invoice?.vatAmount.toFixed(2),
       total: invoice?.total.toFixed(2),
       isPaid: invoice?.isPaid ? 'Платена' : 'Неплатена',
-      paymentMethod: invoice?.paymentMethod,
-      notes: invoice?.notes || '',
+      paymentMethod: sanitizeCell(invoice?.paymentMethod),
+      notes: sanitizeCell(invoice?.notes || ''),
     })
   })
 
@@ -312,10 +327,10 @@ export async function exportAttendanceToExcel(attendance: Attendance[]) {
 
     worksheet.addRow({
       date: formatDate(record?.date),
-      studentName: record?.studentName,
+      studentName: sanitizeCell(record?.studentName),
       status: statusText,
-      notes: record?.notes || '',
-      createdBy: record?.createdBy,
+      notes: sanitizeCell(record?.notes || ''),
+      createdBy: sanitizeCell(record?.createdBy),
     })
   })
 
@@ -345,18 +360,18 @@ export async function exportInventoryToExcel(inventory: InventoryItem[]) {
 
   inventory.forEach((item) => {
     worksheet.addRow({
-      sku: item?.sku,
-      name: item?.name,
-      category: item?.category,
+      sku: sanitizeCell(item?.sku),
+      name: sanitizeCell(item?.name),
+      category: sanitizeCell(item?.category),
       currentStock: item?.currentStock,
       minimumStock: item?.minimumStock,
       purchasePrice: item?.purchasePrice.toFixed(2),
       salePrice: item?.salePrice.toFixed(2),
       totalValue: (item?.currentStock * item?.salePrice).toFixed(2),
-      supplier: item?.supplier || '',
-      location: item?.location || '',
+      supplier: sanitizeCell(item?.supplier || ''),
+      location: sanitizeCell(item?.location || ''),
       isActive: item?.isActive ? 'Активен' : 'Неактивен',
-      description: item?.description || '',
+      description: sanitizeCell(item?.description || ''),
     })
   })
 
@@ -389,11 +404,11 @@ export async function exportDiscountsToExcel(discounts: Discount[]) {
 
   discounts.forEach((discount) => {
     worksheet.addRow({
-      studentName: discount?.studentName,
-      type: discount?.type,
+      studentName: sanitizeCell(discount?.studentName),
+      type: sanitizeCell(discount?.type),
       value:
         discount?.type === 'Процент' ? `${discount?.value}%` : `${discount?.value.toFixed(2)} лв.`,
-      reason: discount?.reason,
+      reason: sanitizeCell(discount?.reason),
       startDate: formatDate(discount?.startDate),
       endDate: formatDate(discount?.endDate),
       isActive: discount?.isActive ? 'Активна' : 'Неактивна',
@@ -433,19 +448,20 @@ export async function exportGroupsToExcel(groups: Group[]) {
           : 'Архивирана'
 
     worksheet.addRow({
-      name: group?.name,
-      subject: group?.subject || '',
-      teacherName: group?.teacherName || '',
-      level: group?.level || '',
+      name: sanitizeCell(group?.name),
+      subject: sanitizeCell(group?.subject || ''),
+      teacherName: sanitizeCell(group?.teacherName || ''),
+      level: sanitizeCell(group?.level || ''),
       price: group?.price.toFixed(2),
       priceEUR: group?.priceEUR?.toFixed(2) || '',
       capacity: group?.capacity || '',
       currentStudents: group?.currentStudents,
-      schedule:
+      schedule: sanitizeCell(
         group?.schedule?.map((s) => `${s?.dayOfWeek} ${s?.startTime}-${s?.endTime}`).join(', ') ||
-        '',
+          ''
+      ),
       status: statusText,
-      description: group?.description || '',
+      description: sanitizeCell(group?.description || ''),
     })
   })
 

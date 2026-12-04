@@ -42,6 +42,7 @@ import {
 import { db } from '@/lib/firebase'
 import { COLLECTIONS } from '@/lib/collections'
 import { useAuth } from '@/hooks/useAuth'
+import { logActivity } from '@/utils/auditLogger'
 import toast from 'react-hot-toast'
 
 // Collection metadata for display
@@ -243,6 +244,17 @@ export default function DataExplorerTab() {
         const docs = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))
         setDocuments(docs)
       }
+      // Audit log: track collection browsing
+      void logActivity({
+        action: 'read',
+        entity: 'data-explorer',
+        entityId: collectionName,
+        description: `Разглеждане на колекция ${collectionName}`,
+        metadata: { collection: collectionName },
+        severity: 'info',
+        userId: userData?.id || 'unknown',
+        userName: userData?.name || userData?.email || 'unknown',
+      })
     } catch (error) {
       console.error('Error loading documents:', error)
       toast.error('Грешка при зареждане на документи')
@@ -370,6 +382,17 @@ export default function DataExplorerTab() {
 
       await updateDoc(doc(db, selectedCollection, editingDoc.id as string), updates)
 
+      void logActivity({
+        action: 'update',
+        entity: 'data-explorer',
+        entityId: editingDoc.id as string,
+        description: `Редактиран документ в ${selectedCollection}`,
+        metadata: { collection: selectedCollection, fields: Object.keys(editedFields) },
+        severity: 'warning',
+        userId: userData?.id || 'unknown',
+        userName: userData?.name || userData?.email || 'unknown',
+      })
+
       toast.success('Документът е обновен!')
       setEditingDoc(null)
       setEditedFields({})
@@ -390,6 +413,18 @@ export default function DataExplorerTab() {
     setDeleting(true)
     try {
       await deleteDoc(doc(db, selectedCollection, docId))
+
+      void logActivity({
+        action: 'delete',
+        entity: 'data-explorer',
+        entityId: docId,
+        description: `Изтрит документ от ${selectedCollection}`,
+        metadata: { collection: selectedCollection },
+        severity: 'warning',
+        userId: userData?.id || 'unknown',
+        userName: userData?.name || userData?.email || 'unknown',
+      })
+
       toast.success('Документът е изтрит!')
       setDeleteConfirm(null)
       await loadDocuments()
@@ -417,7 +452,18 @@ export default function DataExplorerTab() {
       data.createdAt = serverTimestamp()
       data.createdBy = userData?.id || 'unknown'
 
-      await addDoc(collection(db, selectedCollection), data)
+      const newDocRef = await addDoc(collection(db, selectedCollection), data)
+
+      void logActivity({
+        action: 'create',
+        entity: 'data-explorer',
+        entityId: newDocRef.id,
+        description: `Добавен документ в ${selectedCollection}`,
+        metadata: { collection: selectedCollection },
+        severity: 'warning',
+        userId: userData?.id || 'unknown',
+        userName: userData?.name || userData?.email || 'unknown',
+      })
 
       toast.success('Документът е добавен!')
       setShowAddModal(false)

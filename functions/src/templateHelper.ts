@@ -253,8 +253,7 @@ export function renderTemplate(
   let result = template
 
   for (const [key, value] of Object.entries(variables)) {
-    const regex = new RegExp(`\\{${key}\\}`, 'g')
-    result = result.replace(regex, String(value))
+    result = result.split(`{${key}}`).join(String(value))
   }
 
   return result

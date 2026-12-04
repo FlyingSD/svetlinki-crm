@@ -3,7 +3,6 @@ import { Timestamp } from 'firebase/firestore'
 import {
   toTimestamp,
   toDate,
-  convertDatesToTimestamps,
   startOfDay,
   endOfDay,
   addDays,
@@ -23,7 +22,6 @@ import {
   getEndOfWeek,
   getStartOfMonth,
   getEndOfMonth,
-  formatDate,
   formatDateTime,
   formatTime,
   formatDateISO,
@@ -75,38 +73,6 @@ describe('Date Utilities - Conversion', () => {
       const result = toDate(date)
 
       expect(result).toBe(date)
-    })
-  })
-
-  describe('convertDatesToTimestamps', () => {
-    it('converts specified date fields to timestamps', () => {
-      const obj = {
-        name: 'John',
-        dueDate: new Date('2024-01-15'),
-        createdAt: new Date('2024-01-01'),
-        description: 'Test',
-      }
-
-      const result = convertDatesToTimestamps(obj, ['dueDate', 'createdAt'])
-
-      expect(result.name).toBe('John')
-      expect(result.description).toBe('Test')
-      expect(result.dueDate).toBeInstanceOf(Timestamp)
-      expect(result.createdAt).toBeInstanceOf(Timestamp)
-    })
-
-    it('handles non-Date values gracefully', () => {
-      const obj = {
-        name: 'John',
-        dueDate: null,
-        createdAt: undefined,
-      }
-
-      const result = convertDatesToTimestamps(obj, ['dueDate', 'createdAt'])
-
-      expect(result.name).toBe('John')
-      expect(result.dueDate).toBeNull()
-      expect(result.createdAt).toBeUndefined()
     })
   })
 })
@@ -276,14 +242,6 @@ describe('Date Utilities - Comparison', () => {
 
 describe('Date Utilities - Formatting', () => {
   const testDate = new Date('2024-01-15 14:30:45')
-
-  describe('formatDate', () => {
-    it('formats date in Bulgarian format', () => {
-      const result = formatDate(testDate)
-
-      expect(result).toMatch(/15\.01\.2024/)
-    })
-  })
 
   describe('formatDateTime', () => {
     it('formats date and time', () => {

@@ -61,7 +61,7 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       react(),
-      removeConsole({ includes: ['log', 'warn', 'error', 'info', 'debug'] }),
+      removeConsole({ includes: ['log', 'warn', 'info', 'debug'] }),
       generateServiceWorker(env),
     ],
     resolve: {

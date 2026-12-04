@@ -20,12 +20,31 @@ import {
   ChevronRight,
   LogOut,
   FileDown,
+  Shield,
 } from 'lucide-react'
+import {
+  onSnapshot,
+  addDoc,
+  collection,
+  query,
+  where,
+  orderBy,
+  serverTimestamp,
+} from 'firebase/firestore'
+import { db } from '@/lib/firebase'
+import { COLLECTIONS } from '@/lib/collections'
 import { useAuth } from '@/hooks/useAuth'
 import { useChildDataExport } from '@/hooks/useChildDataExport'
-import type { Student } from '@/types'
+import { useRequestDeletion, useMyDeletionRequests } from '@/hooks/useDeletionRequests'
+import type { Student, ConsentLog, ConsentPurpose } from '@/types'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
+import { getActiveConsents } from '@/utils/consent'
+import {
+  CONSENT_PURPOSE_LABELS,
+  CONSENT_PURPOSES,
+  PRIVACY_POLICY_VERSION,
+} from '@/constants/privacy'
 
 type SettingsTab = 'profile' | 'security'
 
@@ -41,8 +60,10 @@ export default function ParentSettingsSheet({
   linkedChildren,
 }: ParentSettingsSheetProps) {
   const navigate = useNavigate()
-  const { userData, signOut, updateUserProfile, changePassword, deleteAccount } = useAuth()
+  const { user, userData, signOut, updateUserProfile, changePassword, deleteAccount } = useAuth()
   const { exportChildData, isExporting } = useChildDataExport()
+  const requestDeletion = useRequestDeletion()
+  const { requests: myDeletionRequests } = useMyDeletionRequests(user?.uid)
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('profile')
   const [exportingChildId, setExportingChildId] = useState<string | null>(null)
@@ -61,6 +82,10 @@ export default function ParentSettingsSheet({
   const [showCurrentPassword, setShowCurrentPassword] = useState(false)
   const [showNewPassword, setShowNewPassword] = useState(false)
   const [isChangingPassword, setIsChangingPassword] = useState(false)
+
+  // GDPR Consent state
+  const [consentLogs, setConsentLogs] = useState<ConsentLog[]>([])
+  const [togglingConsent, setTogglingConsent] = useState(false)
 
   // Delete account state
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
@@ -88,6 +113,21 @@ export default function ParentSettingsSheet({
       setDeletePassword('')
     }
   }, [isOpen])
+
+  // GDPR Consent logs listener
+  useEffect(() => {
+    if (!user?.uid) {
+      return
+    }
+    const q = query(
+      collection(db, COLLECTIONS.CONSENT_LOGS),
+      where('parentId', '==', user.uid),
+      orderBy('createdAt', 'asc')
+    )
+    return onSnapshot(q, (snap) => {
+      setConsentLogs(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as ConsentLog))
+    })
+  }, [user?.uid])
 
   const handleSaveProfile = async () => {
     if (!name.trim()) {
@@ -481,6 +521,165 @@ export default function ParentSettingsSheet({
                   <div className="text-sm text-white/50">Излезте от профила си</div>
                 </div>
               </button>
+
+              {/* GDPR Consent Management */}
+              {linkedChildren.length > 0 && (
+                <div className="p-4 bg-white/5 rounded-2xl border border-white/10">
+                  <h3 className="text-sm font-bold text-white/50 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <Shield className="w-4 h-4 text-[#FDD649]" />
+                    Съгласия (GDPR)
+                  </h3>
+                  <div className="space-y-4">
+                    {linkedChildren.map((child) => {
+                      const activeConsents = getActiveConsents(consentLogs, child.id)
+                      const hasGamification = activeConsents.has('gamification')
+
+                      const handleToggleGamification = async () => {
+                        if (!user) {
+                          return
+                        }
+                        setTogglingConsent(true)
+                        try {
+                          await addDoc(collection(db, COLLECTIONS.CONSENT_LOGS), {
+                            parentId: user.uid,
+                            studentId: child.id,
+                            action: hasGamification ? 'withdraw' : 'grant',
+                            purposes: ['gamification'] as ConsentPurpose[],
+                            policyVersion: PRIVACY_POLICY_VERSION,
+                            method: 'digital',
+                            createdAt: serverTimestamp(),
+                          })
+                          toast.success(
+                            hasGamification
+                              ? 'Съгласието за геймификация е оттеглено'
+                              : 'Съгласието за геймификация е дадено'
+                          )
+                        } catch {
+                          toast.error('Грешка при промяна на съгласието')
+                        } finally {
+                          setTogglingConsent(false)
+                        }
+                      }
+
+                      return (
+                        <div key={child.id} className="p-3 bg-white/5 rounded-xl space-y-2">
+                          <p className="text-white font-medium text-sm">{child.name}</p>
+
+                          {/* Mandatory consents - read-only badges */}
+                          <div className="flex flex-wrap gap-1.5">
+                            {CONSENT_PURPOSES.MANDATORY.map((purpose) => (
+                              <span
+                                key={purpose}
+                                className={`text-xs px-2 py-1 rounded-lg ${
+                                  activeConsents.has(purpose)
+                                    ? 'bg-green-500/20 text-green-400'
+                                    : 'bg-white/10 text-white/40'
+                                }`}
+                              >
+                                {CONSENT_PURPOSE_LABELS[purpose]}{' '}
+                                {activeConsents.has(purpose) ? '✓' : '—'}
+                              </span>
+                            ))}
+                          </div>
+
+                          {/* Gamification toggle */}
+                          <div className="flex items-center justify-between pt-1">
+                            <span className="text-xs text-white/60">
+                              {CONSENT_PURPOSE_LABELS.gamification}
+                            </span>
+                            <button
+                              onClick={handleToggleGamification}
+                              disabled={togglingConsent}
+                              className={`relative w-11 h-6 rounded-full transition-colors ${
+                                hasGamification ? 'bg-green-500' : 'bg-white/20'
+                              }`}
+                            >
+                              <span
+                                className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                                  hasGamification ? 'translate-x-5' : 'translate-x-0'
+                                }`}
+                              />
+                            </button>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                  <p className="text-white/40 text-xs mt-3">
+                    За оттегляне на задължителни съгласия, поискайте изтриване на данните на детето.
+                  </p>
+                  <a
+                    href="/privacy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block text-xs text-[#FDD649] hover:underline mt-2"
+                  >
+                    Политика за поверителност
+                  </a>
+                </div>
+              )}
+
+              {/* GDPR Data Deletion Request */}
+              {linkedChildren.length > 0 && (
+                <div className="p-4 bg-white/5 rounded-2xl border border-white/10">
+                  <h3 className="text-sm font-bold text-white/50 uppercase tracking-wider mb-3">
+                    Изтриване на данни (GDPR)
+                  </h3>
+                  <p className="text-white/60 text-sm mb-4">
+                    Подайте заявка за окончателно изтриване на данните на вашето дете (чл.17 GDPR).
+                  </p>
+                  <div className="space-y-2">
+                    {linkedChildren.map((child) => {
+                      const pendingRequest = myDeletionRequests.find(
+                        (r) => r.studentId === child.id && r.status === 'pending'
+                      )
+                      return (
+                        <div
+                          key={child.id}
+                          className="flex items-center justify-between p-3 bg-white/5 rounded-xl"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center">
+                              <Trash2 className="w-5 h-5 text-red-400" />
+                            </div>
+                            <span className="text-white font-medium">{child.name}</span>
+                          </div>
+                          {pendingRequest ? (
+                            <span className="text-xs text-amber-400 font-medium px-3 py-1.5 bg-amber-500/10 rounded-lg">
+                              Заявка в обработка
+                            </span>
+                          ) : (
+                            <button
+                              onClick={() => {
+                                if (
+                                  !user ||
+                                  !userData ||
+                                  !window.confirm(
+                                    `Сигурни ли сте, че искате да поискате изтриване на данните за ${child.name}?\n\nТова действие е необратимо след одобрение от администратор.`
+                                  )
+                                ) {
+                                  return
+                                }
+                                requestDeletion.mutate({
+                                  parentId: user.uid,
+                                  parentName: userData.name,
+                                  parentEmail: userData.email || '',
+                                  studentId: child.id,
+                                  studentName: child.name,
+                                })
+                              }}
+                              disabled={requestDeletion.isPending}
+                              className="text-xs text-red-400 font-medium px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 rounded-lg transition disabled:opacity-50"
+                            >
+                              Поискай изтриване
+                            </button>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* Delete Account */}
               <div className="p-4 bg-red-500/10 rounded-2xl border border-red-500/20">

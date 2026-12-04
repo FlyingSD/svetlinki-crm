@@ -19,7 +19,7 @@ export function useOnlineStatus(): OnlineStatus {
   const [wasOffline, setWasOffline] = useState(false)
 
   const handleOnline = useCallback(() => {
-    setWasOffline(!navigator.onLine) // Was offline before this event
+    setWasOffline(true) // We were offline, now back online
     setIsOnline(true)
   }, [])
 

@@ -502,7 +502,7 @@ it('applies 50% discount correctly', () => {
 
 **Конфигурация:** `vitest.config.ts`
 
-- DOM environment: `happy-dom`
+- DOM environment: `jsdom`
 - Setup file: `src/test/setup.ts`
 
 ### Playwright (минимално)
@@ -595,7 +595,7 @@ useEffect(() => {
 
 ## Cloud Functions
 
-Локация: `functions/lib/`
+Локация: `functions/src/` (source) → `functions/lib/` (compiled, deployment)
 
 | Функция                   | Trigger          | Описание                         |
 | ------------------------- | ---------------- | -------------------------------- |

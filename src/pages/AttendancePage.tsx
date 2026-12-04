@@ -30,6 +30,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useStudents } from '@/hooks/useStudents'
+import { getStudentGroups } from '@/hooks/studentHelpers'
 import { useAttendance } from '@/hooks/useAttendance'
 import { exportAttendanceToExcel } from '@/utils/excelExport'
 import StudentModal from '@/components/StudentModal'
@@ -69,9 +70,10 @@ export default function AttendancePage() {
   const [isStudentModalOpen, setIsStudentModalOpen] = useState(false)
   const [viewingStudent, setViewingStudent] = useState<Student | null>(null)
 
-  // Pull-to-refresh
+  // Pull-to-refresh — reset pagination to force fresh data load
   const handleRefresh = useCallback(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 800))
+    setLimit(PAGE_SIZE)
+    await new Promise((resolve) => setTimeout(resolve, 500))
   }, [])
 
   const { containerRef, pullProgress, isRefreshing, pullDistance } = usePullToRefresh({
@@ -111,7 +113,7 @@ export default function AttendancePage() {
           return false
         }
 
-        const studentGroups = student.groups || (student.group ? [student.group] : [])
+        const studentGroups = getStudentGroups(student)
         if (!studentGroups.includes(selectedGroup)) {
           return false
         }

@@ -59,8 +59,8 @@ export async function logError(
     }
 
     // Only log to Firestore if not in development mode to avoid spam
-    if (process.env.NODE_ENV === 'production') {
-      await addDoc(collection(db, 'system_errors'), errorData)
+    if (import.meta.env.PROD) {
+      await addDoc(collection(db, COLLECTIONS.SYSTEM_ERRORS), errorData)
     }
 
     // Always log to console for development

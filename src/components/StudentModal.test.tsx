@@ -172,7 +172,7 @@ describe('StudentModal - Create Mode', () => {
     await waitFor(() => {
       const eurInput = screen.getByLabelText(/Сума в евро/i)
       // userEvent types char by char triggering conversion at each step
-      // Final value may differ slightly from exact 100/1.96 due to intermediate calculations
+      // Final value may differ slightly from exact 100/1.95583 due to intermediate calculations
       const eurValue = Number((eurInput as HTMLInputElement).value)
       expect(eurValue).toBeGreaterThan(0)
       expect(eurValue).toBeCloseTo(51, 0) // ~51 EUR for 100 BGN

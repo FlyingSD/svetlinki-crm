@@ -18,13 +18,14 @@ import { format } from 'date-fns'
 import { useAddEvent, useUpdateEvent } from '@/hooks/useEvents'
 import { useGroups } from '@/hooks/useGroups'
 import { useStudents } from '@/hooks/useStudents'
+import { getStudentGroups } from '@/hooks/studentHelpers'
 import { useSystemConfig } from '@/hooks/useSystemConfig'
-import { Event, EventFormValues } from '@/types'
+import { ClassEvent, ClassEventFormValues } from '@/types'
 import { Timestamp } from 'firebase/firestore'
 import { eventColors, defaultEventColor } from '@/styles/colors'
 
 interface EventModalProps {
-  event?: Event | null
+  event?: ClassEvent | null
   onClose: () => void
   defaultDate?: Date // Pre-fill date when adding from calendar
 }
@@ -39,7 +40,7 @@ function EventModal({ event, onClose, defaultDate }: EventModalProps) {
   const { students, loading: loadingStudents } = useStudents()
   const { config } = useSystemConfig()
 
-  const [formData, setFormData] = useState<EventFormValues>({
+  const [formData, setFormData] = useState<ClassEventFormValues>({
     title: '',
     type: config.eventTypes[0] || 'Урок',
     group: '',
@@ -198,7 +199,7 @@ function EventModal({ event, onClose, defaultDate }: EventModalProps) {
 
     // Filter by selected group if applicable
     if (formData?.group && formData?.group?.trim()) {
-      filtered = filtered?.filter((s) => s.group === formData?.group)
+      filtered = filtered?.filter((s) => getStudentGroups(s).includes(formData?.group ?? ''))
     }
 
     // Sort by name

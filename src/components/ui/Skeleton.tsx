@@ -4,7 +4,7 @@
  * Reduces perceived loading time and prevents layout shift
  */
 
-import { cn } from '@/lib/utils'
+import { cn } from '@/utils/cn'
 
 interface SkeletonProps {
   className?: string

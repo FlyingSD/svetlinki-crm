@@ -12,6 +12,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
+import type { Student, UserProfile } from '@/types'
 
 // ============================================================================
 // MOCK SETUP
@@ -657,6 +658,7 @@ describe('Parent Data Isolation - Adversarial Tests', () => {
       const student = {
         id: 'student-1',
         group: 'Group A',
+        groups: ['Group A'],
       }
 
       const teacherWithoutGroups = {
@@ -679,6 +681,7 @@ describe('Parent Data Isolation - Adversarial Tests', () => {
       const student = {
         id: 'student-1',
         group: 'Group A',
+        groups: ['Group A'],
       }
 
       const teacherNoField = {
@@ -713,11 +716,12 @@ describe('Parent Data Isolation - Adversarial Tests', () => {
         id: 'student-1',
         name: 'Student 1',
         group: 'Group A',
+        groups: ['Group A'],
         fee: 80,
         status: 'active' as const,
       }
 
-      const { result } = renderHook(() => useCanModifyStudent(student as any), {
+      const { result } = renderHook(() => useCanModifyStudent(student as Student), {
         wrapper: createWrapper(),
       })
 
@@ -725,6 +729,155 @@ describe('Parent Data Isolation - Adversarial Tests', () => {
         // Teacher без групи НЕ може да модифицира ученици
         expect(result.current).toBe(false)
       })
+    })
+  })
+
+  // --------------------------------------------------------------------------
+  // ТЕСТ 7b: Teacher достъп до ученик с множество групи (groups[])
+  // --------------------------------------------------------------------------
+  describe('7b. Teacher достъп до ученик с groups[] (multi-group)', () => {
+    it('учител на "Б" трябва да вижда ученик в groups: ["А", "Б"]', async () => {
+      mockUseAuth.mockReturnValue({
+        userData: {
+          id: 'teacher-B-uid',
+          role: 'teacher',
+          assignedGroups: ['Б'],
+        },
+        user: { uid: 'teacher-B-uid', email: 'teacherB@test.com' },
+        isAdmin: false,
+        isTeacher: true,
+        isParent: false,
+      })
+
+      const { useCanViewStudent } = await import('@/hooks/useOwnership')
+
+      const multiGroupStudent = {
+        id: 'student-multi',
+        name: 'Multi Group Student',
+        group: 'А',
+        groups: ['А', 'Б'],
+        fee: 80,
+        status: 'active' as const,
+        parentIds: [],
+      } as Student
+
+      const { result } = renderHook(() => useCanViewStudent(multiGroupStudent), {
+        wrapper: createWrapper(),
+      })
+
+      await waitFor(() => {
+        expect(result.current).toBe(true)
+      })
+    })
+
+    it('учител на "Б" НЕ трябва да вижда ученик в groups: ["А"]', async () => {
+      mockUseAuth.mockReturnValue({
+        userData: {
+          id: 'teacher-B-uid',
+          role: 'teacher',
+          assignedGroups: ['Б'],
+        },
+        user: { uid: 'teacher-B-uid', email: 'teacherB@test.com' },
+        isAdmin: false,
+        isTeacher: true,
+        isParent: false,
+      })
+
+      const { useCanViewStudent } = await import('@/hooks/useOwnership')
+
+      const singleGroupStudent = {
+        id: 'student-A-only',
+        name: 'Group A Student',
+        group: 'А',
+        groups: ['А'],
+        fee: 80,
+        status: 'active' as const,
+        parentIds: [],
+      } as Student
+
+      const { result } = renderHook(() => useCanViewStudent(singleGroupStudent), {
+        wrapper: createWrapper(),
+      })
+
+      await waitFor(() => {
+        expect(result.current).toBe(false)
+      })
+    })
+
+    it('учител на "Б" трябва да може да модифицира ученик в groups: ["А", "Б"]', async () => {
+      mockUseAuth.mockReturnValue({
+        userData: {
+          id: 'teacher-B-uid',
+          role: 'teacher',
+          assignedGroups: ['Б'],
+        },
+        user: { uid: 'teacher-B-uid', email: 'teacherB@test.com' },
+        isAdmin: false,
+        isTeacher: true,
+        isParent: false,
+      })
+
+      const { useCanModifyStudent } = await import('@/hooks/useOwnership')
+
+      const multiGroupStudent = {
+        id: 'student-multi',
+        name: 'Multi Group Student',
+        group: 'А',
+        groups: ['А', 'Б'],
+        fee: 80,
+        status: 'active' as const,
+        parentIds: [],
+      } as Student
+
+      const { result } = renderHook(() => useCanModifyStudent(multiGroupStudent), {
+        wrapper: createWrapper(),
+      })
+
+      await waitFor(() => {
+        expect(result.current).toBe(true)
+      })
+    })
+
+    it('validateGroupAccess трябва да разреши достъп чрез groups[]', async () => {
+      const { validateGroupAccess } = await import('@/utils/security')
+
+      const student = {
+        id: 'student-multi',
+        group: 'А',
+        groups: ['А', 'Б'],
+      }
+
+      const teacherB = {
+        id: 'teacher-B-uid',
+        role: 'teacher' as const,
+        assignedGroups: ['Б'],
+        name: 'Teacher B',
+        email: 'teacherB@test.com',
+      }
+
+      const result = validateGroupAccess(student, teacherB as UserProfile)
+      expect(result.allowed).toBe(true)
+    })
+
+    it('validateGroupAccess трябва да блокира ако няма съвпадение в groups[]', async () => {
+      const { validateGroupAccess } = await import('@/utils/security')
+
+      const student = {
+        id: 'student-A',
+        group: 'А',
+        groups: ['А'],
+      }
+
+      const teacherC = {
+        id: 'teacher-C-uid',
+        role: 'teacher' as const,
+        assignedGroups: ['В'],
+        name: 'Teacher C',
+        email: 'teacherC@test.com',
+      }
+
+      const result = validateGroupAccess(student, teacherC as UserProfile)
+      expect(result.allowed).toBe(false)
     })
   })
 

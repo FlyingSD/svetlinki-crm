@@ -186,9 +186,6 @@ export interface StudentPayment {
   hasItems?: boolean // If true, ignore 'article' field and query paymentItems collection
 }
 
-// @deprecated Use StudentPayment instead
-export type Payment = StudentPayment
-
 // Expense interface
 export interface Expense {
   id: string
@@ -221,9 +218,6 @@ export interface ClassEvent {
   createdBy: string
   createdAt: Date | Timestamp
 }
-
-// @deprecated Use ClassEvent instead (renamed to avoid conflict with browser Event API)
-export type Event = ClassEvent
 
 // Attendance interface
 export interface Attendance {
@@ -403,7 +397,7 @@ export interface Report {
   title: string
   dateFrom: Date | Timestamp
   dateTo: Date | Timestamp
-  data: any // JSON data за репорта
+  data: Record<string, unknown> // JSON data за репорта
   fileUrl?: string // URL към генериран PDF/Excel file
   createdBy: string
   createdAt: Date | Timestamp
@@ -439,7 +433,7 @@ export interface ActivityLog {
   id: string
   userId: string
   userName: string
-  action: 'create' | 'update' | 'delete'
+  action: 'create' | 'update' | 'delete' | 'read' | 'export' | 'restore'
   entity:
     | 'student'
     | 'payment'
@@ -455,6 +449,8 @@ export interface ActivityLog {
     | 'tokenTransaction'
     | 'shopItem'
     | 'gameSettings'
+    | 'data-explorer'
+    | 'backup'
   entityId: string
   description: string
   metadata?: Record<string, any> // Additional details (e.g., changed fields, old values)
@@ -468,7 +464,7 @@ export interface AuditLogFilters {
   dateFrom?: Date | Timestamp
   dateTo?: Date | Timestamp
   userId?: string
-  action?: 'create' | 'update' | 'delete'
+  action?: 'create' | 'update' | 'delete' | 'read' | 'export' | 'restore'
   entity?:
     | 'student'
     | 'payment'
@@ -484,6 +480,8 @@ export interface AuditLogFilters {
     | 'tokenTransaction'
     | 'shopItem'
     | 'gameSettings'
+    | 'data-explorer'
+    | 'backup'
   severity?: 'info' | 'warning' | 'error'
   searchTerm?: string // Search in description field
 }
@@ -965,7 +963,39 @@ export type StockTransactionFormValues = Omit<
 export type InvoiceFormValues = Omit<Invoice, 'id' | 'createdAt' | 'updatedAt' | 'createdBy'>
 export type UserFormValues = Omit<UserProfile, 'id' | 'createdAt' | 'lastLogin'>
 
-// @deprecated Use StudentPaymentFormValues instead
-export type PaymentFormValues = StudentPaymentFormValues
-// @deprecated Use ClassEventFormValues instead
-export type EventFormValues = ClassEventFormValues
+// GDPR Deletion Request (чл.17 Right to Erasure)
+export interface DeletionRequest {
+  id: string
+  parentId: string
+  parentName: string
+  parentEmail: string
+  studentId: string
+  studentName: string
+  requestedAt: Date | Timestamp
+  status: 'pending' | 'approved' | 'rejected' | 'completed'
+  processedAt?: Date | Timestamp
+  processedBy?: string
+  rejectionReason?: string
+}
+
+export interface GdprDeleteResult {
+  success: boolean
+  studentId: string
+  summary: Record<string, number>
+  errors: string[]
+}
+
+// GDPR Consent (чл.7 — доказуемост на съгласие)
+export type ConsentPurpose = 'enrollment' | 'payments' | 'communication' | 'gamification'
+export type ConsentAction = 'grant' | 'withdraw'
+
+export interface ConsentLog {
+  id: string
+  parentId: string
+  studentId: string
+  action: ConsentAction
+  purposes: ConsentPurpose[]
+  policyVersion: string
+  method: 'digital'
+  createdAt: Date | Timestamp
+}

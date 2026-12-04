@@ -1,6 +1,6 @@
 import { useAuth } from './useAuth'
 import { useStudentsByParent } from './useStudents'
-import { Payment, Student, Homework } from '@/types'
+import { StudentPayment, Student, Homework } from '@/types'
 
 /**
  * 🔒 SECURITY: Ownership validation hooks
@@ -16,7 +16,7 @@ import { Payment, Student, Homework } from '@/types'
 /**
  * Check if current user owns/can modify a payment
  */
-export function useCanModifyPayment(payment?: Payment): boolean {
+export function useCanModifyPayment(payment?: StudentPayment): boolean {
   const { userData, isAdmin } = useAuth()
 
   if (!userData || !payment) {
@@ -40,7 +40,7 @@ export function useCanModifyPayment(payment?: Payment): boolean {
 /**
  * Check if current user can view a payment
  */
-export function useCanViewPayment(payment?: Payment): boolean {
+export function useCanViewPayment(payment?: StudentPayment): boolean {
   const { user, userData, isParent } = useAuth()
   const { students: myChildren } = useStudentsByParent(user?.uid || '')
 
@@ -81,7 +81,10 @@ export function useCanModifyStudent(student?: Student): boolean {
   if (userData?.role === 'teacher') {
     // Check if teacher has assigned groups and student is in one of them
     if (userData?.assignedGroups && userData?.assignedGroups.length > 0) {
-      return userData?.assignedGroups.includes(student?.group)
+      return (
+        student?.groups?.some((g) => userData?.assignedGroups?.includes(g)) ||
+        userData?.assignedGroups?.includes(student?.group)
+      )
     }
     // If teacher has no assigned groups, they can't modify any students
     return false
@@ -110,7 +113,10 @@ export function useCanViewStudent(student?: Student): boolean {
   // Teachers can view students ONLY in their assigned groups
   if (userData?.role === 'teacher') {
     if (userData?.assignedGroups && userData?.assignedGroups.length > 0) {
-      return userData?.assignedGroups.includes(student?.group)
+      return (
+        student?.groups?.some((g) => userData?.assignedGroups?.includes(g)) ||
+        userData?.assignedGroups?.includes(student?.group)
+      )
     }
     return false
   }

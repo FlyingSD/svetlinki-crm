@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react'
 import { useStudents } from '@/hooks/useStudents'
+import { getStudentGroups } from '@/hooks/studentHelpers'
 import { useStudentGameProfile } from '@/hooks/useStudentGameProfile'
 import { formatDate } from '@/utils/formatters'
 import type { Student, StudentGameProfile, HomeworkDailyEntry, ActiveHomework } from '@/types'
@@ -290,7 +291,7 @@ export default function PendingVerifications({
 
   // Get unique groups for filter
   const uniqueGroups = useMemo(() => {
-    return Array.from(new Set(pendingStudents.map((s) => s.group).filter(Boolean)))
+    return Array.from(new Set(pendingStudents.flatMap((s) => getStudentGroups(s)).filter(Boolean)))
   }, [pendingStudents])
 
   // Filter pending items
@@ -299,7 +300,7 @@ export default function PendingVerifications({
       const matchesSearch =
         searchTerm === '' || student.name.toLowerCase().includes(searchTerm.toLowerCase())
 
-      const matchesGroup = groupFilter === '' || student.group === groupFilter
+      const matchesGroup = groupFilter === '' || getStudentGroups(student).includes(groupFilter)
 
       return matchesSearch && matchesGroup
     })

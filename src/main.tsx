@@ -8,6 +8,7 @@ import { initEmailJS } from './utils/emailService'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { colors } from './styles/colors'
 import { useUpdateStore } from './stores/updateStore'
+import './utils/errorTracker' // Global error & promise rejection handlers
 
 // Configure React Query
 const queryClient = new QueryClient({

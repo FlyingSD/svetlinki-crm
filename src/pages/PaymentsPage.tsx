@@ -36,7 +36,7 @@ import StudentModal from '@/components/StudentModal'
 import StudentProfileModal from '@/components/StudentProfileModal'
 import DateRangePicker from '@/components/DateRangePicker'
 import Pagination from '@/components/Pagination'
-import { Payment, Student } from '@/types'
+import { StudentPayment, Student } from '@/types'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 function PaymentsPage() {
@@ -55,7 +55,7 @@ function PaymentsPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false)
-  const [editingPayment, setEditingPayment] = useState<Payment | null>(null)
+  const [editingPayment, setEditingPayment] = useState<StudentPayment | null>(null)
   const [filterMethod, setFilterMethod] = useState<string>('all')
   const [filterStudentId, setFilterStudentId] = useState<string>('all')
   const [startDate, setStartDate] = useState<Date | null>(null)
@@ -193,7 +193,7 @@ function PaymentsPage() {
     studentId: string
     studentName: string
     latestDate: Date
-    payments: Payment[]
+    payments: StudentPayment[]
     totalAmount: number
     totalAmountEUR: number
     method: string // Method of the LATEST payment
@@ -275,7 +275,7 @@ function PaymentsPage() {
     : []
   const todayRevenue = isAdmin ? todayPayments?.reduce((sum, p) => sum + (p?.amount ?? 0), 0) : 0
 
-  const handleEdit = (payment: Payment) => {
+  const handleEdit = (payment: StudentPayment) => {
     setEditingPayment(payment)
     setIsModalOpen(true)
     setOpenDropdown(null)

@@ -5,7 +5,7 @@
  * and notification history
  */
 
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import {
   collection,
   query,
@@ -62,6 +62,17 @@ export function useNotificationCenter(
   const [error, setError] = useState<string | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
 
+  // Stabilize filterTypes reference — prevent infinite re-subscribe when caller passes inline array
+  const filterTypesKey = filterTypes ? filterTypes.slice().sort().join(',') : ''
+  const filterTypesRef = useRef(filterTypes)
+  if (
+    filterTypesKey !==
+    (filterTypesRef.current ? filterTypesRef.current.slice().sort().join(',') : '')
+  ) {
+    filterTypesRef.current = filterTypes
+  }
+  const stableFilterTypes = filterTypesRef.current
+
   // Subscribe to real-time notifications
   useEffect(() => {
     if (!user) {
@@ -112,8 +123,8 @@ export function useNotificationCenter(
           })
 
           // Client-side type filtering if needed
-          if (filterTypes && filterTypes.length > 0) {
-            notifs = notifs.filter((n) => filterTypes.includes(n.type))
+          if (stableFilterTypes && stableFilterTypes.length > 0) {
+            notifs = notifs.filter((n) => stableFilterTypes.includes(n.type))
           }
 
           setNotifications(notifs)
@@ -132,7 +143,7 @@ export function useNotificationCenter(
       setError('Грешка при свързване с известията')
       setLoading(false)
     }
-  }, [user, maxNotifications, filterTypes, refreshKey])
+  }, [user, maxNotifications, stableFilterTypes, refreshKey])
 
   // Computed: unread notifications
   const unreadNotifications = useMemo(() => notifications.filter((n) => !n.isRead), [notifications])

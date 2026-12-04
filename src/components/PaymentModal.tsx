@@ -18,8 +18,9 @@ import { useStudents } from '@/hooks/useStudents'
 import { useDiscountsByStudent } from '@/hooks/useDiscounts'
 import { useInventory, useAddStockTransaction } from '@/hooks/useInventory'
 import { useSystemConfig } from '@/hooks/useSystemConfig'
-import { Payment, PaymentFormValues, Discount, InventoryItem } from '@/types'
+import { StudentPayment, StudentPaymentFormValues, Discount, InventoryItem } from '@/types'
 import { bgnToEur, eurToBgn, timestampToDate } from '@/utils/formatters'
+import { CURRENCY } from '@/constants/appConstants'
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter'
 import { Timestamp } from 'firebase/firestore'
 import ErrorAlert from '@/components/ErrorAlert'
@@ -27,7 +28,7 @@ import { ValidationErrors, ErrorMessage } from '@/utils/errorMessages'
 import toast from 'react-hot-toast'
 
 interface PaymentModalProps {
-  payment?: Payment | null
+  payment?: StudentPayment | null
   onClose: () => void
   preselectedStudentId?: string // Pre-select student when opening from StudentProfileModal
 }
@@ -63,7 +64,7 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
     [students]
   )
 
-  const [formData, setFormData] = useState<PaymentFormValues>({
+  const [formData, setFormData] = useState<StudentPaymentFormValues>({
     studentId: preselectedStudentId || '',
     studentName: '',
     amount: 0,
@@ -557,7 +558,7 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
   }
 
   // Validate form data and show warnings/errors
-  const validateForm = (data: PaymentFormValues) => {
+  const validateForm = (data: StudentPaymentFormValues) => {
     const newWarnings: ErrorMessage[] = []
     const newErrors: ErrorMessage[] = []
 
@@ -592,7 +593,7 @@ function PaymentModal({ payment, onClose, preselectedStudentId }: PaymentModalPr
 
     // Check currency mismatch
     if (data?.amount && data?.amountEUR) {
-      const expectedEUR = data?.amount / 1.96
+      const expectedEUR = data?.amount / CURRENCY.BGN_TO_EUR_RATE
       const difference = Math?.abs(data?.amountEUR - expectedEUR)
       if (difference > 0.5) {
         newWarnings?.push({

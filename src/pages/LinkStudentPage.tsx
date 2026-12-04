@@ -10,7 +10,8 @@ import { useAuth } from '@/hooks/useAuth'
 import { useViewAs } from '@/hooks/useViewAs'
 import { QRScanner } from '@/components/QRScanner'
 import { doc, getDoc, updateDoc, arrayUnion, serverTimestamp } from 'firebase/firestore'
-import { db } from '@/lib/firebase'
+import { httpsCallable } from 'firebase/functions'
+import { db, functions } from '@/lib/firebase'
 import { COLLECTIONS } from '@/lib/collections'
 import { Student } from '@/types'
 import { formatDate } from '@/utils/formatters'
@@ -103,32 +104,19 @@ export default function LinkStudentPage() {
     setShowScanner(false)
 
     try {
-      // Search for student by studentCode
-      const studentsRef = doc(db, COLLECTIONS?.STUDENTS, code)
-
-      // Try direct lookup by document ID first
-      let studentDoc = await getDoc(studentsRef)
-
-      // If not found by ID, need to query by studentCode field
-      if (!studentDoc?.exists()) {
-        // Import query functions
-        const { collection, query, where, getDocs } = await import('firebase/firestore')
-        const studentsCollection = collection(db, COLLECTIONS?.STUDENTS)
-        const q = query(studentsCollection, where('studentCode', '==', code))
-        const snapshot = await getDocs(q)
-
-        if (snapshot?.empty) {
-          toast?.error('Ученик с този код не е намерен')
-          setLoading(false)
-          return
-        }
-
-        studentDoc = snapshot?.docs[0]
-      }
+      // Lookup student via Cloud Function (secure — no direct Firestore read)
+      const lookupFn = httpsCallable<
+        { code: string },
+        { studentId: string; name: string; group: string; studentCode: string }
+      >(functions, 'lookupStudentByCode')
+      const result = await lookupFn({ code })
+      const lookupData = result.data
 
       const studentData = {
-        id: studentDoc?.id,
-        ...studentDoc?.data(),
+        id: lookupData.studentId,
+        name: lookupData.name,
+        group: lookupData.group,
+        studentCode: lookupData.studentCode,
       } as Student
 
       // Check if already linked (student has parent in parentIds)
@@ -152,7 +140,7 @@ export default function LinkStudentPage() {
         })
 
         toast?.success(`${studentData.name} е успешно свързано с вашия профил!`)
-        navigate('/my-children')
+        navigate('/parent')
         return
       }
 
@@ -189,8 +177,8 @@ export default function LinkStudentPage() {
 
       toast?.success(`${student?.name} е успешно свързано с вашия профил!`)
 
-      // Redirect to my-children page
-      navigate('/my-children')
+      // Redirect to parent portal
+      navigate('/parent')
     } catch (error: any) {
       console.error('Error linking student:', error)
       toast?.error('Грешка при свързване: ' + error?.message)
@@ -365,7 +353,7 @@ export default function LinkStudentPage() {
 
                 <div className="text-center">
                   <button
-                    onClick={() => navigate('/my-children')}
+                    onClick={() => navigate('/parent')}
                     className="text-sm text-white/60 hover:text-white underline font-bold"
                     style={{ fontFamily: 'Quicksand, sans-serif' }}
                   >

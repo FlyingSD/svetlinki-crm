@@ -15,6 +15,7 @@
 
 import * as functions from 'firebase-functions'
 import * as admin from 'firebase-admin'
+import { beforeUserCreated, HttpsError } from 'firebase-functions/v2/identity'
 
 // Import parent notification triggers
 import {
@@ -29,6 +30,9 @@ import { renderNotificationFromTemplate } from './templateHelper'
 
 // 🔒 SECURITY: Rate limiting for DoS protection
 import { checkRateLimit, cleanupRateLimits } from './rateLimiter'
+
+// 🔒 GDPR: Hard delete (чл.17 Right to Erasure)
+import { gdprHardDeleteStudent, executeHardDelete } from './gdprHardDelete'
 
 admin.initializeApp()
 
@@ -45,6 +49,113 @@ function escapeHtml(str: string): string {
 
 // Re-export parent notification functions
 export { onStudentHomeworkUpdate, onTokenTransaction, onParentNoteAdded }
+
+// Re-export GDPR function
+export { gdprHardDeleteStudent }
+
+// ============================================================================
+// BLOCKING FUNCTION — Prevent unauthorized sign-up (R0 pen test fix)
+// ============================================================================
+
+/**
+ * Blocks account creation unless the email exists in the `parents` collection.
+ *
+ * - Admin SDK operations (createUserByAdmin) do NOT trigger blocking functions,
+ *   so admin/teacher creation is unaffected.
+ * - Only client-side createUserWithEmailAndPassword() is checked.
+ * - Generic error message to avoid information leakage.
+ */
+export const beforecreated = beforeUserCreated({ region: 'europe-west1' }, async (event) => {
+  const email = event.data.email?.toLowerCase().trim()
+
+  if (!email) {
+    throw new HttpsError('invalid-argument', 'Registration is not allowed.')
+  }
+
+  const parentsSnap = await admin
+    .firestore()
+    .collection('parents')
+    .where('email', '==', email)
+    .limit(1)
+    .get()
+
+  if (parentsSnap.empty) {
+    functions.logger.warn(`Blocked sign-up attempt for unregistered email: ${email}`)
+    throw new HttpsError('permission-denied', 'Registration is not allowed.')
+  }
+
+  functions.logger.info(`Allowed parent sign-up for: ${email}`)
+})
+
+// ============================================================================
+// LOOKUP STUDENT BY CODE — Secure QR linking (pen test fix: students IDOR)
+// ============================================================================
+
+/**
+ * Callable function for parent QR linking flow.
+ * Returns minimal student info (name, id) by studentCode.
+ * Replaces direct Firestore GET which allowed IDOR.
+ *
+ * @security Only parents can call. Rate limited. Returns minimal data.
+ */
+export const lookupStudentByCode = functions
+  .region('europe-west1')
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError('unauthenticated', 'Трябва да сте влезли.')
+    }
+
+    const callerRole = context.auth.token?.role
+    if (callerRole !== 'parent') {
+      throw new functions.https.HttpsError(
+        'permission-denied',
+        'Само родители могат да линкват деца.'
+      )
+    }
+
+    await checkRateLimit(context, 'lookupStudentByCode', 'sensitive')
+
+    const code = typeof data?.code === 'string' ? data.code.trim() : ''
+    if (!code || code.length < 3 || code.length > 20) {
+      throw new functions.https.HttpsError('invalid-argument', 'Невалиден код.')
+    }
+
+    // Try direct lookup by document ID first
+    const studentRef = admin.firestore().collection('students').doc(code)
+    let studentDoc = await studentRef.get()
+
+    // If not found by ID, query by studentCode field
+    if (!studentDoc.exists) {
+      const snapshot = await admin
+        .firestore()
+        .collection('students')
+        .where('studentCode', '==', code)
+        .limit(1)
+        .get()
+
+      if (snapshot.empty) {
+        throw new functions.https.HttpsError('not-found', 'Ученик с този код не е намерен.')
+      }
+      studentDoc = snapshot.docs[0]
+    }
+
+    const student = studentDoc.data()
+    if (!student) {
+      throw new functions.https.HttpsError('not-found', 'Ученик с този код не е намерен.')
+    }
+
+    if (student.isDeleted) {
+      throw new functions.https.HttpsError('not-found', 'Ученик с този код не е намерен.')
+    }
+
+    // Return minimal data only
+    return {
+      studentId: studentDoc.id,
+      name: student.name || '',
+      group: student.group || '',
+      studentCode: student.studentCode || '',
+    }
+  })
 
 // ============================================================================
 // TYPES
@@ -75,8 +186,9 @@ export interface SetUserRoleRequest {
  *
  * @security Only runs after Firestore user document is created
  */
-export const onUserCreate = functions.firestore
-  .document('users/{userId}')
+export const onUserCreate = functions
+  .region('europe-west1')
+  .firestore.document('users/{userId}')
   .onCreate(async (snap, context) => {
     const userId = context.params.userId
     const userData = snap.data()
@@ -119,8 +231,9 @@ export const onUserCreate = functions.firestore
  *
  * @security Ensures custom claims stay in sync with Firestore
  */
-export const onUserUpdate = functions.firestore
-  .document('users/{userId}')
+export const onUserUpdate = functions
+  .region('europe-west1')
+  .firestore.document('users/{userId}')
   .onUpdate(async (change, context) => {
     const userId = context.params.userId
     const beforeData = change.before.data()
@@ -226,27 +339,48 @@ export const setUserRole = functions
       const groups = data.groups ?? []
       const studentIds = data.studentIds ?? []
 
-      // Set custom claims in Auth
+      // Build custom claims
       const customClaims: CustomClaims = {
         role,
         ...(groups.length > 0 && { groups }),
         ...(studentIds.length > 0 && { studentIds }),
       }
 
-      await admin.auth().setCustomUserClaims(userId, customClaims)
+      const firestoreUpdate = {
+        role,
+        ...(groups.length > 0 && { assignedGroups: groups }),
+        ...(studentIds.length > 0 && { studentIds }),
+        customClaimsSet: true,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      }
 
-      // Update Firestore user document
-      await admin
-        .firestore()
-        .collection('users')
-        .doc(userId)
-        .update({
-          role,
-          ...(groups.length > 0 && { assignedGroups: groups }),
-          ...(studentIds.length > 0 && { studentIds }),
-          customClaimsSet: true,
+      // 🔒 FIX (DA-15): Firestore first, then Auth claims — prevents desync on partial failure
+      // Save previous data for rollback if Auth claims fail
+      const userDocRef = admin.firestore().collection('users').doc(userId)
+      const previousDoc = await userDocRef.get()
+      const previousData = previousDoc.data()
+
+      // Step 1: Update Firestore (easy to rollback)
+      await userDocRef.update(firestoreUpdate)
+
+      // Step 2: Set Auth claims (if this fails, rollback Firestore)
+      try {
+        await admin.auth().setCustomUserClaims(userId, customClaims)
+      } catch (claimsError) {
+        // Rollback Firestore to previous state
+        functions.logger.error(
+          `Auth claims failed for ${userId}, rolling back Firestore`,
+          claimsError
+        )
+        await userDocRef.update({
+          role: previousData?.role || 'parent',
+          assignedGroups: previousData?.assignedGroups || [],
+          studentIds: previousData?.studentIds || [],
+          customClaimsSet: previousData?.customClaimsSet || false,
           updatedAt: admin.firestore.FieldValue.serverTimestamp(),
         })
+        throw claimsError
+      }
 
       functions.logger.info(`Role set for user ${userId} by ${context.auth.uid}:`, customClaims)
 
@@ -346,6 +480,8 @@ export const createUserByAdmin = functions
       )
     }
 
+    let createdUserId: string | null = null
+
     try {
       const { email, password, name, role, phone } = data
       // 🔧 FIX: Use nullish coalescing because Firebase serializes undefined as null
@@ -360,7 +496,7 @@ export const createUserByAdmin = functions
         disabled: false,
       })
 
-      const userId = userRecord.uid
+      createdUserId = userRecord.uid
 
       // 2. Set custom claims
       const customClaims: CustomClaims = {
@@ -368,15 +504,15 @@ export const createUserByAdmin = functions
         ...(assignedGroups.length > 0 && { groups: assignedGroups }),
       }
 
-      await admin.auth().setCustomUserClaims(userId, customClaims)
+      await admin.auth().setCustomUserClaims(createdUserId, customClaims)
 
       // 3. Create Firestore user document
       await admin
         .firestore()
         .collection('users')
-        .doc(userId)
+        .doc(createdUserId)
         .set({
-          id: userId,
+          id: createdUserId,
           email,
           name,
           role,
@@ -389,17 +525,27 @@ export const createUserByAdmin = functions
         })
 
       functions.logger.info(`User created by admin ${context.auth.uid}:`, {
-        userId,
+        userId: createdUserId,
         email,
         role,
       })
 
       return {
         success: true,
-        userId,
+        userId: createdUserId,
         message: `Потребител ${name} (${role}) създаден успешно`,
       }
     } catch (error) {
+      // Rollback: delete orphaned Auth user if it was created before the failure
+      if (createdUserId) {
+        try {
+          await admin.auth().deleteUser(createdUserId)
+          functions.logger.warn(`Rolled back Auth user ${createdUserId} after failed creation`)
+        } catch (rollbackError) {
+          functions.logger.error(`Failed to rollback Auth user ${createdUserId}:`, rollbackError)
+        }
+      }
+
       functions.logger.error('Error creating user:', error)
 
       // Handle specific Firebase Auth errors
@@ -717,8 +863,9 @@ async function sendPushNotificationToUser(
  * Sends FCM push notification if push channel is enabled
  * Sends email notification if email channel is enabled
  */
-export const onNotificationCreate = functions.firestore
-  .document('notifications/{notificationId}')
+export const onNotificationCreate = functions
+  .region('europe-west1')
+  .firestore.document('notifications/{notificationId}')
   .onCreate(async (snap, context) => {
     const notificationId = context.params.notificationId
     const notification = snap.data()
@@ -1011,6 +1158,7 @@ async function createNotification(params: {
   priority: 'low' | 'medium' | 'high' | 'critical'
   referenceType?: string
   referenceId?: string
+  reminderKey?: string
   channels?: { push: boolean; email: boolean; inApp: boolean }
 }): Promise<string> {
   const notificationRef = admin.firestore().collection('notifications').doc()
@@ -1053,6 +1201,7 @@ async function createNotification(params: {
 
   await notificationRef.set({
     ...params,
+    reminderKey: params.reminderKey || params.referenceId || null,
     isRead: false,
     channels: {
       inApp: params.channels?.inApp ?? true,
@@ -1068,27 +1217,48 @@ async function createNotification(params: {
 
 /**
  * Check if a reminder was already sent recently (within 24 hours)
+ * Uses reminderKey field for deduplication, falls back to referenceId for old notifications
  */
 async function wasReminderSentRecently(
   userId: string,
   type: string,
-  referenceId: string,
+  reminderKey: string,
   withinHours: number = 24
 ): Promise<boolean> {
   const cutoffTime = new Date()
   cutoffTime.setHours(cutoffTime.getHours() - withinHours)
 
-  const existing = await admin
+  // Primary: check by reminderKey (new notifications)
+  const byKey = await admin
     .firestore()
     .collection('notifications')
     .where('userId', '==', userId)
     .where('type', '==', type)
-    .where('referenceId', '==', referenceId)
+    .where('reminderKey', '==', reminderKey)
     .where('createdAt', '>=', cutoffTime)
     .limit(1)
     .get()
 
-  return !existing.empty
+  if (!byKey.empty) return true
+
+  // Fallback: check by referenceId for old notifications without reminderKey
+  // Extract the base referenceId (before the first dash-separated suffix like "-payment_reminder_3days")
+  const baseRefId = reminderKey.split('-')[0]
+  if (baseRefId && baseRefId !== reminderKey) {
+    const byRef = await admin
+      .firestore()
+      .collection('notifications')
+      .where('userId', '==', userId)
+      .where('type', '==', type)
+      .where('referenceId', '==', baseRefId)
+      .where('createdAt', '>=', cutoffTime)
+      .limit(1)
+      .get()
+
+    if (!byRef.empty) return true
+  }
+
+  return false
 }
 
 /**
@@ -1115,8 +1285,10 @@ function isTemplateEnabled(disabledTemplates: string[], templateKey: string): bo
  *
  * Respects disabledTemplates from system_config/notifications
  */
-export const processReminders = functions.pubsub
-  .schedule('every 30 minutes')
+export const processReminders = functions
+  .region('europe-west1')
+  .runWith({ maxInstances: 1 })
+  .pubsub.schedule('every 30 minutes')
   .timeZone('Europe/Sofia')
   .onRun(async () => {
     const now = new Date()
@@ -1204,6 +1376,7 @@ export const processReminders = functions.pubsub
                 priority: 'medium',
                 referenceType: 'group',
                 referenceId: groupDoc.id,
+                reminderKey,
               })
               stats.lessons++
               functions.logger.info(`Lesson reminder sent: ${group.name} at ${slotTime}`)
@@ -1218,7 +1391,7 @@ export const processReminders = functions.pubsub
               const groupStudentsSnapshot = await admin
                 .firestore()
                 .collection('students')
-                .where('group', '==', group.name)
+                .where('groups', 'array-contains', group.name)
                 .where('isDeleted', '!=', true)
                 .get()
 
@@ -1246,6 +1419,7 @@ export const processReminders = functions.pubsub
                       priority: 'medium',
                       referenceType: 'group',
                       referenceId: groupDoc.id,
+                      reminderKey: parentReminderKey,
                     })
                     stats.lessons++
                   } catch (err) {
@@ -1300,7 +1474,7 @@ export const processReminders = functions.pubsub
               const groupStudentsSnapshot = await admin
                 .firestore()
                 .collection('students')
-                .where('group', '==', group.name)
+                .where('groups', 'array-contains', group.name)
                 .where('isDeleted', '!=', true)
                 .get()
 
@@ -1327,6 +1501,7 @@ export const processReminders = functions.pubsub
                       priority: 'low',
                       referenceType: 'group',
                       referenceId: groupDoc.id,
+                      reminderKey: parentReminderKey,
                     })
                     stats.lessons++
                   } catch (err) {
@@ -1377,7 +1552,7 @@ export const processReminders = functions.pubsub
               const groupStudentsSnapshot = await admin
                 .firestore()
                 .collection('students')
-                .where('group', '==', group.name)
+                .where('groups', 'array-contains', group.name)
                 .where('isDeleted', '!=', true)
                 .get()
 
@@ -1404,6 +1579,7 @@ export const processReminders = functions.pubsub
                       priority: 'medium',
                       referenceType: 'group',
                       referenceId: groupDoc.id,
+                      reminderKey: parentReminderKey,
                     })
                     stats.lessons++
                   } catch (err) {
@@ -1514,6 +1690,7 @@ export const processReminders = functions.pubsub
               priority: daysUntilDue <= 1 ? 'high' : 'medium',
               referenceType: 'student',
               referenceId: studentDoc.id,
+              reminderKey,
             })
             stats.payments++
           } catch (err) {
@@ -1543,6 +1720,7 @@ export const processReminders = functions.pubsub
               priority: daysUntilDue <= 1 ? 'high' : 'medium',
               referenceType: 'student',
               referenceId: studentDoc.id,
+              reminderKey,
             })
             stats.payments++
           } catch (err) {
@@ -1652,6 +1830,7 @@ export const processReminders = functions.pubsub
                 priority: rendered.priority,
                 referenceType: 'student',
                 referenceId: studentDoc.id,
+                reminderKey,
                 channels: rendered.channels,
               })
               stats.payments++
@@ -1803,6 +1982,7 @@ export const triggerRemindersManually = functions
               priority: 'medium',
               referenceType: 'group',
               referenceId: groupDoc.id,
+              reminderKey,
             })
             stats.lessons++
           } catch (err) {
@@ -1825,21 +2005,7 @@ export const triggerRemindersManually = functions
         threeDaysFromNow: threeDaysFromNow.toISOString(),
       })
 
-      // First, let's see ALL students with dueDate to debug
-      const allStudentsSnapshot = await admin.firestore().collection('students').limit(10).get()
-
-      functions.logger.info(
-        'Sample students for debugging:',
-        allStudentsSnapshot.docs.map((doc) => ({
-          id: doc.id,
-          name: doc.data().name,
-          dueDate: doc.data().dueDate,
-          dueDateType: typeof doc.data().dueDate,
-          isDeleted: doc.data().isDeleted,
-        }))
-      )
-
-      // Query students - try without isDeleted filter first for debugging
+      // Query students with dueDate in range
       const studentsSnapshot = await admin
         .firestore()
         .collection('students')
@@ -1951,8 +2117,9 @@ export const triggerRemindersManually = functions
  * Cloud Function triggered when inventory item is updated
  * Sends notification to admins when stock falls below minimum
  */
-export const onInventoryUpdate = functions.firestore
-  .document('inventory/{itemId}')
+export const onInventoryUpdate = functions
+  .region('europe-west1')
+  .firestore.document('inventory/{itemId}')
   .onUpdate(async (change, context) => {
     const itemId = context.params.itemId
     const before = change.before.data()
@@ -2039,8 +2206,9 @@ export const onInventoryUpdate = functions.firestore
 /**
  * Cloud Function triggered when inventory item is created with low stock
  */
-export const onInventoryCreate = functions.firestore
-  .document('inventory/{itemId}')
+export const onInventoryCreate = functions
+  .region('europe-west1')
+  .firestore.document('inventory/{itemId}')
   .onCreate(async (snap, context) => {
     const itemId = context.params.itemId
     const item = snap.data()
@@ -2112,8 +2280,9 @@ export const onInventoryCreate = functions.firestore
  * Cloud Function triggered when an event is updated
  * Handles rescheduling: cancels old reminders, creates new ones, notifies users
  */
-export const onEventUpdate = functions.firestore
-  .document('events/{eventId}')
+export const onEventUpdate = functions
+  .region('europe-west1')
+  .firestore.document('events/{eventId}')
   .onUpdate(async (change, context) => {
     const eventId = context.params.eventId
     const before = change.before.data()
@@ -2641,8 +2810,9 @@ async function sendDigestToUsers(isWeekly: boolean, types: string[]): Promise<nu
  * Scheduled function to send daily digest
  * Runs every hour and checks if it's time to send
  */
-export const sendDailyDigest = functions.pubsub
-  .schedule('0 * * * *') // Every hour at minute 0
+export const sendDailyDigest = functions
+  .region('europe-west1')
+  .pubsub.schedule('0 * * * *') // Every hour at minute 0
   .timeZone('Europe/Sofia')
   .onRun(async () => {
     const db = admin.firestore()
@@ -2684,8 +2854,9 @@ export const sendDailyDigest = functions.pubsub
  * Scheduled function to send weekly digest
  * Runs every hour and checks if it's the right day/time
  */
-export const sendWeeklyDigest = functions.pubsub
-  .schedule('0 * * * *') // Every hour at minute 0
+export const sendWeeklyDigest = functions
+  .region('europe-west1')
+  .pubsub.schedule('0 * * * *') // Every hour at minute 0
   .timeZone('Europe/Sofia')
   .onRun(async () => {
     const db = admin.firestore()
@@ -2732,8 +2903,9 @@ export const sendWeeklyDigest = functions.pubsub
  * Scheduled function to send daily homework summary to teachers
  * Runs once daily and summarizes all homework logged by parents in the past 24 hours
  */
-export const processDailyHomeworkSummary = functions.pubsub
-  .schedule('0 8 * * *') // Every day at 8:00 AM Sofia time
+export const processDailyHomeworkSummary = functions
+  .region('europe-west1')
+  .pubsub.schedule('0 8 * * *') // Every day at 8:00 AM Sofia time
   .timeZone('Europe/Sofia')
   .onRun(async () => {
     const db = admin.firestore()
@@ -2826,6 +2998,7 @@ export const processDailyHomeworkSummary = functions.pubsub
               priority: 'low',
               referenceType: 'student',
               referenceId: studentId,
+              reminderKey: `${studentId}-${now.toISOString().split('T')[0]}`,
             })
             sentCount++
           } catch (err) {
@@ -2854,8 +3027,9 @@ export const processDailyHomeworkSummary = functions.pubsub
  * Prevents unbounded growth of _rateLimits collection
  * Runs daily at 3 AM Sofia time (low traffic period)
  */
-export const cleanupOldRateLimits = functions.pubsub
-  .schedule('0 3 * * *')
+export const cleanupOldRateLimits = functions
+  .region('europe-west1')
+  .pubsub.schedule('0 3 * * *')
   .timeZone('Europe/Sofia')
   .onRun(async () => {
     try {
@@ -3023,7 +3197,7 @@ export const sendManualEmail = functions
           message: {
             subject: data.email.subject,
             text: data.email.body,
-            html: data.email.body.replace(/\n/g, '<br>'),
+            html: escapeHtml(data.email.body).replace(/\n/g, '<br>'),
           },
           templateKey: data.email.templateKey || null,
           sentBy: context.auth.uid,
@@ -3141,7 +3315,7 @@ export const requestPasswordReset = functions
               </div>
               <div style="background: white; padding: 30px; border-radius: 0 0 12px 12px; border: 1px solid #e5e7eb; border-top: none;">
                 <p style="color: #374151; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
-                  Здравейте, <strong>${userName}</strong>!
+                  Здравейте, <strong>${escapeHtml(userName)}</strong>!
                 </p>
                 <p style="color: #374151; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
                   Получихме заявка за възстановяване на паролата за вашия акаунт в Светлинки.
@@ -3281,5 +3455,108 @@ export const cleanupExpiredPasswordResetTokens = functions
     await batch.commit()
     functions.logger.info(`Cleaned up ${expiredTokens.size} expired password reset tokens`)
 
+    return null
+  })
+
+// ============================================================================
+// SCHEDULED - Data Retention Cleanup (GDPR чл.5(1)(д))
+// ============================================================================
+
+/**
+ * Automatically delete old logs per Data Retention Policy:
+ * - activity_logs: older than 3 years
+ * - system_errors: older than 1 year
+ *
+ * Runs on the 1st of every month at 4 AM Sofia time.
+ * consent_logs are NEVER deleted (GDPR чл.7(1) — доказуемост).
+ */
+export const dataRetentionCleanup = functions
+  .region('europe-west1')
+  .pubsub.schedule('0 4 1 * *')
+  .timeZone('Europe/Sofia')
+  .onRun(async () => {
+    const db = admin.firestore()
+    const now = new Date()
+    let totalDeleted = 0
+
+    // 1. activity_logs older than 3 years
+    const threeYearsAgo = new Date(now)
+    threeYearsAgo.setFullYear(threeYearsAgo.getFullYear() - 3)
+    const activityCutoff = admin.firestore.Timestamp.fromDate(threeYearsAgo)
+
+    const oldActivityLogs = await db
+      .collection('activity_logs')
+      .where('timestamp', '<', activityCutoff)
+      .limit(500)
+      .get()
+
+    if (!oldActivityLogs.empty) {
+      const batch = db.batch()
+      oldActivityLogs.docs.forEach((doc) => batch.delete(doc.ref))
+      await batch.commit()
+      totalDeleted += oldActivityLogs.size
+      functions.logger.info(`Deleted ${oldActivityLogs.size} activity_logs older than 3 years`)
+    }
+
+    // 2. system_errors older than 1 year
+    const oneYearAgo = new Date(now)
+    oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1)
+    const errorCutoff = admin.firestore.Timestamp.fromDate(oneYearAgo)
+
+    const oldErrors = await db
+      .collection('system_errors')
+      .where('timestamp', '<', errorCutoff)
+      .limit(500)
+      .get()
+
+    if (!oldErrors.empty) {
+      const batch = db.batch()
+      oldErrors.docs.forEach((doc) => batch.delete(doc.ref))
+      await batch.commit()
+      totalDeleted += oldErrors.size
+      functions.logger.info(`Deleted ${oldErrors.size} system_errors older than 1 year`)
+    }
+
+    // 3. GDPR чл.5(1)(д): Hard-delete soft-deleted students older than 90 days
+    const ninetyDaysAgo = new Date(now)
+    ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90)
+    const retentionCutoff = admin.firestore.Timestamp.fromDate(ninetyDaysAgo)
+
+    const expiredStudents = await db
+      .collection('students')
+      .where('isDeleted', '==', true)
+      .where('deletedAt', '<', retentionCutoff)
+      .limit(10) // Process in small batches to avoid timeout
+      .get()
+
+    let hardDeletedCount = 0
+    const hardDeleteErrors: string[] = []
+
+    for (const studentDoc of expiredStudents.docs) {
+      try {
+        const result = await executeHardDelete(db, studentDoc.id, 'system:dataRetentionCleanup')
+        if (result.success) {
+          hardDeletedCount++
+        } else {
+          hardDeleteErrors.push(`${studentDoc.id}: ${result.errors.join(', ')}`)
+        }
+      } catch (error) {
+        hardDeleteErrors.push(
+          `${studentDoc.id}: ${error instanceof Error ? error.message : String(error)}`
+        )
+      }
+    }
+
+    if (hardDeletedCount > 0) {
+      functions.logger.info(
+        `GDPR retention: hard-deleted ${hardDeletedCount} students (soft-deleted > 90 days)`
+      )
+    }
+    if (hardDeleteErrors.length > 0) {
+      functions.logger.warn('GDPR retention errors:', hardDeleteErrors)
+    }
+
+    totalDeleted += hardDeletedCount
+    functions.logger.info(`Data retention cleanup completed: ${totalDeleted} total entries deleted`)
     return null
   })

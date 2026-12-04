@@ -36,12 +36,14 @@ export const COLLECTIONS = {
   ATTENDANCE: 'attendance',
   GRADES: 'grades',
   LESSON_OVERRIDES: 'lessonOverrides', // 🆕 Calendar: exceptions for recurring lessons (moved/cancelled)
+  LESSON_NOTES: 'lessonNotes', // 🆕 Teacher notes per lesson (group + date)
 
   // System
   SETTINGS: 'settings',
   SYSTEM_CONFIG: 'system_config', // 🆕 System configuration for dropdown options
   ACTIVITY_LOG: 'activity_logs', // 🔧 FIX: Match Firestore rules naming
   ERROR_LOG: 'errorLog',
+  SYSTEM_ERRORS: 'system_errors', // Global error tracker (errorTracker.ts)
   LABELS: 'labels', // 🆕 Custom UI text labels
   REPORTS: 'reports', // 🆕 Generated reports
 
@@ -57,6 +59,10 @@ export const COLLECTIONS = {
   // GameCenter (Parent Portal Gamification)
   TOKEN_TRANSACTIONS: 'tokenTransactions', // 🆕 Token earning/spending history
   GAME_SETTINGS: 'gameSettings', // 🆕 Gamification settings (shop items, rewards)
+
+  // GDPR
+  DELETION_REQUESTS: 'deletion_requests', // 🔒 GDPR чл.17 заявки за изтриване
+  CONSENT_LOGS: 'consent_logs', // 🔒 GDPR чл.7(1) лог на съгласия
 
   // Video Access System
   VIDEOS: 'videos', // 📹 Video content (YouTube hosted)

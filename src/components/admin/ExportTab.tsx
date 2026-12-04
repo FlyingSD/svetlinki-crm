@@ -60,6 +60,8 @@ import {
   exportDiscountsToExcel,
 } from '@/utils/excelExport'
 import { formatDate } from '@/utils/formatters'
+import { logActivity } from '@/utils/auditLogger'
+import { useAuth } from '@/hooks/useAuth'
 import toast from 'react-hot-toast'
 
 export default function ExportTab() {
@@ -71,6 +73,7 @@ export default function ExportTab() {
   const [showSelectiveBackup, setShowSelectiveBackup] = useState(false)
   const [historyLoading, setHistoryLoading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const { userData } = useAuth()
 
   // === CUSTOM HOOKS ===
   const {
@@ -146,6 +149,17 @@ export default function ExportTab() {
         await exportToSQL(selectedCollections)
         break
     }
+
+    void logActivity({
+      action: 'export',
+      entity: 'backup',
+      entityId: `selective-${exportFormat}`,
+      description: `Селективен експорт (${exportFormat}): ${selectedCollections.join(', ')}`,
+      metadata: { format: exportFormat, collections: selectedCollections },
+      severity: 'warning',
+      userId: userData?.id || 'unknown',
+      userName: userData?.name || userData?.email || 'unknown',
+    })
   }
 
   const handleRestoreFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -202,6 +216,17 @@ export default function ExportTab() {
 
       const result = await restoreFromBackup(data, mode)
 
+      void logActivity({
+        action: 'restore',
+        entity: 'backup',
+        entityId: `restore-${mode}`,
+        description: `Възстановяване от backup (${mode}): ${collections.join(', ')} — ${totalRecords} записа`,
+        metadata: { mode, collections, totalRecords, timestamp: data.metadata.timestamp },
+        severity: 'warning',
+        userId: userData?.id || 'unknown',
+        userName: userData?.name || userData?.email || 'unknown',
+      })
+
       if (result.success) {
         toast.success(result.message, { id: 'restore' })
         // Refresh history
@@ -222,6 +247,19 @@ export default function ExportTab() {
   }
 
   // Quick export options
+  const logQuickExport = (type: string, count: number) => {
+    void logActivity({
+      action: 'export',
+      entity: 'backup',
+      entityId: `quick-excel-${type}`,
+      description: `Бърз Excel експорт: ${type} (${count} записа)`,
+      metadata: { format: 'excel', type, count },
+      severity: 'warning',
+      userId: userData?.id || 'unknown',
+      userName: userData?.name || userData?.email || 'unknown',
+    })
+  }
+
   const quickExports = [
     {
       title: 'Ученици',
@@ -234,6 +272,7 @@ export default function ExportTab() {
           return
         }
         void exportStudentsToExcel(students)
+        logQuickExport('students', students.length)
         toast.success(`Експортирани ${students.length} ученици`)
       },
     },
@@ -248,6 +287,7 @@ export default function ExportTab() {
           return
         }
         void exportParentsToExcel(parents)
+        logQuickExport('parents', parents.length)
         toast.success(`Експортирани ${parents.length} родители`)
       },
     },
@@ -262,6 +302,7 @@ export default function ExportTab() {
           return
         }
         void exportPaymentsToExcel(payments)
+        logQuickExport('payments', payments.length)
         toast.success(`Експортирани ${payments.length} плащания`)
       },
     },
@@ -276,6 +317,7 @@ export default function ExportTab() {
           return
         }
         void exportExpensesToExcel(expenses)
+        logQuickExport('expenses', expenses.length)
         toast.success(`Експортирани ${expenses.length} разхода`)
       },
     },
@@ -290,6 +332,7 @@ export default function ExportTab() {
           return
         }
         void exportInvoicesToExcel(invoices)
+        logQuickExport('invoices', invoices.length)
         toast.success(`Експортирани ${invoices.length} фактури`)
       },
     },
@@ -304,6 +347,7 @@ export default function ExportTab() {
           return
         }
         void exportAttendanceToExcel(attendance)
+        logQuickExport('attendance', attendance.length)
         toast.success(`Експортирани ${attendance.length} записа`)
       },
     },
@@ -318,6 +362,7 @@ export default function ExportTab() {
           return
         }
         void exportGroupsToExcel(groups)
+        logQuickExport('groups', groups.length)
         toast.success(`Експортирани ${groups.length} групи`)
       },
     },
@@ -332,6 +377,7 @@ export default function ExportTab() {
           return
         }
         void exportInventoryToExcel(inventory)
+        logQuickExport('inventory', inventory.length)
         toast.success(`Експортирани ${inventory.length} артикула`)
       },
     },
@@ -346,6 +392,7 @@ export default function ExportTab() {
           return
         }
         void exportDiscountsToExcel(discounts)
+        logQuickExport('discounts', discounts.length)
         toast.success(`Експортирани ${discounts.length} отстъпки`)
       },
     },
@@ -454,7 +501,21 @@ export default function ExportTab() {
             return (
               <button
                 key={item.title}
-                onClick={item.action}
+                onClick={() => {
+                  item.action()
+                  if (item.count > 0) {
+                    void logActivity({
+                      action: 'export',
+                      entity: 'backup',
+                      entityId: `quick-${item.title}`,
+                      description: `Бърз експорт: ${item.title} (${item.count} записа)`,
+                      metadata: { type: item.title, count: item.count },
+                      severity: 'info',
+                      userId: userData?.id || 'unknown',
+                      userName: userData?.name || userData?.email || 'unknown',
+                    })
+                  }
+                }}
                 disabled={progress.isBackingUp}
                 className={`
                   flex flex-col items-center p-3 rounded-xl border transition-all
@@ -486,7 +547,19 @@ export default function ExportTab() {
             </div>
           </div>
           <button
-            onClick={() => void exportFullBackup()}
+            onClick={() => {
+              void exportFullBackup()
+              void logActivity({
+                action: 'export',
+                entity: 'backup',
+                entityId: 'full-backup',
+                description: `Пълен backup на всички ${availableCollections.length} колекции`,
+                metadata: { collections: availableCollections },
+                severity: 'warning',
+                userId: userData?.id || 'unknown',
+                userName: userData?.name || userData?.email || 'unknown',
+              })
+            }}
             disabled={progress.isBackingUp}
             className="btn btn-primary"
           >

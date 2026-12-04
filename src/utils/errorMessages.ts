@@ -1,3 +1,5 @@
+import { CURRENCY } from '@/constants/appConstants'
+
 /**
  * Error message with title, description, solution, and severity type
  */
@@ -348,7 +350,7 @@ export function checkDataConsistency(
   // Check currency mismatches
   payments?.forEach((payment) => {
     if (payment?.amount && payment?.amountEUR) {
-      const expectedEUR = payment?.amount / 1.96
+      const expectedEUR = payment?.amount / CURRENCY.BGN_TO_EUR_RATE
       const difference = Math?.abs(payment?.amountEUR - expectedEUR)
       if (difference > 1) {
         // More than 1 EUR difference

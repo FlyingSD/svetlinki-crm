@@ -33,13 +33,14 @@ async function isTemplateEnabled(templateKey: string): Promise<boolean> {
   // Refresh cache if expired
   if (now - configCache.timestamp > CONFIG_CACHE_TTL) {
     try {
-      const configDoc = await admin.firestore()
+      const configDoc = await admin
+        .firestore()
         .collection('system_config')
         .doc('notifications')
         .get()
 
       configCache = {
-        disabledTemplates: configDoc.exists ? (configDoc.data()?.disabledTemplates || []) : [],
+        disabledTemplates: configDoc.exists ? configDoc.data()?.disabledTemplates || [] : [],
         timestamp: now,
       }
     } catch (error) {
@@ -70,7 +71,7 @@ export async function resolveParentUserIds(parentDocIds: string[]): Promise<stri
 
   try {
     // Batch read all parent documents
-    const parentRefs = parentDocIds.map(id => db.collection('parents').doc(id))
+    const parentRefs = parentDocIds.map((id) => db.collection('parents').doc(id))
     const parentDocs = await db.getAll(...parentRefs)
 
     for (const doc of parentDocs) {
@@ -148,7 +149,8 @@ async function wasNotificationSentRecently(
   const cutoff = new Date()
   cutoff.setHours(cutoff.getHours() - hoursAgo)
 
-  const existing = await admin.firestore()
+  const existing = await admin
+    .firestore()
     .collection('notifications')
     .where('userId', '==', userId)
     .where('type', '==', type)
@@ -164,11 +166,12 @@ async function wasNotificationSentRecently(
  * Trigger: Homework Verification -> Parent Notification
  * When teacher verifies homework (increases markedRows), notify parents
  */
-export const onStudentHomeworkUpdate = functions.firestore
-  .document('students/{studentId}')
+export const onStudentHomeworkUpdate = functions
+  .region('europe-west1')
+  .firestore.document('students/{studentId}')
   .onUpdate(async (change, context) => {
     // Check if template is enabled FIRST (avoid unnecessary processing)
-    if (!await isTemplateEnabled('homework_verified_default')) {
+    if (!(await isTemplateEnabled('homework_verified_default'))) {
       return null
     }
 
@@ -233,11 +236,12 @@ export const onStudentHomeworkUpdate = functions.firestore
  * Trigger: Token Transaction -> Parent Notification
  * When tokens are awarded (positive amount), notify parents
  */
-export const onTokenTransaction = functions.firestore
-  .document('tokenTransactions/{transactionId}')
+export const onTokenTransaction = functions
+  .region('europe-west1')
+  .firestore.document('tokenTransactions/{transactionId}')
   .onCreate(async (snap, context) => {
     // Check if template is enabled FIRST
-    if (!await isTemplateEnabled('tokens_awarded_default')) {
+    if (!(await isTemplateEnabled('tokens_awarded_default'))) {
       return null
     }
 
@@ -247,7 +251,8 @@ export const onTokenTransaction = functions.firestore
       return null
     }
 
-    const studentDoc = await admin.firestore()
+    const studentDoc = await admin
+      .firestore()
       .collection('students')
       .doc(transaction.studentId)
       .get()
@@ -301,11 +306,12 @@ export const onTokenTransaction = functions.firestore
  * Trigger: Teacher Note Added -> Parent Notification
  * When a new note is added to parentNotes array, notify parents
  */
-export const onParentNoteAdded = functions.firestore
-  .document('students/{studentId}')
+export const onParentNoteAdded = functions
+  .region('europe-west1')
+  .firestore.document('students/{studentId}')
   .onUpdate(async (change, context) => {
     // Check if template is enabled FIRST
-    if (!await isTemplateEnabled('teacher_note_default')) {
+    if (!(await isTemplateEnabled('teacher_note_default'))) {
       return null
     }
 
@@ -334,9 +340,7 @@ export const onParentNoteAdded = functions.firestore
 
     const newNote = after.parentNotes[afterNotes - 1]
     const noteText = newNote.text || ''
-    const notePreview = noteText.length > 50
-      ? noteText.substring(0, 50) + '...'
-      : noteText
+    const notePreview = noteText.length > 50 ? noteText.substring(0, 50) + '...' : noteText
 
     for (const userId of parentUserIds) {
       try {

@@ -2,28 +2,34 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // --- HELPER FUNCTIONS ---
+    // Role checks use custom claims (request.auth.token) — zero Firestore reads.
+    // Claims are set by Cloud Functions: onUserCreate, onUserUpdate, setUserRole, createUserByAdmin.
     function isAuthenticated() {
       return request.auth != null;
     }
 
-    function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-    }
-
     function isAdmin() {
-      return isAuthenticated() && getUserData().role == 'admin';
+      return isAuthenticated() && request.auth.token.role == 'admin';
     }
 
     function isTeacher() {
-      return isAuthenticated() && getUserData().role == 'teacher';
+      return isAuthenticated() && request.auth.token.role == 'teacher';
     }
 
     function isParent() {
-      return isAuthenticated() && getUserData().role == 'parent';
+      return isAuthenticated() && request.auth.token.role == 'parent';
     }
 
     function isAdminOrTeacher() {
       return isAdmin() || isTeacher();
+    }
+
+    function getTokenGroups() {
+      return request.auth.token.groups;
+    }
+
+    function getTokenStudentIds() {
+      return request.auth.token.studentIds;
     }
 
     // --- DATA VALIDATION FUNCTIONS ---
@@ -46,28 +52,25 @@ service cloud.firestore {
              request.resource.data.createdBy is string;
     }
 
-    // Check if teacher has access to student's groups
+    // Check if teacher has access to student's groups (via custom claims)
     function teacherHasGroupAccess() {
-      let teacherGroups = getUserData().assignedGroups;
+      let teacherGroups = getTokenGroups();
       let studentGroups = resource.data.groups;
-      // Check if any of teacher's assigned groups overlap with student's groups
       return teacherGroups != null && studentGroups != null && studentGroups.hasAny(teacherGroups);
     }
 
     // Check if teacher has access based on old 'group' field (backwards compatibility)
     function teacherHasLegacyGroupAccess() {
-      let teacherGroups = getUserData().assignedGroups;
+      let teacherGroups = getTokenGroups();
       let studentGroup = resource.data.group;
-      // Check if student's single group is in teacher's assigned groups
       return teacherGroups != null && studentGroup != null && studentGroup in teacherGroups;
     }
 
     // --- USER MANAGEMENT ---
     match /users/{userId} {
-      // Get (single doc by ID): All authenticated users can read (needed for role checks, teacher names in UI)
-      allow get: if isAuthenticated();
+      // Get (single doc by ID): own profile or admin (R1 pen test fix — was isAuthenticated, IDOR leak)
+      allow get: if isAdmin() || (isAuthenticated() && request.auth.uid == userId);
       // List (query): Only admins and teachers can list users (teachers need it for useTeachers dropdown)
-      // Parents must NOT be able to enumerate all users (emails, roles, studentIds of others)
       allow list: if isAdminOrTeacher();
       // Admins create any user; self-created users MUST have role='parent' (prevents privilege escalation)
       allow create: if isAdmin() ||
@@ -83,19 +86,18 @@ service cloud.firestore {
     match /students/{studentId} {
       // Admin/Teacher: read all students (teachers need visibility for substitution)
       allow read: if isAdminOrTeacher();
-      // Parent get (single doc by ID): allowed if parent is in student's parentIds (own child)
-      // Also allows get when student has studentCode (needed for QR linking flow)
-      // Risk is minimal: parent would need to know the auto-generated Firestore document ID
+      // Parent get (single doc by ID): ONLY own children (pen test fix — was IDOR via studentCode != null)
+      // QR linking flow migrated to Cloud Function (lookupStudentByCode)
       allow get: if isParent() &&
-                    ((resource.data.parentIds != null && request.auth.uid in resource.data.parentIds) ||
-                     resource.data.studentCode != null);
+                    resource.data.parentIds != null &&
+                    request.auth.uid in resource.data.parentIds;
       // Parent list (query): ONLY own children - parent must be in student's parentIds
       // NOTE: This blocks the linking flow query (where studentCode == X).
       // LinkStudentPage.tsx should be migrated to use a Cloud Function for student lookup by code.
       allow list: if isParent() &&
                      resource.data.parentIds != null &&
                      request.auth.uid in resource.data.parentIds;
-      allow create: if isAdmin() && isValidStudent(); // Only admins create students, with data validation
+      allow create: if isAdminOrTeacher() && isValidStudent(); // Admins and teachers create students, with data validation
 
       // Soft Delete: Only admins can mark students as deleted/restored
       allow update: if isAdmin() &&
@@ -107,7 +109,7 @@ service cloud.firestore {
 
       // Parents can update activeHomework.markedRows for their own children (homework logging)
       allow update: if isParent() &&
-                       studentId in getUserData().studentIds &&
+                       studentId in getTokenStudentIds() &&
                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeHomework', 'updatedAt']);
 
       // Parents can link themselves to a student (QR code flow) - add their own UID to parentIds
@@ -121,7 +123,7 @@ service cloud.firestore {
 
     // --- GROUPS ---
     match /groups/{groupId} {
-      allow read: if isAuthenticated(); // Everyone reads groups
+      allow read: if isAdminOrTeacher() || isParent(); // R1 pen test fix — was isAuthenticated()
       allow create: if isAdmin(); // Only admins create groups
       allow update: if isAdmin() || (isTeacher() && resource.data.teacherId == request.auth.uid); // Admins or assigned teacher
       allow delete: if isAdmin(); // Only admins delete groups
@@ -129,18 +131,17 @@ service cloud.firestore {
 
     // --- DISCOUNTS ---
     match /discounts/{discountId} {
-      allow read: if isAuthenticated(); // Everyone reads discounts
+      allow read: if isAdminOrTeacher() || (isParent() && resource.data.studentId in getTokenStudentIds()); // R1 pen test fix — PII на деца
       allow write: if isAdmin(); // Only admins manage discounts
     }
 
     // --- PAYMENTS ---
     match /payments/{paymentId} {
-      // Parents can read payments for their linked children (via studentIds in user doc)
-      // Note: Uses direct get() instead of isParent() to avoid double getUserData() call
+      // Parents can read payments for their linked children (via custom claims)
       allow read: if isAdminOrTeacher() ||
-        (isAuthenticated() &&
+        (isParent() &&
          resource.data.studentId != null &&
-         resource.data.studentId in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.studentIds);
+         resource.data.studentId in getTokenStudentIds());
       allow create: if isAdminOrTeacher() && isValidPayment(); // Admins and teachers create payments, with data validation
       allow update: if isAdminOrTeacher() &&
                        request.resource.data.amount is number &&
@@ -150,23 +151,23 @@ service cloud.firestore {
 
     // --- ATTENDANCE ---
     match /attendance/{attendanceId} {
-      // Parents can only read attendance for THEIR children (via studentId field)
+      // Parents can only read attendance for THEIR children (via custom claims)
       allow read: if isAdminOrTeacher() ||
-        (isParent() && resource.data.studentId in getUserData().studentIds);
+        (isParent() && resource.data.studentId in getTokenStudentIds());
       allow write: if isAdminOrTeacher(); // Only admins and teachers manage attendance
     }
 
     // --- HOMEWORK ---
     match /homework/{homeworkId} {
-      // Parents can only read homework for THEIR children (via studentId field)
+      // Parents can only read homework for THEIR children (via custom claims)
       allow read: if isAdminOrTeacher() ||
-        (isParent() && resource.data.studentId in getUserData().studentIds);
+        (isParent() && resource.data.studentId in getTokenStudentIds());
       allow write: if isAdminOrTeacher(); // Only admins and teachers manage homework
     }
 
     // --- EVENTS ---
     match /events/{eventId} {
-      allow read: if isAuthenticated(); // Everyone reads events
+      allow read: if isAdminOrTeacher() || isParent(); // R1 pen test fix — was isAuthenticated()
       allow write: if isAdminOrTeacher(); // Only admins and teachers manage events
     }
 
@@ -178,21 +179,20 @@ service cloud.firestore {
       // Get (single doc by ID): Only authenticated users (admin, teacher, or self)
       allow get: if isAdminOrTeacher() ||
                     (isAuthenticated() && request.auth.uid == parentId);
-      allow create: if isAdminOrTeacher(); // Only admin or teacher can create parent profiles (whitelist)
+      allow create: if isAdminOrTeacher(); // Admins and teachers can create parent profiles
       allow update: if isAdmin() ||
-                       (isAuthenticated() && request.auth.uid == parentId) ||
-                       (isAuthenticated() && getUserData().parentId == parentId); // Allow parent user to update their parent doc
+                       (isAuthenticated() && request.auth.uid == parentId); // Parent's UID matches their parent doc ID
       allow delete: if isAdmin(); // Only admins delete parents
     }
 
     // --- INVENTORY & STOCK ---
     match /inventory/{itemId} {
-      allow read: if isAuthenticated(); // Everyone reads inventory
+      allow read: if isAdminOrTeacher(); // R1 pen test fix — was isAuthenticated()
       allow write: if isAdminOrTeacher(); // Only admins and teachers manage inventory
     }
 
     match /stockTransactions/{transactionId} {
-      allow read: if isAuthenticated();
+      allow read: if isAdminOrTeacher() || (isParent() && resource.data.relatedStudentId in getTokenStudentIds()); // GDPR export needs parent access
       allow write: if isAdminOrTeacher();
     }
 
@@ -216,7 +216,7 @@ service cloud.firestore {
 
     // --- SYSTEM CONFIGURATION (Admin Only) ---
     match /settings/{docId} {
-      allow read: if isAuthenticated(); // Everyone reads settings (needed for school name, logo, etc.)
+      allow read: if isAdminOrTeacher(); // R1 pen test fix — was isAuthenticated(), admin UID leak
       allow write: if isAdmin(); // Only admins modify settings
     }
 
@@ -237,16 +237,15 @@ service cloud.firestore {
 
     // --- FINANCIAL ---
     match /invoices/{invoiceId} {
-      // Parents can read invoices for their linked children (via studentIds in user doc)
-      // Note: Uses direct get() instead of isParent() to avoid double getUserData() call
+      // Parents can read invoices for their linked children (via custom claims)
       allow read: if isAdminOrTeacher() ||
-        (isAuthenticated() &&
+        (isParent() &&
          resource.data.studentId != null &&
-         resource.data.studentId in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.studentIds);
+         resource.data.studentId in getTokenStudentIds());
       allow write: if isAdmin(); // Only admins manage invoices
     }
 
-    match /payment_plans/{planId} {
+    match /paymentPlans/{planId} {
       allow read: if isAdminOrTeacher(); // Parents must NOT see payment plans
       allow write: if isAdmin();
     }
@@ -258,9 +257,9 @@ service cloud.firestore {
 
     // --- GRADES ---
     match /grades/{gradeId} {
-      // Parents can only read grades for THEIR children (via studentId field)
+      // Parents can only read grades for THEIR children (via custom claims)
       allow read: if isAdminOrTeacher() ||
-        (isParent() && resource.data.studentId in getUserData().studentIds);
+        (isParent() && resource.data.studentId in getTokenStudentIds());
       allow write: if isAdminOrTeacher(); // Only admins and teachers manage grades
     }
 
@@ -305,7 +304,7 @@ service cloud.firestore {
       // Parents can read transactions for their children
       // Admins and teachers can read all
       allow read: if isAdminOrTeacher() ||
-                     (isParent() && resource.data.studentId in getUserData().studentIds);
+                     (isParent() && resource.data.studentId in getTokenStudentIds());
       // Only teachers can create (verify homework) and admin can adjust
       allow create: if isAdminOrTeacher();
       // No updates or deletes - transactions are immutable audit trail
@@ -332,13 +331,13 @@ service cloud.firestore {
     match /students/{studentId}/gameProfile/{profileId} {
       // Parents can read their children's profiles, admins and teachers read all
       allow read: if isAdminOrTeacher() ||
-                     (isParent() && studentId in getUserData().studentIds);
+                     (isParent() && studentId in getTokenStudentIds());
       // Teachers can update (verify homework, add tokens), admins full access
       allow create: if isAdminOrTeacher();
       allow update: if isAdminOrTeacher();
       // Parents can log homework rows (update pendingTokens, streak fields)
       allow update: if isParent() &&
-                       studentId in getUserData().studentIds &&
+                       studentId in getTokenStudentIds() &&
                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pendingTokens', 'currentStreak', 'longestStreak', 'lastHomeworkDate', 'updatedAt']);
       allow delete: if isAdmin();
     }
@@ -357,10 +356,10 @@ service cloud.firestore {
     match /homework/{homeworkId}/rows/{rowId} {
       // Parents can read rows ONLY for their children's homework (verify via parent homework doc)
       allow read: if isAdminOrTeacher() ||
-        (isParent() && get(/databases/$(database)/documents/homework/$(homeworkId)).data.studentId in getUserData().studentIds);
+        (isParent() && get(/databases/$(database)/documents/homework/$(homeworkId)).data.studentId in getTokenStudentIds());
       // Parents can mark homework as completed ONLY for their children (update isCompleted field only)
       allow update: if isParent() &&
-                       get(/databases/$(database)/documents/homework/$(homeworkId)).data.studentId in getUserData().studentIds &&
+                       get(/databases/$(database)/documents/homework/$(homeworkId)).data.studentId in getTokenStudentIds() &&
                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isCompleted', 'completedAt']);
       // Teachers verify homework (update isVerified, verifiedAt, verifiedBy, tokensAwarded)
       allow update: if isTeacher() &&
@@ -399,6 +398,19 @@ service cloud.firestore {
       allow update, delete: if isAdmin(); // Only admins can modify or delete error logs
     }
 
+    match /system_errors/{errorId} {
+      allow read: if isAdmin(); // Only admins see system errors
+      allow create: if isAuthenticated(); // All authenticated users can log errors
+      allow update, delete: if isAdmin(); // Only admins can manage error logs
+    }
+
+    // --- LESSON NOTES (Teacher notes per lesson) ---
+    match /lessonNotes/{noteId} {
+      allow read: if isAdminOrTeacher(); // Only admins and teachers see lesson notes
+      allow create, update: if isAdminOrTeacher(); // Only admins and teachers write notes
+      allow delete: if isAdmin(); // Only admins delete notes
+    }
+
     // --- LESSON OVERRIDES (Calendar exceptions) ---
     match /lessonOverrides/{overrideId} {
       allow read: if isAuthenticated(); // Everyone reads calendar overrides
@@ -409,6 +421,38 @@ service cloud.firestore {
     match /mail/{mailId} {
       allow read: if isAdmin(); // Only admins see email queue
       allow write: if false; // Only Cloud Functions write
+    }
+
+    // --- GDPR DELETION REQUESTS ---
+    match /deletion_requests/{requestId} {
+      // Parents can read their own requests, admins can read all
+      allow read: if isAdmin() ||
+        (isParent() && resource.data.parentId == request.auth.uid);
+      // Parents can create requests for their own children
+      allow create: if isParent() &&
+        request.resource.data.parentId == request.auth.uid &&
+        request.resource.data.status == 'pending';
+      // Only admins can update (approve/reject) or delete
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // --- GDPR CONSENT LOGS (immutable) ---
+    match /consent_logs/{logId} {
+      // Parents read own, admins read all
+      allow read: if isAdmin() ||
+        (isParent() && resource.data.parentId == request.auth.uid);
+      // Parents create for themselves only
+      allow create: if isParent() &&
+        request.resource.data.parentId == request.auth.uid;
+      // НИКОЙ не може да редактира или трие — append-only
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // --- RATE LIMITS (Cloud Functions only) ---
+    match /_rateLimits/{docId} {
+      allow read, write: if false; // Only accessible by Cloud Functions (Admin SDK)
     }
 
     // IMPORTANT: Всяка нова колекция трябва да има explicit match правило.

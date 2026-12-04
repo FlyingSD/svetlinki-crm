@@ -7,6 +7,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { AlertTriangle, RefreshCw, Home, WifiOff } from 'lucide-react'
 import SvetlinkiBackground from './SvetlinkiBackground'
+import { logError } from '@/utils/errorTracker'
 
 interface Props {
   children: ReactNode
@@ -41,11 +42,19 @@ class ParentErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    // Log to console in development
-    if (process.env.NODE_ENV === 'development') {
+    if (import.meta.env.DEV) {
       console.error('Parent Portal Error:', error, errorInfo)
     }
-    // TODO: Send to error tracking service in production
+    void logError(
+      error,
+      {
+        component: 'ParentErrorBoundary',
+        page: window.location.pathname,
+        additionalData: { componentStack: errorInfo.componentStack },
+      },
+      'error',
+      'critical'
+    )
   }
 
   private handleReload = () => {

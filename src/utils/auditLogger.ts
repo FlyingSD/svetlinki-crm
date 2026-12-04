@@ -17,7 +17,7 @@ import type { ActivityLog } from '@/types'
  * Log parameters interface
  */
 export interface LogActivityParams {
-  action: 'create' | 'update' | 'delete'
+  action: 'create' | 'update' | 'delete' | 'read' | 'export' | 'restore'
   entity:
     | 'student'
     | 'payment'
@@ -30,6 +30,8 @@ export interface LogActivityParams {
     | 'group'
     | 'homework'
     | 'attendance'
+    | 'data-explorer'
+    | 'backup'
   entityId: string
   description: string
   metadata?: Record<string, any> // Additional details like changed fields, old values, etc.
@@ -102,7 +104,7 @@ export async function logActivity(params: LogActivityParams): Promise<void> {
     await addDoc(collection(db, COLLECTIONS.ACTIVITY_LOG), logEntry)
 
     // Optional: Log to console in development
-    if (process.env.NODE_ENV === 'development') {
+    if (import.meta.env.DEV) {
       console.log('[AUDIT LOG]', {
         action,
         entity,

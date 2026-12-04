@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<title>Svetlinki CRM - Dependency Graph</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; background: #1a1a2e; color: #eee; }
+  h1 { padding: 20px; text-align: center; font-size: 1.4em; color: #FDD649; }
+  .tabs { display: flex; justify-content: center; gap: 10px; padding: 0 20px 20px; }
+  .tab { padding: 8px 20px; border-radius: 8px; cursor: pointer; background: #2f529e44; border: 1px solid #2f529e; color: #aaa; transition: all 0.2s; }
+  .tab.active { background: #2f529e; color: #fff; }
+  .tab:hover { background: #2f529e88; color: #fff; }
+  #graph { width: 100%; background: #16213e; min-height: calc(100vh - 120px); display: flex; align-items: center; justify-content: center; overflow: auto; }
+  #graph svg { max-width: 100%; height: auto; padding: 20px; }
+  .loading { color: #888; font-size: 1.2em; }
+  .info { text-align: center; padding: 10px; font-size: 0.85em; color: #666; }
+</style>
+</head>
+<body>
+<h1>Svetlinki CRM - Dependency Graph</h1>
+<div class="tabs">
+  <div class="tab active" data-view="folders">Папки (folder-level)</div>
+  <div class="tab" data-view="archi">Архитектура (high-level)</div>
+  <div class="tab" data-view="full">Пълен граф (всички файлове)</div>
+</div>
+<div id="graph"><span class="loading">Зареждане...</span></div>
+<div class="info">249 модула, 1018 зависимости | Генериран на 2026-02-25 с dependency-cruiser</div>
+
+<script type="module">
+import { instance } from 'https://cdn.jsdelivr.net/npm/@viz-js/viz@3.11.0/+esm';
+
+const dots = {};
+
+dots.folders = `strict digraph "dependency-cruiser output"{
+    rankdir="LR" splines="true" overlap="false" nodesep="0.16" ranksep="0.18" fontname="Helvetica-bold" fontsize="9" style="rounded,bold,filled" fillcolor="#ffffff" compound="true"
+    node [shape="box" style="rounded, filled" height="0.2" color="black" fillcolor="#ffffcc" fontcolor="black" fontname="Helvetica" fontsize="9"]
+    edge [arrowhead="normal" arrowsize="0.6" penwidth="2.0" color="#00000033" fontname="Helvetica" fontsize="9"]
+
+    "src" [label=<src> tooltip="src" URL="src" fillcolor="#ccffcc" shape="box3d"]
+    "src" -> "src/components"
+    "src" -> "src/components/parent" [style="dashed"]
+    "src" -> "src/components/ui"
+    "src" -> "src/hooks"
+    "src" -> "src/pages" [style="dashed"]
+    "src" -> "src/pages/parent" [style="dashed"]
+    "src" -> "src/contexts"
+    "src" -> "src/stores"
+    "src" -> "src/styles"
+    "src" -> "src/utils"
+    subgraph "cluster_src" {label="src" "src" [width="0.05" shape="point" style="invis"] "src/components" [label=<components> tooltip="components" URL="src/components" shape="box3d"] }
+    "src/components" -> "src/components/admin"
+    "src/components" -> "src/components/notifications"
+    "src/components" -> "src/hooks"
+    "src/components" -> "src/types"
+    "src/components" -> "src/utils"
+    "src/components" -> "src/styles"
+    "src/components" -> "src/constants"
+    "src/components" -> "src/lib" [style="dashed"]
+    "src/components" -> "src/components/ui"
+    "src/components" -> "src/stores"
+    subgraph "cluster_src" {label="src" "src" [width="0.05" shape="point" style="invis"] subgraph "cluster_src/components" {label="components" "src/components" [width="0.05" shape="point" style="invis"] "src/components/BentoGrid" [label=<BentoGrid> tooltip="BentoGrid" URL="src/components/BentoGrid" shape="box3d"] } }
+    "src/components/BentoGrid" -> "src/utils"
+    subgraph "cluster_src" {label="src" "src" [width="0.05" shape="point" style="invis"] subgraph "cluster_src/components" {label="components" "src/components" [width="0.05" shape="point" style="invis"] "src/components/admin" [label=<admin> tooltip="admin" URL="src/components/admin" shape="box3d"] } }
+    "src/components/admin" -> "src/hooks"
+    "src/components/admin" -> "src/types"
+    "src/components/admin" -> "src/utils"
+    "src/components/admin" -> "src/lib"
+    "src/components/admin" -> "src/components"
+    subgraph "cluster_src" {label="src" "src" [width="0.05" shape="point" style="invis"] subgraph "cluster_src/components" {label="components" "src/components" [width="0.05" shape="point" style="invis"] "src/components/calendar" [label=<calendar> tooltip="calendar" URL="src/components/calendar" shape="box3d"] } }
+    "src/components/calendar" -> "src/hooks" [arrowhead="inv"]
+    "src/components/calendar" -> "src/types" [arrowhead="onormal" penwidth="1.0"]
+    "src/components/calendar" -> "src/lib"
+    subgraph "cluster_src" {label="src" "src" [width="0.05" shape="point" style="invis"] subgraph "cluster_src/components" {label="components" "src/components" [width="0.05" shape="point" style="invis"] "src/components/gamecenter" [label=<gamecenter> tooltip="gamecenter" URL="src/components/gamecenter" shape="box3d"] } }
+    "src/components/gamecenter" -> "src/hooks"
+    "src/components/gamecenter" -> "src/lib"
+    "src/components/gamecenter" -> "src/utils"
+    "src/components/gamecenter" -> "src/types" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" "src" [width="0.05" shape="point" style="invis"] subgraph "cluster_src/components" {label="components" "src/components" [width="0.05" shape="point" style="invis"] "src/components/notifications" [label=<notifications> tooltip="notifications" URL="src/components/notifications" shape="box3d"] } }
+    "src/components/notifications" -> "src/hooks"
+    "src/components/notifications" -> "src/lib"
+    "src/components/notifications" -> "src/types" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" "src" [width="0.05" shape="point" style="invis"] subgraph "cluster_src/components" {label="components" "src/components" [width="0.05" shape="point" style="invis"] "src/components/parent" [label=<parent> tooltip="parent" URL="src/components/parent" shape="box3d"] } }
+    "src/components/parent" -> "src/components/parent/ui"
+    "src/components/parent" -> "src/components/ui"
+    "src/components/parent" -> "src/hooks" [arrowhead="normalnoneodot"]
+    "src/components/parent" -> "src/lib"
+    "src/components/parent" -> "src/types" [arrowhead="onormal" penwidth="1.0"]
+    "src/components/parent" -> "src/utils"
+    subgraph "cluster_src" {label="src" "src" [width="0.05" shape="point" style="invis"] subgraph "cluster_src/components" {label="components" "src/components" [width="0.05" shape="point" style="invis"] subgraph "cluster_src/components/parent" {label="parent" "src/components/parent" [width="0.05" shape="point" style="invis"] "src/components/parent/ui" [label=<ui> tooltip="ui" URL="src/components/parent/ui" shape="box3d"] } } }
+    "src/components/parent/ui" -> "src/utils"
+    "src/components/parent/ui" -> "src/types" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" "src" [width="0.05" shape="point" style="invis"] subgraph "cluster_src/components" {label="components" "src/components" [width="0.05" shape="point" style="invis"] "src/components/ui" [label=<ui> tooltip="ui" URL="src/components/ui" shape="box3d"] } }
+    "src/components/ui" -> "src/utils"
+    subgraph "cluster_src" {label="src" "src" [width="0.05" shape="point" style="invis"] "src/constants" [label=<constants> tooltip="constants" URL="src/constants" shape="box3d"] }
+    subgraph "cluster_src" {label="src" "src" [width="0.05" shape="point" style="invis"] "src/contexts" [label=<contexts> tooltip="contexts" URL="src/contexts" shape="box3d"] }
+    "src/contexts" -> "src/lib"
+    subgraph "cluster_src" {label="src" "src" [width="0.05" shape="point" style="invis"] "src/hooks" [label=<hooks> tooltip="hooks" URL="src/hooks" shape="box3d"] }
+    "src/hooks" -> "src/lib"
+    "src/hooks" -> "src/types"
+    "src/hooks" -> "src/utils" [arrowhead="normalnoneodot"]
+    "src/hooks" -> "src/constants"
+    subgraph "cluster_src" {label="src" "src" [width="0.05" shape="point" style="invis"] "src/lib" [label=<lib> tooltip="lib" URL="src/lib" shape="box3d"] }
+    "src/lib" -> "src/types"
+    subgraph "cluster_src" {label="src" "src" [width="0.05" shape="point" style="invis"] "src/pages" [label=<pages> tooltip="pages" URL="src/pages" shape="box3d"] }
+    "src/pages" -> "src/components/admin" [style="dashed"]
+    "src/pages" -> "src/hooks"
+    "src/pages" -> "src/utils"
+    "src/pages" -> "src/components"
+    "src/pages" -> "src/types"
+    "src/pages" -> "src/components/calendar"
+    "src/pages" -> "src/components/parent"
+    "src/pages" -> "src/components/gamecenter"
+    "src/pages" -> "src/constants"
+    "src/pages" -> "src/lib"
+    subgraph "cluster_src" {label="src" "src" [width="0.05" shape="point" style="invis"] subgraph "cluster_src/pages" {label="pages" "src/pages" [width="0.05" shape="point" style="invis"] "src/pages/parent" [label=<parent> tooltip="parent" URL="src/pages/parent" shape="box3d"] } }
+    "src/pages/parent" -> "src/components/parent" [arrowhead="normalnoneodot"]
+    "src/pages/parent" -> "src/components/parent/ui"
+    "src/pages/parent" -> "src/hooks" [arrowhead="normalnoneodot"]
+    "src/pages/parent" -> "src/utils"
+    subgraph "cluster_src" {label="src" "src" [width="0.05" shape="point" style="invis"] "src/plugins" [label=<plugins> tooltip="plugins" URL="src/plugins" shape="box3d"] }
+    "src/plugins" -> "src/types"
+    subgraph "cluster_src" {label="src" "src" [width="0.05" shape="point" style="invis"] "src/stores" [label=<stores> tooltip="stores" URL="src/stores" shape="box3d"] }
+    subgraph "cluster_src" {label="src" "src" [width="0.05" shape="point" style="invis"] "src/styles" [label=<styles> tooltip="styles" URL="src/styles" shape="box3d"] }
+    subgraph "cluster_src" {label="src" "src" [width="0.05" shape="point" style="invis"] "src/test" [label=<test> tooltip="test" URL="src/test" fillcolor="#ccffcc" shape="box3d"] }
+    subgraph "cluster_src" {label="src" "src" [width="0.05" shape="point" style="invis"] subgraph "cluster_src/test" {label="test" "src/test" [width="0.05" shape="point" style="invis"] "src/test/security" [label=<security> tooltip="security" URL="src/test/security" shape="box3d"] } }
+    "src/test/security" -> "src/hooks" [style="dashed"]
+    "src/test/security" -> "src/utils" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" "src" [width="0.05" shape="point" style="invis"] "src/types" [label=<types> tooltip="types" URL="src/types" shape="box3d"] }
+    subgraph "cluster_src" {label="src" "src" [width="0.05" shape="point" style="invis"] "src/utils" [label=<utils> tooltip="utils" URL="src/utils" shape="box3d"] }
+    "src/utils" -> "src/components/parent" [arrowhead="normalnoneodot" style="dashed"]
+    "src/utils" -> "src/lib"
+    "src/utils" -> "src/pages/parent" [arrowhead="normalnoneodot" style="dashed"]
+    "src/utils" -> "src/types"
+    "src/utils" -> "src/constants"
+    "src/utils" -> "src/styles"
+}
+`;
+
+dots.archi = `strict digraph "dependency-cruiser output"{
+    rankdir="LR" splines="true" overlap="false" nodesep="0.16" ranksep="0.18" fontname="Helvetica-bold" fontsize="9" style="rounded,bold,filled" fillcolor="#ffffff" compound="true"
+    node [shape="box" style="rounded, filled" height="0.2" color="black" fillcolor="#ffffcc" fontcolor="black" fontname="Helvetica" fontsize="9"]
+    edge [arrowhead="normal" arrowsize="0.6" penwidth="2.0" color="#00000033" fontname="Helvetica" fontsize="9"]
+
+    subgraph "cluster_src" {label="src" "src/App.tsx" [label=<App.tsx> tooltip="App.tsx" URL="src/App.tsx" fillcolor="#bbfeff"] }
+    "src/App.tsx" -> "src/components"
+    "src/App.tsx" -> "src/hooks"
+    "src/App.tsx" -> "src/pages" [style="dashed"]
+    subgraph "cluster_src" {label="src" "src/components" [label=<components> tooltip="components" URL="src/components" shape="box3d"] }
+    "src/components" -> "src/hooks"
+    "src/components" -> "src/types"
+    "src/components" -> "src/utils"
+    "src/components" -> "src/lib"
+    "src/components" -> "src/styles"
+    "src/components" -> "src/constants"
+    "src/components" -> "src/stores"
+    subgraph "cluster_src" {label="src" "src/constants" [label=<constants> tooltip="constants" URL="src/constants" shape="box3d"] }
+    subgraph "cluster_src" {label="src" "src/contexts" [label=<contexts> tooltip="contexts" URL="src/contexts" shape="box3d"] }
+    "src/contexts" -> "src/lib"
+    subgraph "cluster_src" {label="src" "src/hooks" [label=<hooks> tooltip="hooks" URL="src/hooks" shape="box3d"] }
+    "src/hooks" -> "src/lib"
+    "src/hooks" -> "src/types"
+    "src/hooks" -> "src/utils" [arrowhead="normalnoneodot"]
+    "src/hooks" -> "src/constants"
+    subgraph "cluster_src" {label="src" "src/lib" [label=<lib> tooltip="lib" URL="src/lib" shape="box3d"] }
+    "src/lib" -> "src/types"
+    subgraph "cluster_src" {label="src" "src/main.tsx" [label=<main.tsx> tooltip="main.tsx" URL="src/main.tsx" fillcolor="#bbfeff"] }
+    "src/main.tsx" -> "src/App.tsx"
+    "src/main.tsx" -> "src/contexts"
+    "src/main.tsx" -> "src/stores"
+    "src/main.tsx" -> "src/styles"
+    "src/main.tsx" -> "src/utils"
+    subgraph "cluster_src" {label="src" "src/pages" [label=<pages> tooltip="pages" URL="src/pages" shape="box3d"] }
+    "src/pages" -> "src/components" [arrowhead="normalnoneodot"]
+    "src/pages" -> "src/hooks" [arrowhead="normalnoneodot"]
+    "src/pages" -> "src/utils"
+    "src/pages" -> "src/types"
+    "src/pages" -> "src/constants"
+    "src/pages" -> "src/lib"
+    subgraph "cluster_src" {label="src" "src/plugins" [label=<plugins> tooltip="plugins" URL="src/plugins" shape="box3d"] }
+    "src/plugins" -> "src/types"
+    subgraph "cluster_src" {label="src" "src/stores" [label=<stores> tooltip="stores" URL="src/stores" shape="box3d"] }
+    subgraph "cluster_src" {label="src" "src/styles" [label=<styles> tooltip="styles" URL="src/styles" shape="box3d"] }
+    subgraph "cluster_src" {label="src" "src/sw-template.js" [label=<sw-template.js> tooltip="sw-template.js" URL="src/sw-template.js" fillcolor="#ccffcc"] }
+    subgraph "cluster_src" {label="src" "src/test" [label=<test> tooltip="test" URL="src/test" fillcolor="#ccffcc" shape="box3d"] }
+    "src/test" -> "src/hooks" [style="dashed"]
+    "src/test" -> "src/utils" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" "src/types" [label=<types> tooltip="types" URL="src/types" shape="box3d"] }
+    subgraph "cluster_src" {label="src" "src/utils" [label=<utils> tooltip="utils" URL="src/utils" shape="box3d"] }
+    "src/utils" -> "src/components" [arrowhead="normalnoneodot" style="dashed"]
+    "src/utils" -> "src/lib"
+    "src/utils" -> "src/pages" [arrowhead="normalnoneodot" style="dashed"]
+    "src/utils" -> "src/types"
+    "src/utils" -> "src/constants"
+    "src/utils" -> "src/styles"
+    subgraph "cluster_src" {label="src" "src/vite-env.d.ts" [label=<vite-env.d.ts> tooltip="vite-env.d.ts" URL="src/vite-env.d.ts" fillcolor="#ccffcc"] }
+}
+`;
+
+dots.full = `strict digraph "dependency-cruiser output"{
+    rankdir="LR" splines="true" overlap="false" nodesep="0.16" ranksep="0.18" fontname="Helvetica-bold" fontsize="9" style="rounded,bold,filled" fillcolor="#ffffff" compound="true"
+    node [shape="box" style="rounded, filled" height="0.2" color="black" fillcolor="#ffffcc" fontcolor="black" fontname="Helvetica" fontsize="9"]
+    edge [arrowhead="normal" arrowsize="0.6" penwidth="2.0" color="#00000033" fontname="Helvetica" fontsize="9"]
+
+    subgraph "cluster_src" {label="src" "src/App.tsx" [label=<App.tsx> tooltip="App.tsx" URL="src/App.tsx" fillcolor="#bbfeff"] }
+    "src/App.tsx" -> "src/components/ErrorBoundary.tsx"
+    "src/App.tsx" -> "src/components/Layout.tsx"
+    "src/App.tsx" -> "src/components/NotFoundRedirect.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/components/parent/OfflineIndicator.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/components/parent/ParentErrorBoundary.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/components/parent/ParentLayout.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/components/ProtectedRoute.tsx"
+    "src/App.tsx" -> "src/components/ui/Skeleton.tsx"
+    "src/App.tsx" -> "src/components/UpdateModal.tsx"
+    "src/App.tsx" -> "src/hooks/useAuth.ts"
+    "src/App.tsx" -> "src/pages/AdministrativeSettingsPage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/AdminLoginPage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/ArchivePage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/AttendancePage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/BentoDashboardPage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/DashboardPage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/DiscountsPage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/ErrorDashboardPage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/EventsPage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/ExpensesPage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/ForgotPasswordPage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/GameCenterPage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/GroupsPage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/HomeworkPage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/InventoryPage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/LabelsManagementPage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/LandingPage.tsx"
+    "src/App.tsx" -> "src/pages/LinkStudentPage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/NotificationTestPage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/parent/ParentHomePage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/parent/ParentVideoPage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/ParentLoginPage.tsx"
+    "src/App.tsx" -> "src/pages/ParentRegisterPage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/ParentsPage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/PaymentsPage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/ReportsPage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/ResetPasswordPage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/SeedDataPage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/StudentsPage.tsx" [style="dashed"]
+    "src/App.tsx" -> "src/pages/TeacherLoginPage.tsx"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/BentoGrid" {label="BentoGrid" "src/components/BentoGrid/index.tsx" [label=<index.tsx> tooltip="index.tsx" URL="src/components/BentoGrid/index.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/BentoGrid/index.tsx" -> "src/utils/cn.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/BulkPaymentModal.tsx" [label=<BulkPaymentModal.tsx> tooltip="BulkPaymentModal.tsx" URL="src/components/BulkPaymentModal.tsx" fillcolor="#bbfeff"] } }
+    "src/components/BulkPaymentModal.tsx" -> "src/constants/appConstants.ts"
+    "src/components/BulkPaymentModal.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/components/BulkPaymentModal.tsx" -> "src/hooks/useDiscounts.ts"
+    "src/components/BulkPaymentModal.tsx" -> "src/hooks/useModalAccessibility.ts"
+    "src/components/BulkPaymentModal.tsx" -> "src/hooks/usePayments.ts"
+    "src/components/BulkPaymentModal.tsx" -> "src/hooks/useStudents.ts"
+    "src/components/BulkPaymentModal.tsx" -> "src/hooks/useSystemConfig.ts"
+    "src/components/BulkPaymentModal.tsx" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/CSVImportModal.tsx" [label=<CSVImportModal.tsx> tooltip="CSVImportModal.tsx" URL="src/components/CSVImportModal.tsx" fillcolor="#bbfeff"] } }
+    "src/components/CSVImportModal.tsx" -> "src/hooks/useModalAccessibility.ts"
+    "src/components/CSVImportModal.tsx" -> "src/hooks/useStudents.ts"
+    "src/components/CSVImportModal.tsx" -> "src/utils/csvImport.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/DateRangePicker.tsx" [label=<DateRangePicker.tsx> tooltip="DateRangePicker.tsx" URL="src/components/DateRangePicker.tsx" fillcolor="#bbfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/DiscountModal.tsx" [label=<DiscountModal.tsx> tooltip="DiscountModal.tsx" URL="src/components/DiscountModal.tsx" fillcolor="#bbfeff"] } }
+    "src/components/DiscountModal.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/components/DiscountModal.tsx" -> "src/hooks/useDiscounts.ts"
+    "src/components/DiscountModal.tsx" -> "src/hooks/useModalAccessibility.ts"
+    "src/components/DiscountModal.tsx" -> "src/hooks/useStudents.ts"
+    "src/components/DiscountModal.tsx" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/ErrorAlert.tsx" [label=<ErrorAlert.tsx> tooltip="ErrorAlert.tsx" URL="src/components/ErrorAlert.tsx" fillcolor="#bbfeff"] } }
+    "src/components/ErrorAlert.tsx" -> "src/utils/errorMessages.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/ErrorBoundary.tsx" [label=<ErrorBoundary.tsx> tooltip="ErrorBoundary.tsx" URL="src/components/ErrorBoundary.tsx" fillcolor="#bbfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/EventModal.tsx" [label=<EventModal.tsx> tooltip="EventModal.tsx" URL="src/components/EventModal.tsx" fillcolor="#bbfeff"] } }
+    "src/components/EventModal.tsx" -> "src/hooks/useEvents.ts"
+    "src/components/EventModal.tsx" -> "src/hooks/useGroups.ts"
+    "src/components/EventModal.tsx" -> "src/hooks/useModalAccessibility.ts"
+    "src/components/EventModal.tsx" -> "src/hooks/useStudents.ts"
+    "src/components/EventModal.tsx" -> "src/hooks/useSystemConfig.ts"
+    "src/components/EventModal.tsx" -> "src/styles/colors.ts"
+    "src/components/EventModal.tsx" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/ExpenseModal.tsx" [label=<ExpenseModal.tsx> tooltip="ExpenseModal.tsx" URL="src/components/ExpenseModal.tsx" fillcolor="#bbfeff"] } }
+    "src/components/ExpenseModal.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/components/ExpenseModal.tsx" -> "src/hooks/useExpenses.ts"
+    "src/components/ExpenseModal.tsx" -> "src/hooks/useModalAccessibility.ts"
+    "src/components/ExpenseModal.tsx" -> "src/hooks/useSystemConfig.ts"
+    "src/components/ExpenseModal.tsx" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/ExpensesByCategoryChart.tsx" [label=<ExpensesByCategoryChart.tsx> tooltip="ExpensesByCategoryChart.tsx" URL="src/components/ExpensesByCategoryChart.tsx" fillcolor="#bbfeff"] } }
+    "src/components/ExpensesByCategoryChart.tsx" -> "src/hooks/useExpenses.ts"
+    "src/components/ExpensesByCategoryChart.tsx" -> "src/styles/colors.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/GroupModal.test.tsx" [label=<GroupModal.test.tsx> tooltip="GroupModal.test.tsx" URL="src/components/GroupModal.test.tsx" fillcolor="#bbfeff"] } }
+    "src/components/GroupModal.test.tsx" -> "src/components/GroupModal.tsx"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/GroupModal.tsx" [label=<GroupModal.tsx> tooltip="GroupModal.tsx" URL="src/components/GroupModal.tsx" fillcolor="#bbfeff"] } }
+    "src/components/GroupModal.tsx" -> "src/constants/appConstants.ts"
+    "src/components/GroupModal.tsx" -> "src/hooks/useGroups.ts"
+    "src/components/GroupModal.tsx" -> "src/hooks/useModalAccessibility.ts"
+    "src/components/GroupModal.tsx" -> "src/hooks/useTeachers.ts"
+    "src/components/GroupModal.tsx" -> "src/hooks/useVideoSystem.ts"
+    "src/components/GroupModal.tsx" -> "src/types/index.ts"
+    "src/components/GroupModal.tsx" -> "src/utils/formatters.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/HomeworkModal.test.tsx" [label=<HomeworkModal.test.tsx> tooltip="HomeworkModal.test.tsx" URL="src/components/HomeworkModal.test.tsx" fillcolor="#bbfeff"] } }
+    "src/components/HomeworkModal.test.tsx" -> "src/components/HomeworkModal.tsx"
+    "src/components/HomeworkModal.test.tsx" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/HomeworkModal.tsx" [label=<HomeworkModal.tsx> tooltip="HomeworkModal.tsx" URL="src/components/HomeworkModal.tsx" fillcolor="#bbfeff"] } }
+    "src/components/HomeworkModal.tsx" -> "src/components/ErrorAlert.tsx"
+    "src/components/HomeworkModal.tsx" -> "src/hooks/useAuth.ts"
+    "src/components/HomeworkModal.tsx" -> "src/hooks/useGameSettings.ts"
+    "src/components/HomeworkModal.tsx" -> "src/hooks/useHomework.ts"
+    "src/components/HomeworkModal.tsx" -> "src/hooks/useHomeworkRows.ts"
+    "src/components/HomeworkModal.tsx" -> "src/hooks/useModalAccessibility.ts"
+    "src/components/HomeworkModal.tsx" -> "src/hooks/useStudents.ts"
+    "src/components/HomeworkModal.tsx" -> "src/types/index.ts"
+    "src/components/HomeworkModal.tsx" -> "src/utils/errorMessages.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/ImageUpload.tsx" [label=<ImageUpload.tsx> tooltip="ImageUpload.tsx" URL="src/components/ImageUpload.tsx" fillcolor="#bbfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/InventoryModal.tsx" [label=<InventoryModal.tsx> tooltip="InventoryModal.tsx" URL="src/components/InventoryModal.tsx" fillcolor="#bbfeff"] } }
+    "src/components/InventoryModal.tsx" -> "src/hooks/useAuth.ts"
+    "src/components/InventoryModal.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/components/InventoryModal.tsx" -> "src/hooks/useInventory.ts"
+    "src/components/InventoryModal.tsx" -> "src/hooks/useModalAccessibility.ts"
+    "src/components/InventoryModal.tsx" -> "src/hooks/useSystemConfig.ts"
+    "src/components/InventoryModal.tsx" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/InvoiceModal.tsx" [label=<InvoiceModal.tsx> tooltip="InvoiceModal.tsx" URL="src/components/InvoiceModal.tsx" fillcolor="#bbfeff"] } }
+    "src/components/InvoiceModal.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/components/InvoiceModal.tsx" -> "src/hooks/useInvoices.ts"
+    "src/components/InvoiceModal.tsx" -> "src/hooks/useModalAccessibility.ts"
+    "src/components/InvoiceModal.tsx" -> "src/hooks/useSystemConfig.ts"
+    "src/components/InvoiceModal.tsx" -> "src/types/index.ts"
+    "src/components/InvoiceModal.tsx" -> "src/utils/formatters.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/Layout.tsx" [label=<Layout.tsx> tooltip="Layout.tsx" URL="src/components/Layout.tsx" fillcolor="#bbfeff"] } }
+    "src/components/Layout.tsx" -> "src/components/admin/ViewAsSwitcher.tsx"
+    "src/components/Layout.tsx" -> "src/components/DiscountModal.tsx" [style="dashed"]
+    "src/components/Layout.tsx" -> "src/components/EventModal.tsx" [style="dashed"]
+    "src/components/Layout.tsx" -> "src/components/ExpenseModal.tsx" [style="dashed"]
+    "src/components/Layout.tsx" -> "src/components/GroupModal.tsx" [style="dashed"]
+    "src/components/Layout.tsx" -> "src/components/HomeworkModal.tsx" [style="dashed"]
+    "src/components/Layout.tsx" -> "src/components/InventoryModal.tsx" [style="dashed"]
+    "src/components/Layout.tsx" -> "src/components/notifications/index.ts"
+    "src/components/Layout.tsx" -> "src/components/ParentModal.tsx" [style="dashed"]
+    "src/components/Layout.tsx" -> "src/components/PaymentModal.tsx" [style="dashed"]
+    "src/components/Layout.tsx" -> "src/components/StudentModal.tsx" [style="dashed"]
+    "src/components/Layout.tsx" -> "src/components/StudentProfileModal.tsx" [style="dashed"]
+    "src/components/Layout.tsx" -> "src/hooks/useAuth.ts"
+    "src/components/Layout.tsx" -> "src/hooks/useDebounce.ts"
+    "src/components/Layout.tsx" -> "src/hooks/useFeaturePermissions.ts"
+    "src/components/Layout.tsx" -> "src/hooks/useGroups.ts"
+    "src/components/Layout.tsx" -> "src/hooks/useLabels.ts"
+    "src/components/Layout.tsx" -> "src/hooks/useNotifications.ts"
+    "src/components/Layout.tsx" -> "src/hooks/useParents.ts"
+    "src/components/Layout.tsx" -> "src/hooks/useSettings.ts"
+    "src/components/Layout.tsx" -> "src/hooks/useStudents.ts"
+    "src/components/Layout.tsx" -> "src/hooks/useViewAs.ts"
+    "src/components/Layout.tsx" -> "src/types/index.ts"
+    "src/components/Layout.tsx" -> "src/utils/permissions.ts"
+    "src/components/Layout.tsx" -> "src/utils/touchGestures.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/MobileModal.tsx" [label=<MobileModal.tsx> tooltip="MobileModal.tsx" URL="src/components/MobileModal.tsx" fillcolor="#bbfeff"] } }
+    "src/components/MobileModal.tsx" -> "src/utils/touchGestures.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/ModalWrapper.test.tsx" [label=<ModalWrapper.test.tsx> tooltip="ModalWrapper.test.tsx" URL="src/components/ModalWrapper.test.tsx" fillcolor="#bbfeff"] } }
+    "src/components/ModalWrapper.test.tsx" -> "src/components/ModalWrapper.tsx"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/ModalWrapper.tsx" [label=<ModalWrapper.tsx> tooltip="ModalWrapper.tsx" URL="src/components/ModalWrapper.tsx" fillcolor="#bbfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/NotFoundRedirect.tsx" [label=<NotFoundRedirect.tsx> tooltip="NotFoundRedirect.tsx" URL="src/components/NotFoundRedirect.tsx" fillcolor="#bbfeff"] } }
+    "src/components/NotFoundRedirect.tsx" -> "src/hooks/useAuth.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/PWAInstallPrompt.tsx" [label=<PWAInstallPrompt.tsx> tooltip="PWAInstallPrompt.tsx" URL="src/components/PWAInstallPrompt.tsx" fillcolor="#bbfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/Pagination.tsx" [label=<Pagination.tsx> tooltip="Pagination.tsx" URL="src/components/Pagination.tsx" fillcolor="#bbfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/ParentModal.test.tsx" [label=<ParentModal.test.tsx> tooltip="ParentModal.test.tsx" URL="src/components/ParentModal.test.tsx" fillcolor="#bbfeff"] } }
+    "src/components/ParentModal.test.tsx" -> "src/components/ParentModal.tsx"
+    "src/components/ParentModal.test.tsx" -> "src/hooks/useParents.ts" [style="dashed"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/ParentModal.tsx" [label=<ParentModal.tsx> tooltip="ParentModal.tsx" URL="src/components/ParentModal.tsx" fillcolor="#bbfeff"] } }
+    "src/components/ParentModal.tsx" -> "src/hooks/useModalAccessibility.ts"
+    "src/components/ParentModal.tsx" -> "src/hooks/useParents.ts"
+    "src/components/ParentModal.tsx" -> "src/hooks/useSystemConfig.ts"
+    "src/components/ParentModal.tsx" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/PaymentModal.advanced.test.tsx" [label=<PaymentModal.advanced.test.tsx> tooltip="PaymentModal.advanced.test.tsx" URL="src/components/PaymentModal.advanced.test.tsx" fillcolor="#bbfeff"] } }
+    "src/components/PaymentModal.advanced.test.tsx" -> "src/components/PaymentModal.tsx"
+    "src/components/PaymentModal.advanced.test.tsx" -> "src/hooks/useDiscounts.ts"
+    "src/components/PaymentModal.advanced.test.tsx" -> "src/hooks/useInventory.ts"
+    "src/components/PaymentModal.advanced.test.tsx" -> "src/hooks/useStudents.ts"
+    "src/components/PaymentModal.advanced.test.tsx" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/PaymentModal.test.tsx" [label=<PaymentModal.test.tsx> tooltip="PaymentModal.test.tsx" URL="src/components/PaymentModal.test.tsx" fillcolor="#bbfeff"] } }
+    "src/components/PaymentModal.test.tsx" -> "src/components/PaymentModal.tsx"
+    "src/components/PaymentModal.test.tsx" -> "src/constants/appConstants.ts"
+    "src/components/PaymentModal.test.tsx" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/PaymentModal.tsx" [label=<PaymentModal.tsx> tooltip="PaymentModal.tsx" URL="src/components/PaymentModal.tsx" fillcolor="#bbfeff"] } }
+    "src/components/PaymentModal.tsx" -> "src/components/ErrorAlert.tsx"
+    "src/components/PaymentModal.tsx" -> "src/constants/appConstants.ts"
+    "src/components/PaymentModal.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/components/PaymentModal.tsx" -> "src/hooks/useDiscounts.ts"
+    "src/components/PaymentModal.tsx" -> "src/hooks/useInventory.ts"
+    "src/components/PaymentModal.tsx" -> "src/hooks/useModalAccessibility.ts"
+    "src/components/PaymentModal.tsx" -> "src/hooks/usePayments.ts"
+    "src/components/PaymentModal.tsx" -> "src/hooks/useStudents.ts"
+    "src/components/PaymentModal.tsx" -> "src/hooks/useSystemConfig.ts"
+    "src/components/PaymentModal.tsx" -> "src/types/index.ts"
+    "src/components/PaymentModal.tsx" -> "src/utils/errorMessages.ts"
+    "src/components/PaymentModal.tsx" -> "src/utils/formatters.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/PaymentPlanModal.tsx" [label=<PaymentPlanModal.tsx> tooltip="PaymentPlanModal.tsx" URL="src/components/PaymentPlanModal.tsx" fillcolor="#bbfeff"] } }
+    "src/components/PaymentPlanModal.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/components/PaymentPlanModal.tsx" -> "src/hooks/useModalAccessibility.ts"
+    "src/components/PaymentPlanModal.tsx" -> "src/hooks/usePaymentPlans.ts"
+    "src/components/PaymentPlanModal.tsx" -> "src/hooks/useStudents.ts"
+    "src/components/PaymentPlanModal.tsx" -> "src/types/index.ts"
+    "src/components/PaymentPlanModal.tsx" -> "src/utils/formatters.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/ProtectedRoute.tsx" [label=<ProtectedRoute.tsx> tooltip="ProtectedRoute.tsx" URL="src/components/ProtectedRoute.tsx" fillcolor="#bbfeff"] } }
+    "src/components/ProtectedRoute.tsx" -> "src/components/ui/Skeleton.tsx"
+    "src/components/ProtectedRoute.tsx" -> "src/hooks/useAuth.ts"
+    "src/components/ProtectedRoute.tsx" -> "src/hooks/useFeaturePermissions.ts"
+    "src/components/ProtectedRoute.tsx" -> "src/hooks/useViewAs.ts"
+    "src/components/ProtectedRoute.tsx" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/PullToRefresh.tsx" [label=<PullToRefresh.tsx> tooltip="PullToRefresh.tsx" URL="src/components/PullToRefresh.tsx" fillcolor="#bbfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/QRScanner.tsx" [label=<QRScanner.tsx> tooltip="QRScanner.tsx" URL="src/components/QRScanner.tsx" fillcolor="#bbfeff"] } }
+    "src/components/QRScanner.tsx" -> "src/utils/qrCode.ts"
+    "src/components/QRScanner.tsx" -> "src/utils/studentCode.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/RevenueExpensesChart.tsx" [label=<RevenueExpensesChart.tsx> tooltip="RevenueExpensesChart.tsx" URL="src/components/RevenueExpensesChart.tsx" fillcolor="#bbfeff"] } }
+    "src/components/RevenueExpensesChart.tsx" -> "src/hooks/useExpenses.ts"
+    "src/components/RevenueExpensesChart.tsx" -> "src/hooks/usePayments.ts"
+    "src/components/RevenueExpensesChart.tsx" -> "src/styles/colors.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/StockTransactionModal.tsx" [label=<StockTransactionModal.tsx> tooltip="StockTransactionModal.tsx" URL="src/components/StockTransactionModal.tsx" fillcolor="#bbfeff"] } }
+    "src/components/StockTransactionModal.tsx" -> "src/hooks/useAuth.ts"
+    "src/components/StockTransactionModal.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/components/StockTransactionModal.tsx" -> "src/hooks/useInventory.ts"
+    "src/components/StockTransactionModal.tsx" -> "src/hooks/useModalAccessibility.ts"
+    "src/components/StockTransactionModal.tsx" -> "src/hooks/useSystemConfig.ts"
+    "src/components/StockTransactionModal.tsx" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/StudentModal.test.tsx" [label=<StudentModal.test.tsx> tooltip="StudentModal.test.tsx" URL="src/components/StudentModal.test.tsx" fillcolor="#bbfeff"] } }
+    "src/components/StudentModal.test.tsx" -> "src/components/StudentModal.tsx"
+    "src/components/StudentModal.test.tsx" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/StudentModal.tsx" [label=<StudentModal.tsx> tooltip="StudentModal.tsx" URL="src/components/StudentModal.tsx" fillcolor="#bbfeff"] } }
+    "src/components/StudentModal.tsx" -> "src/components/ParentModal.tsx"
+    "src/components/StudentModal.tsx" -> "src/constants/appConstants.ts"
+    "src/components/StudentModal.tsx" -> "src/hooks/useAuth.ts"
+    "src/components/StudentModal.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/components/StudentModal.tsx" -> "src/hooks/useDiscounts.ts"
+    "src/components/StudentModal.tsx" -> "src/hooks/useGroups.ts"
+    "src/components/StudentModal.tsx" -> "src/hooks/useModalAccessibility.ts"
+    "src/components/StudentModal.tsx" -> "src/hooks/useParents.ts"
+    "src/components/StudentModal.tsx" -> "src/hooks/useStudentGameProfile.ts"
+    "src/components/StudentModal.tsx" -> "src/hooks/useStudents.ts"
+    "src/components/StudentModal.tsx" -> "src/hooks/useVideoSystem.ts"
+    "src/components/StudentModal.tsx" -> "src/lib/collections.ts" [style="dashed"]
+    "src/components/StudentModal.tsx" -> "src/lib/firebase.ts" [style="dashed"]
+    "src/components/StudentModal.tsx" -> "src/types/index.ts"
+    "src/components/StudentModal.tsx" -> "src/utils/formatters.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/StudentProfileModal.tsx" [label=<StudentProfileModal.tsx> tooltip="StudentProfileModal.tsx" URL="src/components/StudentProfileModal.tsx" fillcolor="#bbfeff"] } }
+    "src/components/StudentProfileModal.tsx" -> "src/hooks/useAuth.ts"
+    "src/components/StudentProfileModal.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/components/StudentProfileModal.tsx" -> "src/hooks/useModalAccessibility.ts"
+    "src/components/StudentProfileModal.tsx" -> "src/hooks/useParents.ts"
+    "src/components/StudentProfileModal.tsx" -> "src/hooks/usePayments.ts"
+    "src/components/StudentProfileModal.tsx" -> "src/hooks/useStudents.ts"
+    "src/components/StudentProfileModal.tsx" -> "src/types/index.ts"
+    "src/components/StudentProfileModal.tsx" -> "src/utils/formatters.ts"
+    "src/components/StudentProfileModal.tsx" -> "src/utils/qrCode.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/SwipeableCard.tsx" [label=<SwipeableCard.tsx> tooltip="SwipeableCard.tsx" URL="src/components/SwipeableCard.tsx" fillcolor="#bbfeff"] } }
+    "src/components/SwipeableCard.tsx" -> "src/utils/touchGestures.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" "src/components/UpdateModal.tsx" [label=<UpdateModal.tsx> tooltip="UpdateModal.tsx" URL="src/components/UpdateModal.tsx" fillcolor="#bbfeff"] } }
+    "src/components/UpdateModal.tsx" -> "src/stores/updateStore.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/admin" {label="admin" "src/components/admin/AuditLogTab.tsx" [label=<AuditLogTab.tsx> tooltip="AuditLogTab.tsx" URL="src/components/admin/AuditLogTab.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/admin/AuditLogTab.tsx" -> "src/hooks/useActivityLogs.ts"
+    "src/components/admin/AuditLogTab.tsx" -> "src/hooks/useAuth.ts"
+    "src/components/admin/AuditLogTab.tsx" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    "src/components/admin/AuditLogTab.tsx" -> "src/utils/excelExport.ts"
+    "src/components/admin/AuditLogTab.tsx" -> "src/utils/formatters.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/admin" {label="admin" "src/components/admin/BulkAssignProfileModal.tsx" [label=<BulkAssignProfileModal.tsx> tooltip="BulkAssignProfileModal.tsx" URL="src/components/admin/BulkAssignProfileModal.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/admin/BulkAssignProfileModal.tsx" -> "src/hooks/useGroups.ts"
+    "src/components/admin/BulkAssignProfileModal.tsx" -> "src/hooks/useModalAccessibility.ts"
+    "src/components/admin/BulkAssignProfileModal.tsx" -> "src/hooks/useStudents.ts"
+    "src/components/admin/BulkAssignProfileModal.tsx" -> "src/hooks/useVideoSystem.ts"
+    "src/components/admin/BulkAssignProfileModal.tsx" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/admin" {label="admin" "src/components/admin/DataExplorerTab.tsx" [label=<DataExplorerTab.tsx> tooltip="DataExplorerTab.tsx" URL="src/components/admin/DataExplorerTab.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/admin/DataExplorerTab.tsx" -> "src/hooks/useAuth.ts"
+    "src/components/admin/DataExplorerTab.tsx" -> "src/lib/collections.ts"
+    "src/components/admin/DataExplorerTab.tsx" -> "src/lib/firebase.ts"
+    "src/components/admin/DataExplorerTab.tsx" -> "src/utils/auditLogger.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/admin" {label="admin" "src/components/admin/ExitImpersonateBanner.tsx" [label=<ExitImpersonateBanner.tsx> tooltip="ExitImpersonateBanner.tsx" URL="src/components/admin/ExitImpersonateBanner.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/admin/ExitImpersonateBanner.tsx" -> "src/hooks/useUsers.ts"
+    "src/components/admin/ExitImpersonateBanner.tsx" -> "src/lib/collections.ts"
+    "src/components/admin/ExitImpersonateBanner.tsx" -> "src/lib/firebase.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/admin" {label="admin" "src/components/admin/ExportTab.tsx" [label=<ExportTab.tsx> tooltip="ExportTab.tsx" URL="src/components/admin/ExportTab.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/admin/ExportTab.tsx" -> "src/hooks/useAttendance.ts"
+    "src/components/admin/ExportTab.tsx" -> "src/hooks/useAuth.ts"
+    "src/components/admin/ExportTab.tsx" -> "src/hooks/useBackup.ts"
+    "src/components/admin/ExportTab.tsx" -> "src/hooks/useDiscounts.ts"
+    "src/components/admin/ExportTab.tsx" -> "src/hooks/useExpenses.ts"
+    "src/components/admin/ExportTab.tsx" -> "src/hooks/useGroups.ts"
+    "src/components/admin/ExportTab.tsx" -> "src/hooks/useInventory.ts"
+    "src/components/admin/ExportTab.tsx" -> "src/hooks/useInvoices.ts"
+    "src/components/admin/ExportTab.tsx" -> "src/hooks/useParents.ts"
+    "src/components/admin/ExportTab.tsx" -> "src/hooks/usePayments.ts"
+    "src/components/admin/ExportTab.tsx" -> "src/hooks/useStudents.ts"
+    "src/components/admin/ExportTab.tsx" -> "src/utils/auditLogger.ts"
+    "src/components/admin/ExportTab.tsx" -> "src/utils/excelExport.ts"
+    "src/components/admin/ExportTab.tsx" -> "src/utils/formatters.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/admin" {label="admin" "src/components/admin/FinancialReportsTab.tsx" [label=<FinancialReportsTab.tsx> tooltip="FinancialReportsTab.tsx" URL="src/components/admin/FinancialReportsTab.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/admin/FinancialReportsTab.tsx" -> "src/components/ExpensesByCategoryChart.tsx"
+    "src/components/admin/FinancialReportsTab.tsx" -> "src/components/RevenueExpensesChart.tsx"
+    "src/components/admin/FinancialReportsTab.tsx" -> "src/hooks/useClickOutside.ts"
+    "src/components/admin/FinancialReportsTab.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/components/admin/FinancialReportsTab.tsx" -> "src/hooks/useDiscounts.ts"
+    "src/components/admin/FinancialReportsTab.tsx" -> "src/hooks/useExpenses.ts"
+    "src/components/admin/FinancialReportsTab.tsx" -> "src/hooks/useInventory.ts"
+    "src/components/admin/FinancialReportsTab.tsx" -> "src/hooks/usePayments.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/admin" {label="admin" "src/components/admin/FinancialSettingsTab.tsx" [label=<FinancialSettingsTab.tsx> tooltip="FinancialSettingsTab.tsx" URL="src/components/admin/FinancialSettingsTab.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/admin/FinancialSettingsTab.tsx" -> "src/hooks/useAuth.ts"
+    "src/components/admin/FinancialSettingsTab.tsx" -> "src/hooks/useDiscounts.ts"
+    "src/components/admin/FinancialSettingsTab.tsx" -> "src/hooks/useStudents.ts"
+    "src/components/admin/FinancialSettingsTab.tsx" -> "src/lib/collections.ts"
+    "src/components/admin/FinancialSettingsTab.tsx" -> "src/lib/firebase.ts"
+    "src/components/admin/FinancialSettingsTab.tsx" -> "src/utils/cleanExpiredDiscounts.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/admin" {label="admin" "src/components/admin/GeneralSettingsTab.tsx" [label=<GeneralSettingsTab.tsx> tooltip="GeneralSettingsTab.tsx" URL="src/components/admin/GeneralSettingsTab.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/admin/GeneralSettingsTab.tsx" -> "src/components/ImageUpload.tsx"
+    "src/components/admin/GeneralSettingsTab.tsx" -> "src/hooks/useAuth.ts"
+    "src/components/admin/GeneralSettingsTab.tsx" -> "src/lib/firebase.ts"
+    "src/components/admin/GeneralSettingsTab.tsx" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/admin" {label="admin" "src/components/admin/ManualEmailModal.tsx" [label=<ManualEmailModal.tsx> tooltip="ManualEmailModal.tsx" URL="src/components/admin/ManualEmailModal.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/admin/ManualEmailModal.tsx" -> "src/hooks/useGroups.ts"
+    "src/components/admin/ManualEmailModal.tsx" -> "src/hooks/useStudents.ts"
+    "src/components/admin/ManualEmailModal.tsx" -> "src/hooks/useTemplates.ts"
+    "src/components/admin/ManualEmailModal.tsx" -> "src/hooks/useUsers.ts"
+    "src/components/admin/ManualEmailModal.tsx" -> "src/lib/firebase.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/admin" {label="admin" "src/components/admin/NotificationSettingsTab.tsx" [label=<NotificationSettingsTab.tsx> tooltip="NotificationSettingsTab.tsx" URL="src/components/admin/NotificationSettingsTab.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/admin/NotificationSettingsTab.tsx" -> "src/components/admin/ManualEmailModal.tsx"
+    "src/components/admin/NotificationSettingsTab.tsx" -> "src/hooks/useAuth.ts"
+    "src/components/admin/NotificationSettingsTab.tsx" -> "src/hooks/useNotificationPreferences.ts"
+    "src/components/admin/NotificationSettingsTab.tsx" -> "src/hooks/useTemplates.ts"
+    "src/components/admin/NotificationSettingsTab.tsx" -> "src/lib/firebase.ts"
+    "src/components/admin/NotificationSettingsTab.tsx" -> "src/types/notifications.ts"
+    "src/components/admin/NotificationSettingsTab.tsx" -> "src/types/notifications.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/admin" {label="admin" "src/components/admin/PermissionsTab.tsx" [label=<PermissionsTab.tsx> tooltip="PermissionsTab.tsx" URL="src/components/admin/PermissionsTab.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/admin/PermissionsTab.tsx" -> "src/hooks/useAuth.ts"
+    "src/components/admin/PermissionsTab.tsx" -> "src/lib/firebase.ts"
+    "src/components/admin/PermissionsTab.tsx" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/admin" {label="admin" "src/components/admin/SystemConfigModal.tsx" [label=<SystemConfigModal.tsx> tooltip="SystemConfigModal.tsx" URL="src/components/admin/SystemConfigModal.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/admin/SystemConfigModal.tsx" -> "src/hooks/useModalAccessibility.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/admin" {label="admin" "src/components/admin/SystemConfigTab.tsx" [label=<SystemConfigTab.tsx> tooltip="SystemConfigTab.tsx" URL="src/components/admin/SystemConfigTab.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/admin/SystemConfigTab.tsx" -> "src/components/admin/SystemConfigModal.tsx"
+    "src/components/admin/SystemConfigTab.tsx" -> "src/hooks/useSystemConfig.ts"
+    "src/components/admin/SystemConfigTab.tsx" -> "src/lib/collections.ts"
+    "src/components/admin/SystemConfigTab.tsx" -> "src/lib/firebase.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/admin" {label="admin" "src/components/admin/SystemHealthTab.tsx" [label=<SystemHealthTab.tsx> tooltip="SystemHealthTab.tsx" URL="src/components/admin/SystemHealthTab.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/admin/SystemHealthTab.tsx" -> "src/hooks/useAuth.ts"
+    "src/components/admin/SystemHealthTab.tsx" -> "src/lib/collections.ts"
+    "src/components/admin/SystemHealthTab.tsx" -> "src/lib/firebase.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/admin" {label="admin" "src/components/admin/UserManagementTab.tsx" [label=<UserManagementTab.tsx> tooltip="UserManagementTab.tsx" URL="src/components/admin/UserManagementTab.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/admin/UserManagementTab.tsx" -> "src/components/Pagination.tsx"
+    "src/components/admin/UserManagementTab.tsx" -> "src/hooks/useAuth.ts"
+    "src/components/admin/UserManagementTab.tsx" -> "src/hooks/usePagination.ts"
+    "src/components/admin/UserManagementTab.tsx" -> "src/hooks/useUsers.ts"
+    "src/components/admin/UserManagementTab.tsx" -> "src/types/index.ts"
+    "src/components/admin/UserManagementTab.tsx" -> "src/utils/formatters.ts"
+    "src/components/admin/UserManagementTab.tsx" -> "src/utils/permissions.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/admin" {label="admin" "src/components/admin/VideoModal.tsx" [label=<VideoModal.tsx> tooltip="VideoModal.tsx" URL="src/components/admin/VideoModal.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/admin/VideoModal.tsx" -> "src/hooks/useModalAccessibility.ts"
+    "src/components/admin/VideoModal.tsx" -> "src/hooks/useVideoSystem.ts"
+    "src/components/admin/VideoModal.tsx" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/admin" {label="admin" "src/components/admin/VideoProfileModal.tsx" [label=<VideoProfileModal.tsx> tooltip="VideoProfileModal.tsx" URL="src/components/admin/VideoProfileModal.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/admin/VideoProfileModal.tsx" -> "src/hooks/useModalAccessibility.ts"
+    "src/components/admin/VideoProfileModal.tsx" -> "src/hooks/useVideoSystem.ts"
+    "src/components/admin/VideoProfileModal.tsx" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/admin" {label="admin" "src/components/admin/VideoSettingsTab.tsx" [label=<VideoSettingsTab.tsx> tooltip="VideoSettingsTab.tsx" URL="src/components/admin/VideoSettingsTab.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/admin/VideoSettingsTab.tsx" -> "src/components/admin/BulkAssignProfileModal.tsx"
+    "src/components/admin/VideoSettingsTab.tsx" -> "src/components/admin/VideoModal.tsx"
+    "src/components/admin/VideoSettingsTab.tsx" -> "src/components/admin/VideoProfileModal.tsx"
+    "src/components/admin/VideoSettingsTab.tsx" -> "src/hooks/useVideoSystem.ts"
+    "src/components/admin/VideoSettingsTab.tsx" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/admin" {label="admin" "src/components/admin/ViewAsSwitcher.tsx" [label=<ViewAsSwitcher.tsx> tooltip="ViewAsSwitcher.tsx" URL="src/components/admin/ViewAsSwitcher.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/admin/ViewAsSwitcher.tsx" -> "src/hooks/useAuth.ts"
+    "src/components/admin/ViewAsSwitcher.tsx" -> "src/hooks/useViewAs.ts"
+    "src/components/admin/ViewAsSwitcher.tsx" -> "src/types/index.ts"
+    "src/components/admin/ViewAsSwitcher.tsx" -> "src/utils/permissions.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/calendar" {label="calendar" "src/components/calendar/DashboardCalendar.tsx" [label=<DashboardCalendar.tsx> tooltip="DashboardCalendar.tsx" URL="src/components/calendar/DashboardCalendar.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/calendar/DashboardCalendar.tsx" -> "src/hooks/useCalendarEvents.ts"
+    "src/components/calendar/DashboardCalendar.tsx" -> "src/hooks/useSwipe.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/calendar" {label="calendar" "src/components/calendar/EventProfileModal.tsx" [label=<EventProfileModal.tsx> tooltip="EventProfileModal.tsx" URL="src/components/calendar/EventProfileModal.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/calendar/EventProfileModal.tsx" -> "src/hooks/useAuth.ts"
+    "src/components/calendar/EventProfileModal.tsx" -> "src/hooks/useEvents.ts"
+    "src/components/calendar/EventProfileModal.tsx" -> "src/hooks/useModalAccessibility.ts"
+    "src/components/calendar/EventProfileModal.tsx" -> "src/hooks/useStudents.ts"
+    "src/components/calendar/EventProfileModal.tsx" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/calendar" {label="calendar" "src/components/calendar/LessonProfileModal.tsx" [label=<LessonProfileModal.tsx> tooltip="LessonProfileModal.tsx" URL="src/components/calendar/LessonProfileModal.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/calendar/LessonProfileModal.tsx" -> "src/hooks/useAttendance.ts"
+    "src/components/calendar/LessonProfileModal.tsx" -> "src/hooks/useAuth.ts"
+    "src/components/calendar/LessonProfileModal.tsx" -> "src/hooks/useCalendarEvents.ts" [arrowhead="onormal" penwidth="1.0"]
+    "src/components/calendar/LessonProfileModal.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/components/calendar/LessonProfileModal.tsx" -> "src/hooks/useModalAccessibility.ts"
+    "src/components/calendar/LessonProfileModal.tsx" -> "src/hooks/useStudents.ts"
+    "src/components/calendar/LessonProfileModal.tsx" -> "src/lib/collections.ts"
+    "src/components/calendar/LessonProfileModal.tsx" -> "src/lib/firebase.ts"
+    "src/components/calendar/LessonProfileModal.tsx" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/calendar" {label="calendar" "src/components/calendar/TimePicker.tsx" [label=<TimePicker.tsx> tooltip="TimePicker.tsx" URL="src/components/calendar/TimePicker.tsx" fillcolor="#bbfeff"] } } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/calendar" {label="calendar" "src/components/calendar/index.ts" [label=<index.ts> tooltip="index.ts" URL="src/components/calendar/index.ts" fillcolor="#ddfeff"] } } }
+    "src/components/calendar/index.ts" -> "src/components/calendar/DashboardCalendar.tsx" [arrowhead="inv"]
+    "src/components/calendar/index.ts" -> "src/components/calendar/EventProfileModal.tsx" [arrowhead="inv"]
+    "src/components/calendar/index.ts" -> "src/components/calendar/LessonProfileModal.tsx" [arrowhead="inv"]
+    "src/components/calendar/index.ts" -> "src/components/calendar/TimePicker.tsx" [arrowhead="inv"]
+    "src/components/calendar/index.ts" -> "src/hooks/useCalendarEvents.ts" [arrowhead="inv"]
+    "src/components/calendar/index.ts" -> "src/hooks/useCalendarEvents.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/gamecenter" {label="gamecenter" "src/components/gamecenter/AssignHomeworkModal.tsx" [label=<AssignHomeworkModal.tsx> tooltip="AssignHomeworkModal.tsx" URL="src/components/gamecenter/AssignHomeworkModal.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/gamecenter/AssignHomeworkModal.tsx" -> "src/hooks/useAuth.ts"
+    "src/components/gamecenter/AssignHomeworkModal.tsx" -> "src/hooks/useGameSettings.ts"
+    "src/components/gamecenter/AssignHomeworkModal.tsx" -> "src/hooks/useGroups.ts"
+    "src/components/gamecenter/AssignHomeworkModal.tsx" -> "src/hooks/useStudents.ts"
+    "src/components/gamecenter/AssignHomeworkModal.tsx" -> "src/lib/collections.ts"
+    "src/components/gamecenter/AssignHomeworkModal.tsx" -> "src/lib/firebase.ts"
+    "src/components/gamecenter/AssignHomeworkModal.tsx" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/gamecenter" {label="gamecenter" "src/components/gamecenter/EditProgressModal.tsx" [label=<EditProgressModal.tsx> tooltip="EditProgressModal.tsx" URL="src/components/gamecenter/EditProgressModal.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/gamecenter/EditProgressModal.tsx" -> "src/hooks/useAuth.ts"
+    "src/components/gamecenter/EditProgressModal.tsx" -> "src/hooks/useGameSettings.ts"
+    "src/components/gamecenter/EditProgressModal.tsx" -> "src/hooks/useStudentGameProfile.ts"
+    "src/components/gamecenter/EditProgressModal.tsx" -> "src/hooks/useStudents.ts"
+    "src/components/gamecenter/EditProgressModal.tsx" -> "src/lib/collections.ts"
+    "src/components/gamecenter/EditProgressModal.tsx" -> "src/lib/firebase.ts"
+    "src/components/gamecenter/EditProgressModal.tsx" -> "src/utils/gamification.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/gamecenter" {label="gamecenter" "src/components/gamecenter/GameSettingsModal.tsx" [label=<GameSettingsModal.tsx> tooltip="GameSettingsModal.tsx" URL="src/components/gamecenter/GameSettingsModal.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/gamecenter/GameSettingsModal.tsx" -> "src/hooks/useGameSettings.ts"
+    "src/components/gamecenter/GameSettingsModal.tsx" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    "src/components/gamecenter/GameSettingsModal.tsx" -> "src/utils/gamification.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/gamecenter" {label="gamecenter" "src/components/gamecenter/Leaderboard.tsx" [label=<Leaderboard.tsx> tooltip="Leaderboard.tsx" URL="src/components/gamecenter/Leaderboard.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/gamecenter/Leaderboard.tsx" -> "src/hooks/useGameCenter.ts"
+    "src/components/gamecenter/Leaderboard.tsx" -> "src/hooks/useGameSettings.ts"
+    "src/components/gamecenter/Leaderboard.tsx" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/gamecenter" {label="gamecenter" "src/components/gamecenter/LessonModal.tsx" [label=<LessonModal.tsx> tooltip="LessonModal.tsx" URL="src/components/gamecenter/LessonModal.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/gamecenter/LessonModal.tsx" -> "src/hooks/useAttendance.ts"
+    "src/components/gamecenter/LessonModal.tsx" -> "src/hooks/useAuth.ts"
+    "src/components/gamecenter/LessonModal.tsx" -> "src/hooks/useGameSettings.ts"
+    "src/components/gamecenter/LessonModal.tsx" -> "src/hooks/useStudentGameProfile.ts"
+    "src/components/gamecenter/LessonModal.tsx" -> "src/hooks/useStudents.ts"
+    "src/components/gamecenter/LessonModal.tsx" -> "src/lib/collections.ts"
+    "src/components/gamecenter/LessonModal.tsx" -> "src/lib/firebase.ts"
+    "src/components/gamecenter/LessonModal.tsx" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/gamecenter" {label="gamecenter" "src/components/gamecenter/LessonTokensModal.tsx" [label=<LessonTokensModal.tsx> tooltip="LessonTokensModal.tsx" URL="src/components/gamecenter/LessonTokensModal.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/gamecenter/LessonTokensModal.tsx" -> "src/hooks/useAuth.ts"
+    "src/components/gamecenter/LessonTokensModal.tsx" -> "src/hooks/useGroups.ts"
+    "src/components/gamecenter/LessonTokensModal.tsx" -> "src/hooks/useStudents.ts"
+    "src/components/gamecenter/LessonTokensModal.tsx" -> "src/hooks/useTokenTransactions.ts"
+    "src/components/gamecenter/LessonTokensModal.tsx" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/gamecenter" {label="gamecenter" "src/components/gamecenter/PendingVerifications.tsx" [label=<PendingVerifications.tsx> tooltip="PendingVerifications.tsx" URL="src/components/gamecenter/PendingVerifications.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/gamecenter/PendingVerifications.tsx" -> "src/hooks/useStudentGameProfile.ts"
+    "src/components/gamecenter/PendingVerifications.tsx" -> "src/hooks/useStudents.ts"
+    "src/components/gamecenter/PendingVerifications.tsx" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    "src/components/gamecenter/PendingVerifications.tsx" -> "src/utils/formatters.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/gamecenter" {label="gamecenter" "src/components/gamecenter/Shop.tsx" [label=<Shop.tsx> tooltip="Shop.tsx" URL="src/components/gamecenter/Shop.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/gamecenter/Shop.tsx" -> "src/hooks/useGroups.ts"
+    "src/components/gamecenter/Shop.tsx" -> "src/hooks/useStudents.ts"
+    "src/components/gamecenter/Shop.tsx" -> "src/hooks/useTokenTransactions.ts"
+    "src/components/gamecenter/Shop.tsx" -> "src/lib/collections.ts"
+    "src/components/gamecenter/Shop.tsx" -> "src/lib/firebase.ts"
+    "src/components/gamecenter/Shop.tsx" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/gamecenter" {label="gamecenter" "src/components/gamecenter/TodaysLessons.tsx" [label=<TodaysLessons.tsx> tooltip="TodaysLessons.tsx" URL="src/components/gamecenter/TodaysLessons.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/gamecenter/TodaysLessons.tsx" -> "src/hooks/useGroups.ts"
+    "src/components/gamecenter/TodaysLessons.tsx" -> "src/hooks/useStudents.ts"
+    "src/components/gamecenter/TodaysLessons.tsx" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    "src/components/gamecenter/TodaysLessons.tsx" -> "src/utils/gamification.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/gamecenter" {label="gamecenter" "src/components/gamecenter/VerificationModal.tsx" [label=<VerificationModal.tsx> tooltip="VerificationModal.tsx" URL="src/components/gamecenter/VerificationModal.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/gamecenter/VerificationModal.tsx" -> "src/components/gamecenter/PendingVerifications.tsx" [arrowhead="onormal" penwidth="1.0"]
+    "src/components/gamecenter/VerificationModal.tsx" -> "src/hooks/useAuth.ts"
+    "src/components/gamecenter/VerificationModal.tsx" -> "src/hooks/useGameSettings.ts"
+    "src/components/gamecenter/VerificationModal.tsx" -> "src/hooks/useTokenTransactions.ts"
+    "src/components/gamecenter/VerificationModal.tsx" -> "src/lib/collections.ts"
+    "src/components/gamecenter/VerificationModal.tsx" -> "src/lib/firebase.ts"
+    "src/components/gamecenter/VerificationModal.tsx" -> "src/utils/formatters.ts"
+    "src/components/gamecenter/VerificationModal.tsx" -> "src/utils/gamification.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/notifications" {label="notifications" "src/components/notifications/NotificationBell.tsx" [label=<NotificationBell.tsx> tooltip="NotificationBell.tsx" URL="src/components/notifications/NotificationBell.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/notifications/NotificationBell.tsx" -> "src/components/notifications/NotificationItem.tsx"
+    "src/components/notifications/NotificationBell.tsx" -> "src/hooks/useClickOutside.ts"
+    "src/components/notifications/NotificationBell.tsx" -> "src/hooks/useFCM.ts"
+    "src/components/notifications/NotificationBell.tsx" -> "src/hooks/useNotificationCenter.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/notifications" {label="notifications" "src/components/notifications/NotificationItem.tsx" [label=<NotificationItem.tsx> tooltip="NotificationItem.tsx" URL="src/components/notifications/NotificationItem.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/notifications/NotificationItem.tsx" -> "src/hooks/useNotificationCenter.ts"
+    "src/components/notifications/NotificationItem.tsx" -> "src/lib/fcm.ts"
+    "src/components/notifications/NotificationItem.tsx" -> "src/types/notifications.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/notifications" {label="notifications" "src/components/notifications/index.ts" [label=<index.ts> tooltip="index.ts" URL="src/components/notifications/index.ts" fillcolor="#ddfeff"] } } }
+    "src/components/notifications/index.ts" -> "src/components/notifications/NotificationBell.tsx" [arrowhead="inv"]
+    "src/components/notifications/index.ts" -> "src/components/notifications/NotificationItem.tsx" [arrowhead="inv"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/parent" {label="parent" "src/components/parent/OfflineIndicator.tsx" [label=<OfflineIndicator.tsx> tooltip="OfflineIndicator.tsx" URL="src/components/parent/OfflineIndicator.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/parent/OfflineIndicator.tsx" -> "src/hooks/useOnlineStatus.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/parent" {label="parent" "src/components/parent/ParentErrorBoundary.tsx" [label=<ParentErrorBoundary.tsx> tooltip="ParentErrorBoundary.tsx" URL="src/components/parent/ParentErrorBoundary.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/parent/ParentErrorBoundary.tsx" -> "src/components/parent/SvetlinkiBackground.tsx"
+    "src/components/parent/ParentErrorBoundary.tsx" -> "src/utils/errorTracker.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/parent" {label="parent" "src/components/parent/ParentLayout.tsx" [label=<ParentLayout.tsx> tooltip="ParentLayout.tsx" URL="src/components/parent/ParentLayout.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/parent/ParentLayout.tsx" -> "src/components/parent/ParentSettingsSheet.tsx" [arrowhead="normalnoneodot"]
+    "src/components/parent/ParentLayout.tsx" -> "src/components/parent/SvetlinkiBackground.tsx"
+    "src/components/parent/ParentLayout.tsx" -> "src/components/parent/ui/index.ts"
+    "src/components/parent/ParentLayout.tsx" -> "src/components/ui/Skeleton.tsx"
+    "src/components/parent/ParentLayout.tsx" -> "src/hooks/useAuth.ts" [arrowhead="normalnoneodot"]
+    "src/components/parent/ParentLayout.tsx" -> "src/hooks/useCurrencyFormatter.ts" [arrowhead="normalnoneodot"]
+    "src/components/parent/ParentLayout.tsx" -> "src/hooks/useEvents.ts" [arrowhead="normalnoneodot"]
+    "src/components/parent/ParentLayout.tsx" -> "src/hooks/useGroups.ts" [arrowhead="normalnoneodot"]
+    "src/components/parent/ParentLayout.tsx" -> "src/hooks/useNotificationCenter.ts" [arrowhead="normalnoneodot"]
+    "src/components/parent/ParentLayout.tsx" -> "src/hooks/usePayments.ts" [arrowhead="normalnoneodot"]
+    "src/components/parent/ParentLayout.tsx" -> "src/hooks/useStudentGameProfile.ts" [arrowhead="normalnoneodot"]
+    "src/components/parent/ParentLayout.tsx" -> "src/hooks/useStudents.ts" [arrowhead="normalnoneodot"]
+    "src/components/parent/ParentLayout.tsx" -> "src/hooks/useTokenTransactions.ts" [arrowhead="normalnoneodot"]
+    "src/components/parent/ParentLayout.tsx" -> "src/lib/collections.ts"
+    "src/components/parent/ParentLayout.tsx" -> "src/lib/firebase.ts"
+    "src/components/parent/ParentLayout.tsx" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    "src/components/parent/ParentLayout.tsx" -> "src/utils/formatters.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/parent" {label="parent" "src/components/parent/ParentSettingsSheet.tsx" [label=<ParentSettingsSheet.tsx> tooltip="ParentSettingsSheet.tsx" URL="src/components/parent/ParentSettingsSheet.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/parent/ParentSettingsSheet.tsx" -> "src/hooks/useAuth.ts" [arrowhead="normalnoneodot"]
+    "src/components/parent/ParentSettingsSheet.tsx" -> "src/hooks/useChildDataExport.ts"
+    "src/components/parent/ParentSettingsSheet.tsx" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/parent" {label="parent" "src/components/parent/SvetlinkiBackground.css" [label=<SvetlinkiBackground.css> tooltip="SvetlinkiBackground.css" URL="src/components/parent/SvetlinkiBackground.css" ] } } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/parent" {label="parent" "src/components/parent/SvetlinkiBackground.tsx" [label=<SvetlinkiBackground.tsx> tooltip="SvetlinkiBackground.tsx" URL="src/components/parent/SvetlinkiBackground.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/parent/SvetlinkiBackground.tsx" -> "src/components/parent/SvetlinkiBackground.css"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/parent" {label="parent" subgraph "cluster_src/components/parent/ui" {label="ui" "src/components/parent/ui/AnimatedFlame.tsx" [label=<AnimatedFlame.tsx> tooltip="AnimatedFlame.tsx" URL="src/components/parent/ui/AnimatedFlame.tsx" fillcolor="#bbfeff"] } } } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/parent" {label="parent" subgraph "cluster_src/components/parent/ui" {label="ui" "src/components/parent/ui/AnimatedNumber.tsx" [label=<AnimatedNumber.tsx> tooltip="AnimatedNumber.tsx" URL="src/components/parent/ui/AnimatedNumber.tsx" fillcolor="#bbfeff"] } } } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/parent" {label="parent" subgraph "cluster_src/components/parent/ui" {label="ui" "src/components/parent/ui/EventCard.tsx" [label=<EventCard.tsx> tooltip="EventCard.tsx" URL="src/components/parent/ui/EventCard.tsx" fillcolor="#bbfeff"] } } } }
+    "src/components/parent/ui/EventCard.tsx" -> "src/utils/formatters.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/parent" {label="parent" subgraph "cluster_src/components/parent/ui" {label="ui" "src/components/parent/ui/GameStatusCard.tsx" [label=<GameStatusCard.tsx> tooltip="GameStatusCard.tsx" URL="src/components/parent/ui/GameStatusCard.tsx" fillcolor="#bbfeff"] } } } }
+    "src/components/parent/ui/GameStatusCard.tsx" -> "src/components/parent/ui/AnimatedFlame.tsx"
+    "src/components/parent/ui/GameStatusCard.tsx" -> "src/components/parent/ui/AnimatedNumber.tsx"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/parent" {label="parent" subgraph "cluster_src/components/parent/ui" {label="ui" "src/components/parent/ui/HomeworkWidget.tsx" [label=<HomeworkWidget.tsx> tooltip="HomeworkWidget.tsx" URL="src/components/parent/ui/HomeworkWidget.tsx" fillcolor="#bbfeff"] } } } }
+    "src/components/parent/ui/HomeworkWidget.tsx" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    "src/components/parent/ui/HomeworkWidget.tsx" -> "src/utils/gameFeedback.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/parent" {label="parent" subgraph "cluster_src/components/parent/ui" {label="ui" "src/components/parent/ui/MathCelebration.tsx" [label=<MathCelebration.tsx> tooltip="MathCelebration.tsx" URL="src/components/parent/ui/MathCelebration.tsx" fillcolor="#bbfeff"] } } } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/parent" {label="parent" subgraph "cluster_src/components/parent/ui" {label="ui" "src/components/parent/ui/NextLessonCard.tsx" [label=<NextLessonCard.tsx> tooltip="NextLessonCard.tsx" URL="src/components/parent/ui/NextLessonCard.tsx" fillcolor="#bbfeff"] } } } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/parent" {label="parent" subgraph "cluster_src/components/parent/ui" {label="ui" "src/components/parent/ui/NotesSheet.tsx" [label=<NotesSheet.tsx> tooltip="NotesSheet.tsx" URL="src/components/parent/ui/NotesSheet.tsx" fillcolor="#bbfeff"] } } } }
+    "src/components/parent/ui/NotesSheet.tsx" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/parent" {label="parent" subgraph "cluster_src/components/parent/ui" {label="ui" "src/components/parent/ui/StatCard.tsx" [label=<StatCard.tsx> tooltip="StatCard.tsx" URL="src/components/parent/ui/StatCard.tsx" fillcolor="#bbfeff"] } } } }
+    "src/components/parent/ui/StatCard.tsx" -> "src/components/parent/ui/AnimatedNumber.tsx"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/parent" {label="parent" subgraph "cluster_src/components/parent/ui" {label="ui" "src/components/parent/ui/StudentInfoCard.tsx" [label=<StudentInfoCard.tsx> tooltip="StudentInfoCard.tsx" URL="src/components/parent/ui/StudentInfoCard.tsx" fillcolor="#bbfeff"] } } } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/parent" {label="parent" subgraph "cluster_src/components/parent/ui" {label="ui" "src/components/parent/ui/index.ts" [label=<index.ts> tooltip="index.ts" URL="src/components/parent/ui/index.ts" fillcolor="#ddfeff"] } } } }
+    "src/components/parent/ui/index.ts" -> "src/components/parent/ui/AnimatedFlame.tsx" [arrowhead="inv"]
+    "src/components/parent/ui/index.ts" -> "src/components/parent/ui/AnimatedNumber.tsx" [arrowhead="inv"]
+    "src/components/parent/ui/index.ts" -> "src/components/parent/ui/EventCard.tsx" [arrowhead="inv"]
+    "src/components/parent/ui/index.ts" -> "src/components/parent/ui/GameStatusCard.tsx" [arrowhead="inv"]
+    "src/components/parent/ui/index.ts" -> "src/components/parent/ui/HomeworkWidget.tsx" [arrowhead="inv"]
+    "src/components/parent/ui/index.ts" -> "src/components/parent/ui/MathCelebration.tsx" [arrowhead="inv"]
+    "src/components/parent/ui/index.ts" -> "src/components/parent/ui/NextLessonCard.tsx" [arrowhead="inv"]
+    "src/components/parent/ui/index.ts" -> "src/components/parent/ui/NotesSheet.tsx" [arrowhead="inv"]
+    "src/components/parent/ui/index.ts" -> "src/components/parent/ui/StatCard.tsx" [arrowhead="inv"]
+    "src/components/parent/ui/index.ts" -> "src/components/parent/ui/StudentInfoCard.tsx" [arrowhead="inv"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/components" {label="components" subgraph "cluster_src/components/ui" {label="ui" "src/components/ui/Skeleton.tsx" [label=<Skeleton.tsx> tooltip="Skeleton.tsx" URL="src/components/ui/Skeleton.tsx" fillcolor="#bbfeff"] } } }
+    "src/components/ui/Skeleton.tsx" -> "src/utils/cn.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/constants" {label="constants" "src/constants/appConstants.ts" [label=<appConstants.ts> tooltip="appConstants.ts" URL="src/constants/appConstants.ts" fillcolor="#ddfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/constants" {label="constants" "src/constants/defaultLabels.ts" [label=<defaultLabels.ts> tooltip="defaultLabels.ts" URL="src/constants/defaultLabels.ts" fillcolor="#ddfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/constants" {label="constants" "src/constants/messages.ts" [label=<messages.ts> tooltip="messages.ts" URL="src/constants/messages.ts" fillcolor="#ddfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/constants" {label="constants" "src/constants/queryKeys.ts" [label=<queryKeys.ts> tooltip="queryKeys.ts" URL="src/constants/queryKeys.ts" fillcolor="#ddfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/contexts" {label="contexts" "src/contexts/ThemeContext.tsx" [label=<ThemeContext.tsx> tooltip="ThemeContext.tsx" URL="src/contexts/ThemeContext.tsx" fillcolor="#bbfeff"] } }
+    "src/contexts/ThemeContext.tsx" -> "src/lib/firebase.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useActivityLogs.ts" [label=<useActivityLogs.ts> tooltip="useActivityLogs.ts" URL="src/hooks/useActivityLogs.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useActivityLogs.ts" -> "src/lib/collections.ts"
+    "src/hooks/useActivityLogs.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useActivityLogs.ts" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useAttendance.test.tsx" [label=<useAttendance.test.tsx> tooltip="useAttendance.test.tsx" URL="src/hooks/useAttendance.test.tsx" fillcolor="#bbfeff"] } }
+    "src/hooks/useAttendance.test.tsx" -> "src/hooks/useAttendance.ts"
+    "src/hooks/useAttendance.test.tsx" -> "src/hooks/useAuth.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useAttendance.ts" [label=<useAttendance.ts> tooltip="useAttendance.ts" URL="src/hooks/useAttendance.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useAttendance.ts" -> "src/hooks/useAuth.ts"
+    "src/hooks/useAttendance.ts" -> "src/constants/messages.ts"
+    "src/hooks/useAttendance.ts" -> "src/constants/queryKeys.ts"
+    "src/hooks/useAttendance.ts" -> "src/lib/collections.ts"
+    "src/hooks/useAttendance.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useAttendance.ts" -> "src/types/index.ts"
+    "src/hooks/useAttendance.ts" -> "src/utils/date.ts"
+    "src/hooks/useAttendance.ts" -> "src/utils/security.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useAuth.test.tsx" [label=<useAuth.test.tsx> tooltip="useAuth.test.tsx" URL="src/hooks/useAuth.test.tsx" fillcolor="#bbfeff"] } }
+    "src/hooks/useAuth.test.tsx" -> "src/hooks/useAuth.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useAuth.ts" [label=<useAuth.ts> tooltip="useAuth.ts" URL="src/hooks/useAuth.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useAuth.ts" -> "src/hooks/useViewAs.ts"
+    "src/hooks/useAuth.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useAuth.ts" -> "src/types/index.ts"
+    "src/hooks/useAuth.ts" -> "src/utils/parentPrefetch.ts" [arrowhead="normalnoneodot"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useBackup.ts" [label=<useBackup.ts> tooltip="useBackup.ts" URL="src/hooks/useBackup.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useBackup.ts" -> "src/hooks/useAuth.ts"
+    "src/hooks/useBackup.ts" -> "src/lib/collections.ts"
+    "src/hooks/useBackup.ts" -> "src/lib/firebase.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useCalendarEvents.ts" [label=<useCalendarEvents.ts> tooltip="useCalendarEvents.ts" URL="src/hooks/useCalendarEvents.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useCalendarEvents.ts" -> "src/hooks/useEvents.ts"
+    "src/hooks/useCalendarEvents.ts" -> "src/hooks/useGroups.ts"
+    "src/hooks/useCalendarEvents.ts" -> "src/hooks/useHomework.ts"
+    "src/hooks/useCalendarEvents.ts" -> "src/hooks/useStudents.ts"
+    "src/hooks/useCalendarEvents.ts" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useChildDataExport.ts" [label=<useChildDataExport.ts> tooltip="useChildDataExport.ts" URL="src/hooks/useChildDataExport.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useChildDataExport.ts" -> "src/lib/collections.ts"
+    "src/hooks/useChildDataExport.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useChildDataExport.ts" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    "src/hooks/useChildDataExport.ts" -> "src/utils/formatters.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useClickOutside.ts" [label=<useClickOutside.ts> tooltip="useClickOutside.ts" URL="src/hooks/useClickOutside.ts" fillcolor="#ddfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useCurrencyConverter.ts" [label=<useCurrencyConverter.ts> tooltip="useCurrencyConverter.ts" URL="src/hooks/useCurrencyConverter.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useCurrencyConverter.ts" -> "src/utils/formatters.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useCurrencyFormatter.ts" [label=<useCurrencyFormatter.ts> tooltip="useCurrencyFormatter.ts" URL="src/hooks/useCurrencyFormatter.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useCurrencyFormatter.ts" -> "src/hooks/useSystemConfig.ts" [arrowhead="normalnoneodot"]
+    "src/hooks/useCurrencyFormatter.ts" -> "src/utils/formatters.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useDashboardStats.ts" [label=<useDashboardStats.ts> tooltip="useDashboardStats.ts" URL="src/hooks/useDashboardStats.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useDashboardStats.ts" -> "src/hooks/useExpenses.ts"
+    "src/hooks/useDashboardStats.ts" -> "src/hooks/usePayments.ts"
+    "src/hooks/useDashboardStats.ts" -> "src/hooks/useStudents.ts"
+    "src/hooks/useDashboardStats.ts" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useDebounce.ts" [label=<useDebounce.ts> tooltip="useDebounce.ts" URL="src/hooks/useDebounce.ts" fillcolor="#ddfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useDenormalizedSync.ts" [label=<useDenormalizedSync.ts> tooltip="useDenormalizedSync.ts" URL="src/hooks/useDenormalizedSync.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useDenormalizedSync.ts" -> "src/constants/messages.ts"
+    "src/hooks/useDenormalizedSync.ts" -> "src/lib/collections.ts"
+    "src/hooks/useDenormalizedSync.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useDenormalizedSync.ts" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useDiscounts.test.tsx" [label=<useDiscounts.test.tsx> tooltip="useDiscounts.test.tsx" URL="src/hooks/useDiscounts.test.tsx" fillcolor="#bbfeff"] } }
+    "src/hooks/useDiscounts.test.tsx" -> "src/hooks/useAuth.ts"
+    "src/hooks/useDiscounts.test.tsx" -> "src/hooks/useDiscounts.ts"
+    "src/hooks/useDiscounts.test.tsx" -> "src/utils/security.ts" [style="dashed"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useDiscounts.ts" [label=<useDiscounts.ts> tooltip="useDiscounts.ts" URL="src/hooks/useDiscounts.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useDiscounts.ts" -> "src/hooks/useAuth.ts"
+    "src/hooks/useDiscounts.ts" -> "src/constants/messages.ts"
+    "src/hooks/useDiscounts.ts" -> "src/constants/queryKeys.ts"
+    "src/hooks/useDiscounts.ts" -> "src/lib/collections.ts"
+    "src/hooks/useDiscounts.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useDiscounts.ts" -> "src/types/index.ts"
+    "src/hooks/useDiscounts.ts" -> "src/utils/date.ts"
+    "src/hooks/useDiscounts.ts" -> "src/utils/security.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useEvents.ts" [label=<useEvents.ts> tooltip="useEvents.ts" URL="src/hooks/useEvents.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useEvents.ts" -> "src/hooks/useAuth.ts" [arrowhead="normalnoneodot"]
+    "src/hooks/useEvents.ts" -> "src/constants/messages.ts"
+    "src/hooks/useEvents.ts" -> "src/constants/queryKeys.ts"
+    "src/hooks/useEvents.ts" -> "src/lib/collections.ts"
+    "src/hooks/useEvents.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useEvents.ts" -> "src/types/index.ts"
+    "src/hooks/useEvents.ts" -> "src/utils/date.ts"
+    "src/hooks/useEvents.ts" -> "src/utils/firestoreHelpers.ts"
+    "src/hooks/useEvents.ts" -> "src/utils/security.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useExpenses.ts" [label=<useExpenses.ts> tooltip="useExpenses.ts" URL="src/hooks/useExpenses.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useExpenses.ts" -> "src/hooks/useAuth.ts"
+    "src/hooks/useExpenses.ts" -> "src/constants/messages.ts"
+    "src/hooks/useExpenses.ts" -> "src/constants/queryKeys.ts"
+    "src/hooks/useExpenses.ts" -> "src/lib/collections.ts"
+    "src/hooks/useExpenses.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useExpenses.ts" -> "src/types/index.ts"
+    "src/hooks/useExpenses.ts" -> "src/utils/auditLogger.ts"
+    "src/hooks/useExpenses.ts" -> "src/utils/date.ts"
+    "src/hooks/useExpenses.ts" -> "src/utils/errorHandling.ts"
+    "src/hooks/useExpenses.ts" -> "src/utils/firestoreHelpers.ts"
+    "src/hooks/useExpenses.ts" -> "src/utils/security.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useFCM.ts" [label=<useFCM.ts> tooltip="useFCM.ts" URL="src/hooks/useFCM.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useFCM.ts" -> "src/hooks/useAuth.ts"
+    "src/hooks/useFCM.ts" -> "src/lib/collections.ts"
+    "src/hooks/useFCM.ts" -> "src/lib/fcm.ts"
+    "src/hooks/useFCM.ts" -> "src/lib/firebase.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useFeaturePermissions.ts" [label=<useFeaturePermissions.ts> tooltip="useFeaturePermissions.ts" URL="src/hooks/useFeaturePermissions.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useFeaturePermissions.ts" -> "src/lib/collections.ts"
+    "src/hooks/useFeaturePermissions.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useFeaturePermissions.ts" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useFinancialSettings.ts" [label=<useFinancialSettings.ts> tooltip="useFinancialSettings.ts" URL="src/hooks/useFinancialSettings.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useFinancialSettings.ts" -> "src/hooks/useAuth.ts"
+    "src/hooks/useFinancialSettings.ts" -> "src/constants/appConstants.ts"
+    "src/hooks/useFinancialSettings.ts" -> "src/lib/collections.ts"
+    "src/hooks/useFinancialSettings.ts" -> "src/lib/firebase.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useFormValidation.ts" [label=<useFormValidation.ts> tooltip="useFormValidation.ts" URL="src/hooks/useFormValidation.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useFormValidation.ts" -> "src/constants/appConstants.ts"
+    "src/hooks/useFormValidation.ts" -> "src/utils/errorMessages.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useGameCenter.ts" [label=<useGameCenter.ts> tooltip="useGameCenter.ts" URL="src/hooks/useGameCenter.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useGameCenter.ts" -> "src/hooks/useAuth.ts"
+    "src/hooks/useGameCenter.ts" -> "src/hooks/useGameSettings.ts"
+    "src/hooks/useGameCenter.ts" -> "src/constants/messages.ts"
+    "src/hooks/useGameCenter.ts" -> "src/constants/queryKeys.ts"
+    "src/hooks/useGameCenter.ts" -> "src/lib/collections.ts"
+    "src/hooks/useGameCenter.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useGameCenter.ts" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    "src/hooks/useGameCenter.ts" -> "src/utils/auditLogger.ts"
+    "src/hooks/useGameCenter.ts" -> "src/utils/gamification.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useGameSettings.ts" [label=<useGameSettings.ts> tooltip="useGameSettings.ts" URL="src/hooks/useGameSettings.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useGameSettings.ts" -> "src/hooks/useAuth.ts" [arrowhead="normalnoneodot"]
+    "src/hooks/useGameSettings.ts" -> "src/constants/messages.ts"
+    "src/hooks/useGameSettings.ts" -> "src/constants/queryKeys.ts"
+    "src/hooks/useGameSettings.ts" -> "src/lib/collections.ts"
+    "src/hooks/useGameSettings.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useGameSettings.ts" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    "src/hooks/useGameSettings.ts" -> "src/utils/gamification.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useGroups.test.tsx" [label=<useGroups.test.tsx> tooltip="useGroups.test.tsx" URL="src/hooks/useGroups.test.tsx" fillcolor="#bbfeff"] } }
+    "src/hooks/useGroups.test.tsx" -> "src/hooks/useAuth.ts"
+    "src/hooks/useGroups.test.tsx" -> "src/hooks/useGroups.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useGroups.ts" [label=<useGroups.ts> tooltip="useGroups.ts" URL="src/hooks/useGroups.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useGroups.ts" -> "src/hooks/useAuth.ts" [arrowhead="normalnoneodot"]
+    "src/hooks/useGroups.ts" -> "src/constants/messages.ts"
+    "src/hooks/useGroups.ts" -> "src/constants/queryKeys.ts"
+    "src/hooks/useGroups.ts" -> "src/lib/collections.ts"
+    "src/hooks/useGroups.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useGroups.ts" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useHomework.ts" [label=<useHomework.ts> tooltip="useHomework.ts" URL="src/hooks/useHomework.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useHomework.ts" -> "src/hooks/useAuth.ts"
+    "src/hooks/useHomework.ts" -> "src/constants/messages.ts"
+    "src/hooks/useHomework.ts" -> "src/constants/queryKeys.ts"
+    "src/hooks/useHomework.ts" -> "src/lib/collections.ts"
+    "src/hooks/useHomework.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useHomework.ts" -> "src/types/index.ts"
+    "src/hooks/useHomework.ts" -> "src/utils/date.ts"
+    "src/hooks/useHomework.ts" -> "src/utils/security.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useHomeworkRows.ts" [label=<useHomeworkRows.ts> tooltip="useHomeworkRows.ts" URL="src/hooks/useHomeworkRows.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useHomeworkRows.ts" -> "src/hooks/useAuth.ts"
+    "src/hooks/useHomeworkRows.ts" -> "src/constants/messages.ts"
+    "src/hooks/useHomeworkRows.ts" -> "src/constants/queryKeys.ts"
+    "src/hooks/useHomeworkRows.ts" -> "src/lib/collections.ts"
+    "src/hooks/useHomeworkRows.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useHomeworkRows.ts" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useInventory.ts" [label=<useInventory.ts> tooltip="useInventory.ts" URL="src/hooks/useInventory.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useInventory.ts" -> "src/hooks/useAuth.ts"
+    "src/hooks/useInventory.ts" -> "src/hooks/useDenormalizedSync.ts"
+    "src/hooks/useInventory.ts" -> "src/constants/messages.ts"
+    "src/hooks/useInventory.ts" -> "src/constants/queryKeys.ts"
+    "src/hooks/useInventory.ts" -> "src/lib/collections.ts"
+    "src/hooks/useInventory.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useInventory.ts" -> "src/types/index.ts"
+    "src/hooks/useInventory.ts" -> "src/utils/security.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useInvoices.ts" [label=<useInvoices.ts> tooltip="useInvoices.ts" URL="src/hooks/useInvoices.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useInvoices.ts" -> "src/hooks/useAuth.ts"
+    "src/hooks/useInvoices.ts" -> "src/constants/messages.ts"
+    "src/hooks/useInvoices.ts" -> "src/constants/queryKeys.ts"
+    "src/hooks/useInvoices.ts" -> "src/lib/collections.ts"
+    "src/hooks/useInvoices.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useInvoices.ts" -> "src/types/index.ts"
+    "src/hooks/useInvoices.ts" -> "src/utils/security.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useLabels.ts" [label=<useLabels.ts> tooltip="useLabels.ts" URL="src/hooks/useLabels.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useLabels.ts" -> "src/constants/defaultLabels.ts"
+    "src/hooks/useLabels.ts" -> "src/lib/collections.ts"
+    "src/hooks/useLabels.ts" -> "src/lib/firebase.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useMediaQuery.ts" [label=<useMediaQuery.ts> tooltip="useMediaQuery.ts" URL="src/hooks/useMediaQuery.ts" fillcolor="#ccffcc"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useModalAccessibility.ts" [label=<useModalAccessibility.ts> tooltip="useModalAccessibility.ts" URL="src/hooks/useModalAccessibility.ts" fillcolor="#ddfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useNotificationCenter.ts" [label=<useNotificationCenter.ts> tooltip="useNotificationCenter.ts" URL="src/hooks/useNotificationCenter.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useNotificationCenter.ts" -> "src/hooks/useAuth.ts" [arrowhead="normalnoneodot"]
+    "src/hooks/useNotificationCenter.ts" -> "src/lib/collections.ts"
+    "src/hooks/useNotificationCenter.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useNotificationCenter.ts" -> "src/types/notifications.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useNotificationPreferences.ts" [label=<useNotificationPreferences.ts> tooltip="useNotificationPreferences.ts" URL="src/hooks/useNotificationPreferences.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useNotificationPreferences.ts" -> "src/hooks/useAuth.ts"
+    "src/hooks/useNotificationPreferences.ts" -> "src/lib/collections.ts"
+    "src/hooks/useNotificationPreferences.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useNotificationPreferences.ts" -> "src/types/notifications.ts"
+    "src/hooks/useNotificationPreferences.ts" -> "src/types/notifications.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useNotifications.ts" [label=<useNotifications.ts> tooltip="useNotifications.ts" URL="src/hooks/useNotifications.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useNotifications.ts" -> "src/hooks/useAuth.ts"
+    "src/hooks/useNotifications.ts" -> "src/hooks/useHomework.ts"
+    "src/hooks/useNotifications.ts" -> "src/hooks/useStudents.ts"
+    "src/hooks/useNotifications.ts" -> "src/utils/date.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useOnlineStatus.ts" [label=<useOnlineStatus.ts> tooltip="useOnlineStatus.ts" URL="src/hooks/useOnlineStatus.ts" fillcolor="#ddfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useOwnership.ts" [label=<useOwnership.ts> tooltip="useOwnership.ts" URL="src/hooks/useOwnership.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useOwnership.ts" -> "src/hooks/useAuth.ts"
+    "src/hooks/useOwnership.ts" -> "src/hooks/useStudents.ts"
+    "src/hooks/useOwnership.ts" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/usePagination.ts" [label=<usePagination.ts> tooltip="usePagination.ts" URL="src/hooks/usePagination.ts" fillcolor="#ddfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useParents.test.tsx" [label=<useParents.test.tsx> tooltip="useParents.test.tsx" URL="src/hooks/useParents.test.tsx" fillcolor="#bbfeff"] } }
+    "src/hooks/useParents.test.tsx" -> "src/hooks/useAuth.ts"
+    "src/hooks/useParents.test.tsx" -> "src/hooks/useParents.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useParents.ts" [label=<useParents.ts> tooltip="useParents.ts" URL="src/hooks/useParents.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useParents.ts" -> "src/constants/messages.ts"
+    "src/hooks/useParents.ts" -> "src/constants/queryKeys.ts"
+    "src/hooks/useParents.ts" -> "src/hooks/useAuth.ts"
+    "src/hooks/useParents.ts" -> "src/lib/collections.ts"
+    "src/hooks/useParents.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useParents.ts" -> "src/types/index.ts"
+    "src/hooks/useParents.ts" -> "src/utils/auditLogger.ts"
+    "src/hooks/useParents.ts" -> "src/utils/security.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/usePaymentItems.ts" [label=<usePaymentItems.ts> tooltip="usePaymentItems.ts" URL="src/hooks/usePaymentItems.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/usePaymentItems.ts" -> "src/lib/collections.ts"
+    "src/hooks/usePaymentItems.ts" -> "src/lib/firebase.ts"
+    "src/hooks/usePaymentItems.ts" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/usePaymentPlans.ts" [label=<usePaymentPlans.ts> tooltip="usePaymentPlans.ts" URL="src/hooks/usePaymentPlans.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/usePaymentPlans.ts" -> "src/hooks/useAuth.ts"
+    "src/hooks/usePaymentPlans.ts" -> "src/constants/messages.ts"
+    "src/hooks/usePaymentPlans.ts" -> "src/constants/queryKeys.ts"
+    "src/hooks/usePaymentPlans.ts" -> "src/lib/collections.ts"
+    "src/hooks/usePaymentPlans.ts" -> "src/lib/firebase.ts"
+    "src/hooks/usePaymentPlans.ts" -> "src/types/index.ts"
+    "src/hooks/usePaymentPlans.ts" -> "src/utils/date.ts"
+    "src/hooks/usePaymentPlans.ts" -> "src/utils/security.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/usePaymentStats.ts" [label=<usePaymentStats.ts> tooltip="usePaymentStats.ts" URL="src/hooks/usePaymentStats.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/usePaymentStats.ts" -> "src/hooks/usePayments.ts"
+    "src/hooks/usePaymentStats.ts" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/usePayments.test.tsx" [label=<usePayments.test.tsx> tooltip="usePayments.test.tsx" URL="src/hooks/usePayments.test.tsx" fillcolor="#bbfeff"] } }
+    "src/hooks/usePayments.test.tsx" -> "src/hooks/useAuth.ts"
+    "src/hooks/usePayments.test.tsx" -> "src/hooks/usePayments.ts"
+    "src/hooks/usePayments.test.tsx" -> "src/utils/security.ts" [style="dashed"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/usePayments.ts" [label=<usePayments.ts> tooltip="usePayments.ts" URL="src/hooks/usePayments.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/usePayments.ts" -> "src/hooks/useAuth.ts" [arrowhead="normalnoneodot"]
+    "src/hooks/usePayments.ts" -> "src/constants/messages.ts"
+    "src/hooks/usePayments.ts" -> "src/constants/queryKeys.ts"
+    "src/hooks/usePayments.ts" -> "src/lib/collections.ts"
+    "src/hooks/usePayments.ts" -> "src/lib/firebase.ts"
+    "src/hooks/usePayments.ts" -> "src/types/index.ts"
+    "src/hooks/usePayments.ts" -> "src/utils/auditLogger.ts"
+    "src/hooks/usePayments.ts" -> "src/utils/date.ts"
+    "src/hooks/usePayments.ts" -> "src/utils/security.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/usePrimaryAmount.ts" [label=<usePrimaryAmount.ts> tooltip="usePrimaryAmount.ts" URL="src/hooks/usePrimaryAmount.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/usePrimaryAmount.ts" -> "src/hooks/useSystemConfig.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/usePullToRefresh.ts" [label=<usePullToRefresh.ts> tooltip="usePullToRefresh.ts" URL="src/hooks/usePullToRefresh.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/usePullToRefresh.ts" -> "src/utils/touchGestures.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useRealtimeCollection.ts" [label=<useRealtimeCollection.ts> tooltip="useRealtimeCollection.ts" URL="src/hooks/useRealtimeCollection.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useRealtimeCollection.ts" -> "src/lib/collections.ts"
+    "src/hooks/useRealtimeCollection.ts" -> "src/lib/firebase.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useSettings.ts" [label=<useSettings.ts> tooltip="useSettings.ts" URL="src/hooks/useSettings.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useSettings.ts" -> "src/lib/firebase.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useStudentGameProfile.ts" [label=<useStudentGameProfile.ts> tooltip="useStudentGameProfile.ts" URL="src/hooks/useStudentGameProfile.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useStudentGameProfile.ts" -> "src/hooks/useAuth.ts" [arrowhead="normalnoneodot"]
+    "src/hooks/useStudentGameProfile.ts" -> "src/hooks/useGameSettings.ts" [arrowhead="normalnoneodot"]
+    "src/hooks/useStudentGameProfile.ts" -> "src/constants/messages.ts"
+    "src/hooks/useStudentGameProfile.ts" -> "src/constants/queryKeys.ts"
+    "src/hooks/useStudentGameProfile.ts" -> "src/lib/collections.ts"
+    "src/hooks/useStudentGameProfile.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useStudentGameProfile.ts" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    "src/hooks/useStudentGameProfile.ts" -> "src/utils/gamification.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useStudents.test.tsx" [label=<useStudents.test.tsx> tooltip="useStudents.test.tsx" URL="src/hooks/useStudents.test.tsx" fillcolor="#bbfeff"] } }
+    "src/hooks/useStudents.test.tsx" -> "src/hooks/useAuth.ts"
+    "src/hooks/useStudents.test.tsx" -> "src/hooks/useStudents.ts"
+    "src/hooks/useStudents.test.tsx" -> "src/utils/groupSync.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useStudents.ts" [label=<useStudents.ts> tooltip="useStudents.ts" URL="src/hooks/useStudents.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useStudents.ts" -> "src/hooks/useAuth.ts" [arrowhead="normalnoneodot"]
+    "src/hooks/useStudents.ts" -> "src/hooks/useDenormalizedSync.ts"
+    "src/hooks/useStudents.ts" -> "src/constants/messages.ts"
+    "src/hooks/useStudents.ts" -> "src/constants/queryKeys.ts"
+    "src/hooks/useStudents.ts" -> "src/lib/collections.ts"
+    "src/hooks/useStudents.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useStudents.ts" -> "src/types/index.ts"
+    "src/hooks/useStudents.ts" -> "src/utils/auditLogger.ts"
+    "src/hooks/useStudents.ts" -> "src/utils/date.ts"
+    "src/hooks/useStudents.ts" -> "src/utils/groupSync.ts"
+    "src/hooks/useStudents.ts" -> "src/utils/parentPrefetch.ts" [arrowhead="normalnoneodot"]
+    "src/hooks/useStudents.ts" -> "src/utils/security.ts"
+    "src/hooks/useStudents.ts" -> "src/utils/studentCode.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useSwipe.ts" [label=<useSwipe.ts> tooltip="useSwipe.ts" URL="src/hooks/useSwipe.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useSwipe.ts" -> "src/utils/touchGestures.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useSystemConfig.ts" [label=<useSystemConfig.ts> tooltip="useSystemConfig.ts" URL="src/hooks/useSystemConfig.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useSystemConfig.ts" -> "src/hooks/useAuth.ts" [arrowhead="normalnoneodot"]
+    "src/hooks/useSystemConfig.ts" -> "src/lib/collections.ts"
+    "src/hooks/useSystemConfig.ts" -> "src/lib/firebase.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useTeachers.ts" [label=<useTeachers.ts> tooltip="useTeachers.ts" URL="src/hooks/useTeachers.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useTeachers.ts" -> "src/lib/collections.ts"
+    "src/hooks/useTeachers.ts" -> "src/lib/firebase.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useTemplates.ts" [label=<useTemplates.ts> tooltip="useTemplates.ts" URL="src/hooks/useTemplates.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useTemplates.ts" -> "src/hooks/useAuth.ts"
+    "src/hooks/useTemplates.ts" -> "src/lib/collections.ts"
+    "src/hooks/useTemplates.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useTemplates.ts" -> "src/utils/templateVariables.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useTokenTransactions.ts" [label=<useTokenTransactions.ts> tooltip="useTokenTransactions.ts" URL="src/hooks/useTokenTransactions.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useTokenTransactions.ts" -> "src/hooks/useAuth.ts" [arrowhead="normalnoneodot"]
+    "src/hooks/useTokenTransactions.ts" -> "src/constants/messages.ts"
+    "src/hooks/useTokenTransactions.ts" -> "src/constants/queryKeys.ts"
+    "src/hooks/useTokenTransactions.ts" -> "src/lib/collections.ts"
+    "src/hooks/useTokenTransactions.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useTokenTransactions.ts" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    "src/hooks/useTokenTransactions.ts" -> "src/utils/auditLogger.ts"
+    "src/hooks/useTokenTransactions.ts" -> "src/utils/gamification.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useUsers.ts" [label=<useUsers.ts> tooltip="useUsers.ts" URL="src/hooks/useUsers.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useUsers.ts" -> "src/hooks/useAuth.ts"
+    "src/hooks/useUsers.ts" -> "src/lib/collections.ts"
+    "src/hooks/useUsers.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useUsers.ts" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useVideoSystem.ts" [label=<useVideoSystem.ts> tooltip="useVideoSystem.ts" URL="src/hooks/useVideoSystem.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useVideoSystem.ts" -> "src/hooks/useAuth.ts"
+    "src/hooks/useVideoSystem.ts" -> "src/constants/messages.ts"
+    "src/hooks/useVideoSystem.ts" -> "src/constants/queryKeys.ts"
+    "src/hooks/useVideoSystem.ts" -> "src/lib/collections.ts"
+    "src/hooks/useVideoSystem.ts" -> "src/lib/firebase.ts"
+    "src/hooks/useVideoSystem.ts" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/hooks" {label="hooks" "src/hooks/useViewAs.ts" [label=<useViewAs.ts> tooltip="useViewAs.ts" URL="src/hooks/useViewAs.ts" fillcolor="#ddfeff"] } }
+    "src/hooks/useViewAs.ts" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/lib" {label="lib" "src/lib/collections.ts" [label=<collections.ts> tooltip="collections.ts" URL="src/lib/collections.ts" fillcolor="#ddfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/lib" {label="lib" "src/lib/fcm.ts" [label=<fcm.ts> tooltip="fcm.ts" URL="src/lib/fcm.ts" fillcolor="#ddfeff"] } }
+    "src/lib/fcm.ts" -> "src/lib/firebase.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/lib" {label="lib" "src/lib/firebase.ts" [label=<firebase.ts> tooltip="firebase.ts" URL="src/lib/firebase.ts" fillcolor="#ddfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/lib" {label="lib" "src/lib/pluginManager.ts" [label=<pluginManager.ts> tooltip="pluginManager.ts" URL="src/lib/pluginManager.ts" fillcolor="#ddfeff"] } }
+    "src/lib/pluginManager.ts" -> "src/types/plugin.ts"
+    subgraph "cluster_src" {label="src" "src/main.tsx" [label=<main.tsx> tooltip="main.tsx" URL="src/main.tsx" fillcolor="#bbfeff"] }
+    "src/main.tsx" -> "src/App.tsx"
+    "src/main.tsx" -> "src/contexts/ThemeContext.tsx"
+    "src/main.tsx" -> "src/stores/updateStore.ts"
+    "src/main.tsx" -> "src/styles/colors.ts"
+    "src/main.tsx" -> "src/styles/index.css"
+    "src/main.tsx" -> "src/utils/emailService.ts"
+    "src/main.tsx" -> "src/utils/errorTracker.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/AdminLoginPage.tsx" [label=<AdminLoginPage.tsx> tooltip="AdminLoginPage.tsx" URL="src/pages/AdminLoginPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/AdminLoginPage.tsx" -> "src/hooks/useAuth.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/AdministrativeSettingsPage.tsx" [label=<AdministrativeSettingsPage.tsx> tooltip="AdministrativeSettingsPage.tsx" URL="src/pages/AdministrativeSettingsPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/AdministrativeSettingsPage.tsx" -> "src/components/admin/AuditLogTab.tsx" [style="dashed"]
+    "src/pages/AdministrativeSettingsPage.tsx" -> "src/components/admin/DataExplorerTab.tsx" [style="dashed"]
+    "src/pages/AdministrativeSettingsPage.tsx" -> "src/components/admin/ExitImpersonateBanner.tsx"
+    "src/pages/AdministrativeSettingsPage.tsx" -> "src/components/admin/ExportTab.tsx" [style="dashed"]
+    "src/pages/AdministrativeSettingsPage.tsx" -> "src/components/admin/FinancialReportsTab.tsx" [style="dashed"]
+    "src/pages/AdministrativeSettingsPage.tsx" -> "src/components/admin/FinancialSettingsTab.tsx" [style="dashed"]
+    "src/pages/AdministrativeSettingsPage.tsx" -> "src/components/admin/GeneralSettingsTab.tsx" [style="dashed"]
+    "src/pages/AdministrativeSettingsPage.tsx" -> "src/components/admin/NotificationSettingsTab.tsx" [style="dashed"]
+    "src/pages/AdministrativeSettingsPage.tsx" -> "src/components/admin/PermissionsTab.tsx" [style="dashed"]
+    "src/pages/AdministrativeSettingsPage.tsx" -> "src/components/admin/SystemConfigTab.tsx" [style="dashed"]
+    "src/pages/AdministrativeSettingsPage.tsx" -> "src/components/admin/SystemHealthTab.tsx" [style="dashed"]
+    "src/pages/AdministrativeSettingsPage.tsx" -> "src/components/admin/UserManagementTab.tsx" [style="dashed"]
+    "src/pages/AdministrativeSettingsPage.tsx" -> "src/components/admin/VideoSettingsTab.tsx" [style="dashed"]
+    "src/pages/AdministrativeSettingsPage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/AdministrativeSettingsPage.tsx" -> "src/utils/permissions.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/ArchivePage.tsx" [label=<ArchivePage.tsx> tooltip="ArchivePage.tsx" URL="src/pages/ArchivePage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/ArchivePage.tsx" -> "src/components/StudentProfileModal.tsx"
+    "src/pages/ArchivePage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/ArchivePage.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/pages/ArchivePage.tsx" -> "src/hooks/useStudents.ts"
+    "src/pages/ArchivePage.tsx" -> "src/types/index.ts"
+    "src/pages/ArchivePage.tsx" -> "src/utils/formatters.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/AttendancePage.tsx" [label=<AttendancePage.tsx> tooltip="AttendancePage.tsx" URL="src/pages/AttendancePage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/AttendancePage.tsx" -> "src/components/PullToRefresh.tsx"
+    "src/pages/AttendancePage.tsx" -> "src/components/StudentModal.tsx"
+    "src/pages/AttendancePage.tsx" -> "src/hooks/useAttendance.ts"
+    "src/pages/AttendancePage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/AttendancePage.tsx" -> "src/hooks/usePullToRefresh.ts"
+    "src/pages/AttendancePage.tsx" -> "src/hooks/useStudents.ts"
+    "src/pages/AttendancePage.tsx" -> "src/types/index.ts"
+    "src/pages/AttendancePage.tsx" -> "src/utils/excelExport.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/BentoDashboardPage.tsx" [label=<BentoDashboardPage.tsx> tooltip="BentoDashboardPage.tsx" URL="src/pages/BentoDashboardPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/BentoDashboardPage.tsx" -> "src/components/ExpensesByCategoryChart.tsx"
+    "src/pages/BentoDashboardPage.tsx" -> "src/components/PaymentModal.tsx"
+    "src/pages/BentoDashboardPage.tsx" -> "src/components/RevenueExpensesChart.tsx"
+    "src/pages/BentoDashboardPage.tsx" -> "src/components/StudentProfileModal.tsx"
+    "src/pages/BentoDashboardPage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/BentoDashboardPage.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/pages/BentoDashboardPage.tsx" -> "src/hooks/useEvents.ts"
+    "src/pages/BentoDashboardPage.tsx" -> "src/hooks/useExpenses.ts"
+    "src/pages/BentoDashboardPage.tsx" -> "src/hooks/usePayments.ts"
+    "src/pages/BentoDashboardPage.tsx" -> "src/hooks/useStudents.ts"
+    "src/pages/BentoDashboardPage.tsx" -> "src/types/index.ts"
+    "src/pages/BentoDashboardPage.tsx" -> "src/utils/formatters.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/DashboardPage.tsx" [label=<DashboardPage.tsx> tooltip="DashboardPage.tsx" URL="src/pages/DashboardPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/DashboardPage.tsx" -> "src/components/calendar/index.ts"
+    "src/pages/DashboardPage.tsx" -> "src/components/calendar/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    "src/pages/DashboardPage.tsx" -> "src/components/EventModal.tsx"
+    "src/pages/DashboardPage.tsx" -> "src/components/PaymentModal.tsx"
+    "src/pages/DashboardPage.tsx" -> "src/components/StudentProfileModal.tsx"
+    "src/pages/DashboardPage.tsx" -> "src/hooks/useAttendance.ts"
+    "src/pages/DashboardPage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/DashboardPage.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/pages/DashboardPage.tsx" -> "src/hooks/useEvents.ts"
+    "src/pages/DashboardPage.tsx" -> "src/hooks/useExpenses.ts"
+    "src/pages/DashboardPage.tsx" -> "src/hooks/useGroups.ts"
+    "src/pages/DashboardPage.tsx" -> "src/hooks/useHomework.ts"
+    "src/pages/DashboardPage.tsx" -> "src/hooks/usePayments.ts"
+    "src/pages/DashboardPage.tsx" -> "src/hooks/useStudents.ts"
+    "src/pages/DashboardPage.tsx" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    "src/pages/DashboardPage.tsx" -> "src/utils/formatters.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/DiscountsPage.tsx" [label=<DiscountsPage.tsx> tooltip="DiscountsPage.tsx" URL="src/pages/DiscountsPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/DiscountsPage.tsx" -> "src/components/DiscountModal.tsx"
+    "src/pages/DiscountsPage.tsx" -> "src/components/PaymentModal.tsx"
+    "src/pages/DiscountsPage.tsx" -> "src/components/PullToRefresh.tsx"
+    "src/pages/DiscountsPage.tsx" -> "src/components/StudentProfileModal.tsx"
+    "src/pages/DiscountsPage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/DiscountsPage.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/pages/DiscountsPage.tsx" -> "src/hooks/useDiscounts.ts"
+    "src/pages/DiscountsPage.tsx" -> "src/hooks/usePullToRefresh.ts"
+    "src/pages/DiscountsPage.tsx" -> "src/hooks/useStudents.ts"
+    "src/pages/DiscountsPage.tsx" -> "src/types/index.ts"
+    "src/pages/DiscountsPage.tsx" -> "src/utils/formatters.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/ErrorDashboardPage.tsx" [label=<ErrorDashboardPage.tsx> tooltip="ErrorDashboardPage.tsx" URL="src/pages/ErrorDashboardPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/ErrorDashboardPage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/ErrorDashboardPage.tsx" -> "src/hooks/useExpenses.ts"
+    "src/pages/ErrorDashboardPage.tsx" -> "src/hooks/usePayments.ts"
+    "src/pages/ErrorDashboardPage.tsx" -> "src/hooks/useStudents.ts"
+    "src/pages/ErrorDashboardPage.tsx" -> "src/utils/errorMessages.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/EventsPage.tsx" [label=<EventsPage.tsx> tooltip="EventsPage.tsx" URL="src/pages/EventsPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/EventsPage.tsx" -> "src/components/calendar/index.ts"
+    "src/pages/EventsPage.tsx" -> "src/components/EventModal.tsx"
+    "src/pages/EventsPage.tsx" -> "src/components/PullToRefresh.tsx"
+    "src/pages/EventsPage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/EventsPage.tsx" -> "src/hooks/useEvents.ts"
+    "src/pages/EventsPage.tsx" -> "src/hooks/usePullToRefresh.ts"
+    "src/pages/EventsPage.tsx" -> "src/hooks/useStudents.ts"
+    "src/pages/EventsPage.tsx" -> "src/hooks/useSystemConfig.ts"
+    "src/pages/EventsPage.tsx" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/ExpensesPage.tsx" [label=<ExpensesPage.tsx> tooltip="ExpensesPage.tsx" URL="src/pages/ExpensesPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/ExpensesPage.tsx" -> "src/components/DateRangePicker.tsx"
+    "src/pages/ExpensesPage.tsx" -> "src/components/ExpenseModal.tsx"
+    "src/pages/ExpensesPage.tsx" -> "src/components/Pagination.tsx"
+    "src/pages/ExpensesPage.tsx" -> "src/components/PullToRefresh.tsx"
+    "src/pages/ExpensesPage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/ExpensesPage.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/pages/ExpensesPage.tsx" -> "src/hooks/useExpenses.ts"
+    "src/pages/ExpensesPage.tsx" -> "src/hooks/usePagination.ts"
+    "src/pages/ExpensesPage.tsx" -> "src/hooks/usePullToRefresh.ts"
+    "src/pages/ExpensesPage.tsx" -> "src/types/index.ts"
+    "src/pages/ExpensesPage.tsx" -> "src/utils/excelExport.ts"
+    "src/pages/ExpensesPage.tsx" -> "src/utils/formatters.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/ForgotPasswordPage.tsx" [label=<ForgotPasswordPage.tsx> tooltip="ForgotPasswordPage.tsx" URL="src/pages/ForgotPasswordPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/ForgotPasswordPage.tsx" -> "src/components/parent/SvetlinkiBackground.tsx"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/GameCenterPage.tsx" [label=<GameCenterPage.tsx> tooltip="GameCenterPage.tsx" URL="src/pages/GameCenterPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/GameCenterPage.tsx" -> "src/components/gamecenter/EditProgressModal.tsx"
+    "src/pages/GameCenterPage.tsx" -> "src/components/gamecenter/GameSettingsModal.tsx"
+    "src/pages/GameCenterPage.tsx" -> "src/components/gamecenter/Leaderboard.tsx"
+    "src/pages/GameCenterPage.tsx" -> "src/components/gamecenter/LessonModal.tsx"
+    "src/pages/GameCenterPage.tsx" -> "src/components/gamecenter/LessonTokensModal.tsx"
+    "src/pages/GameCenterPage.tsx" -> "src/components/gamecenter/PendingVerifications.tsx" [arrowhead="onormal" penwidth="1.0"]
+    "src/pages/GameCenterPage.tsx" -> "src/components/gamecenter/Shop.tsx"
+    "src/pages/GameCenterPage.tsx" -> "src/components/gamecenter/TodaysLessons.tsx"
+    "src/pages/GameCenterPage.tsx" -> "src/components/gamecenter/VerificationModal.tsx"
+    "src/pages/GameCenterPage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/GameCenterPage.tsx" -> "src/hooks/useGameCenter.ts"
+    "src/pages/GameCenterPage.tsx" -> "src/hooks/useGroups.ts"
+    "src/pages/GameCenterPage.tsx" -> "src/hooks/useStudents.ts"
+    "src/pages/GameCenterPage.tsx" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    "src/pages/GameCenterPage.tsx" -> "src/utils/gamification.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/GroupsPage.tsx" [label=<GroupsPage.tsx> tooltip="GroupsPage.tsx" URL="src/pages/GroupsPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/GroupsPage.tsx" -> "src/components/GroupModal.tsx"
+    "src/pages/GroupsPage.tsx" -> "src/components/PaymentModal.tsx"
+    "src/pages/GroupsPage.tsx" -> "src/components/PullToRefresh.tsx"
+    "src/pages/GroupsPage.tsx" -> "src/components/StudentProfileModal.tsx"
+    "src/pages/GroupsPage.tsx" -> "src/constants/appConstants.ts"
+    "src/pages/GroupsPage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/GroupsPage.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/pages/GroupsPage.tsx" -> "src/hooks/useGroups.ts"
+    "src/pages/GroupsPage.tsx" -> "src/hooks/usePullToRefresh.ts"
+    "src/pages/GroupsPage.tsx" -> "src/hooks/useStudents.ts"
+    "src/pages/GroupsPage.tsx" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/HomeworkPage.tsx" [label=<HomeworkPage.tsx> tooltip="HomeworkPage.tsx" URL="src/pages/HomeworkPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/HomeworkPage.tsx" -> "src/components/HomeworkModal.tsx"
+    "src/pages/HomeworkPage.tsx" -> "src/components/Pagination.tsx"
+    "src/pages/HomeworkPage.tsx" -> "src/components/PullToRefresh.tsx"
+    "src/pages/HomeworkPage.tsx" -> "src/components/StudentModal.tsx"
+    "src/pages/HomeworkPage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/HomeworkPage.tsx" -> "src/hooks/useHomework.ts"
+    "src/pages/HomeworkPage.tsx" -> "src/hooks/usePagination.ts"
+    "src/pages/HomeworkPage.tsx" -> "src/hooks/usePullToRefresh.ts"
+    "src/pages/HomeworkPage.tsx" -> "src/hooks/useStudents.ts"
+    "src/pages/HomeworkPage.tsx" -> "src/types/index.ts"
+    "src/pages/HomeworkPage.tsx" -> "src/utils/formatters.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/InventoryPage.tsx" [label=<InventoryPage.tsx> tooltip="InventoryPage.tsx" URL="src/pages/InventoryPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/InventoryPage.tsx" -> "src/components/InventoryModal.tsx"
+    "src/pages/InventoryPage.tsx" -> "src/components/PullToRefresh.tsx"
+    "src/pages/InventoryPage.tsx" -> "src/components/StockTransactionModal.tsx"
+    "src/pages/InventoryPage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/InventoryPage.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/pages/InventoryPage.tsx" -> "src/hooks/useInventory.ts"
+    "src/pages/InventoryPage.tsx" -> "src/hooks/usePullToRefresh.ts"
+    "src/pages/InventoryPage.tsx" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/InvoicesPage.tsx" [label=<InvoicesPage.tsx> tooltip="InvoicesPage.tsx" URL="src/pages/InvoicesPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/InvoicesPage.tsx" -> "src/components/InvoiceModal.tsx"
+    "src/pages/InvoicesPage.tsx" -> "src/components/Pagination.tsx"
+    "src/pages/InvoicesPage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/InvoicesPage.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/pages/InvoicesPage.tsx" -> "src/hooks/useInvoices.ts"
+    "src/pages/InvoicesPage.tsx" -> "src/hooks/usePagination.ts"
+    "src/pages/InvoicesPage.tsx" -> "src/types/index.ts"
+    "src/pages/InvoicesPage.tsx" -> "src/utils/excelExport.ts"
+    "src/pages/InvoicesPage.tsx" -> "src/utils/formatters.ts"
+    "src/pages/InvoicesPage.tsx" -> "src/utils/pdfGenerator.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/LabelsManagementPage.tsx" [label=<LabelsManagementPage.tsx> tooltip="LabelsManagementPage.tsx" URL="src/pages/LabelsManagementPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/LabelsManagementPage.tsx" -> "src/constants/defaultLabels.ts"
+    "src/pages/LabelsManagementPage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/LabelsManagementPage.tsx" -> "src/hooks/useLabels.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/LandingPage.tsx" [label=<LandingPage.tsx> tooltip="LandingPage.tsx" URL="src/pages/LandingPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/LandingPage.tsx" -> "src/components/parent/SvetlinkiBackground.tsx"
+    "src/pages/LandingPage.tsx" -> "src/components/PWAInstallPrompt.tsx"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/LinkStudentPage.tsx" [label=<LinkStudentPage.tsx> tooltip="LinkStudentPage.tsx" URL="src/pages/LinkStudentPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/LinkStudentPage.tsx" -> "src/components/QRScanner.tsx"
+    "src/pages/LinkStudentPage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/LinkStudentPage.tsx" -> "src/hooks/useViewAs.ts"
+    "src/pages/LinkStudentPage.tsx" -> "src/lib/collections.ts"
+    "src/pages/LinkStudentPage.tsx" -> "src/lib/firebase.ts"
+    "src/pages/LinkStudentPage.tsx" -> "src/types/index.ts"
+    "src/pages/LinkStudentPage.tsx" -> "src/utils/formatters.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/LoginPage.tsx" [label=<LoginPage.tsx> tooltip="LoginPage.tsx" URL="src/pages/LoginPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/LoginPage.tsx" -> "src/hooks/useAuth.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/MyChildDetailPage.tsx" [label=<MyChildDetailPage.tsx> tooltip="MyChildDetailPage.tsx" URL="src/pages/MyChildDetailPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/MyChildDetailPage.tsx" -> "src/components/SwipeableCard.tsx"
+    "src/pages/MyChildDetailPage.tsx" -> "src/hooks/useAttendance.ts"
+    "src/pages/MyChildDetailPage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/MyChildDetailPage.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/pages/MyChildDetailPage.tsx" -> "src/hooks/useHomework.ts"
+    "src/pages/MyChildDetailPage.tsx" -> "src/hooks/usePayments.ts"
+    "src/pages/MyChildDetailPage.tsx" -> "src/hooks/useStudents.ts"
+    "src/pages/MyChildDetailPage.tsx" -> "src/hooks/useViewAs.ts"
+    "src/pages/MyChildDetailPage.tsx" -> "src/utils/date.ts"
+    "src/pages/MyChildDetailPage.tsx" -> "src/utils/formatters.ts"
+    "src/pages/MyChildDetailPage.tsx" -> "src/utils/pdfGenerator.ts"
+    "src/pages/MyChildDetailPage.tsx" -> "src/utils/touchGestures.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/MyChildrenPage.tsx" [label=<MyChildrenPage.tsx> tooltip="MyChildrenPage.tsx" URL="src/pages/MyChildrenPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/MyChildrenPage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/MyChildrenPage.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/pages/MyChildrenPage.tsx" -> "src/hooks/usePayments.ts"
+    "src/pages/MyChildrenPage.tsx" -> "src/hooks/useStudents.ts"
+    "src/pages/MyChildrenPage.tsx" -> "src/hooks/useViewAs.ts"
+    "src/pages/MyChildrenPage.tsx" -> "src/types/index.ts"
+    "src/pages/MyChildrenPage.tsx" -> "src/utils/formatters.ts"
+    "src/pages/MyChildrenPage.tsx" -> "src/utils/qrCode.ts"
+    "src/pages/MyChildrenPage.tsx" -> "src/utils/touchGestures.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/NotificationTestPage.tsx" [label=<NotificationTestPage.tsx> tooltip="NotificationTestPage.tsx" URL="src/pages/NotificationTestPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/NotificationTestPage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/NotificationTestPage.tsx" -> "src/hooks/useFCM.ts"
+    "src/pages/NotificationTestPage.tsx" -> "src/hooks/useNotificationCenter.ts"
+    "src/pages/NotificationTestPage.tsx" -> "src/lib/collections.ts"
+    "src/pages/NotificationTestPage.tsx" -> "src/lib/fcm.ts"
+    "src/pages/NotificationTestPage.tsx" -> "src/lib/firebase.ts"
+    "src/pages/NotificationTestPage.tsx" -> "src/types/notifications.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/ParentDashboardPage.tsx" [label=<ParentDashboardPage.tsx> tooltip="ParentDashboardPage.tsx" URL="src/pages/ParentDashboardPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/ParentDashboardPage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/ParentDashboardPage.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/pages/ParentDashboardPage.tsx" -> "src/hooks/useHomework.ts"
+    "src/pages/ParentDashboardPage.tsx" -> "src/hooks/usePayments.ts"
+    "src/pages/ParentDashboardPage.tsx" -> "src/hooks/useStudents.ts"
+    "src/pages/ParentDashboardPage.tsx" -> "src/utils/formatters.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/ParentLoginPage.tsx" [label=<ParentLoginPage.tsx> tooltip="ParentLoginPage.tsx" URL="src/pages/ParentLoginPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/ParentLoginPage.tsx" -> "src/components/parent/SvetlinkiBackground.tsx"
+    "src/pages/ParentLoginPage.tsx" -> "src/hooks/useAuth.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/ParentRegisterPage.tsx" [label=<ParentRegisterPage.tsx> tooltip="ParentRegisterPage.tsx" URL="src/pages/ParentRegisterPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/ParentRegisterPage.tsx" -> "src/components/parent/SvetlinkiBackground.tsx"
+    "src/pages/ParentRegisterPage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/ParentRegisterPage.tsx" -> "src/lib/collections.ts"
+    "src/pages/ParentRegisterPage.tsx" -> "src/lib/firebase.ts"
+    "src/pages/ParentRegisterPage.tsx" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    "src/pages/ParentRegisterPage.tsx" -> "src/utils/security.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/ParentsPage.tsx" [label=<ParentsPage.tsx> tooltip="ParentsPage.tsx" URL="src/pages/ParentsPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/ParentsPage.tsx" -> "src/components/Pagination.tsx"
+    "src/pages/ParentsPage.tsx" -> "src/components/ParentModal.tsx"
+    "src/pages/ParentsPage.tsx" -> "src/components/PaymentModal.tsx"
+    "src/pages/ParentsPage.tsx" -> "src/components/PullToRefresh.tsx"
+    "src/pages/ParentsPage.tsx" -> "src/components/StudentProfileModal.tsx"
+    "src/pages/ParentsPage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/ParentsPage.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/pages/ParentsPage.tsx" -> "src/hooks/usePagination.ts"
+    "src/pages/ParentsPage.tsx" -> "src/hooks/useParents.ts"
+    "src/pages/ParentsPage.tsx" -> "src/hooks/usePayments.ts"
+    "src/pages/ParentsPage.tsx" -> "src/hooks/usePullToRefresh.ts"
+    "src/pages/ParentsPage.tsx" -> "src/hooks/useStudents.ts"
+    "src/pages/ParentsPage.tsx" -> "src/types/index.ts"
+    "src/pages/ParentsPage.tsx" -> "src/utils/excelExport.ts"
+    "src/pages/ParentsPage.tsx" -> "src/utils/formatters.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/PaymentsPage.tsx" [label=<PaymentsPage.tsx> tooltip="PaymentsPage.tsx" URL="src/pages/PaymentsPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/PaymentsPage.tsx" -> "src/components/BulkPaymentModal.tsx"
+    "src/pages/PaymentsPage.tsx" -> "src/components/DateRangePicker.tsx"
+    "src/pages/PaymentsPage.tsx" -> "src/components/Pagination.tsx"
+    "src/pages/PaymentsPage.tsx" -> "src/components/PaymentModal.tsx"
+    "src/pages/PaymentsPage.tsx" -> "src/components/PullToRefresh.tsx"
+    "src/pages/PaymentsPage.tsx" -> "src/components/StudentModal.tsx"
+    "src/pages/PaymentsPage.tsx" -> "src/components/StudentProfileModal.tsx"
+    "src/pages/PaymentsPage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/PaymentsPage.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/pages/PaymentsPage.tsx" -> "src/hooks/usePagination.ts"
+    "src/pages/PaymentsPage.tsx" -> "src/hooks/usePayments.ts"
+    "src/pages/PaymentsPage.tsx" -> "src/hooks/usePullToRefresh.ts"
+    "src/pages/PaymentsPage.tsx" -> "src/hooks/useStudents.ts"
+    "src/pages/PaymentsPage.tsx" -> "src/hooks/useSystemConfig.ts"
+    "src/pages/PaymentsPage.tsx" -> "src/types/index.ts"
+    "src/pages/PaymentsPage.tsx" -> "src/utils/excelExport.ts"
+    "src/pages/PaymentsPage.tsx" -> "src/utils/formatters.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/ReportsPage.tsx" [label=<ReportsPage.tsx> tooltip="ReportsPage.tsx" URL="src/pages/ReportsPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/ReportsPage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/ReportsPage.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/pages/ReportsPage.tsx" -> "src/hooks/useExpenses.ts"
+    "src/pages/ReportsPage.tsx" -> "src/hooks/usePayments.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/ResetPasswordPage.tsx" [label=<ResetPasswordPage.tsx> tooltip="ResetPasswordPage.tsx" URL="src/pages/ResetPasswordPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/ResetPasswordPage.tsx" -> "src/components/parent/SvetlinkiBackground.tsx"
+    "src/pages/ResetPasswordPage.tsx" -> "src/utils/security.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/SeedDataPage.tsx" [label=<SeedDataPage.tsx> tooltip="SeedDataPage.tsx" URL="src/pages/SeedDataPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/SeedDataPage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/SeedDataPage.tsx" -> "src/utils/seedData.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/StudentsPage.tsx" [label=<StudentsPage.tsx> tooltip="StudentsPage.tsx" URL="src/pages/StudentsPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/StudentsPage.tsx" -> "src/components/CSVImportModal.tsx"
+    "src/pages/StudentsPage.tsx" -> "src/components/Pagination.tsx"
+    "src/pages/StudentsPage.tsx" -> "src/components/PaymentModal.tsx"
+    "src/pages/StudentsPage.tsx" -> "src/components/PullToRefresh.tsx"
+    "src/pages/StudentsPage.tsx" -> "src/components/StudentModal.tsx"
+    "src/pages/StudentsPage.tsx" -> "src/components/StudentProfileModal.tsx"
+    "src/pages/StudentsPage.tsx" -> "src/hooks/useAuth.ts"
+    "src/pages/StudentsPage.tsx" -> "src/hooks/useCurrencyFormatter.ts"
+    "src/pages/StudentsPage.tsx" -> "src/hooks/useDiscounts.ts"
+    "src/pages/StudentsPage.tsx" -> "src/hooks/usePagination.ts"
+    "src/pages/StudentsPage.tsx" -> "src/hooks/useParents.ts"
+    "src/pages/StudentsPage.tsx" -> "src/hooks/usePayments.ts"
+    "src/pages/StudentsPage.tsx" -> "src/hooks/usePullToRefresh.ts"
+    "src/pages/StudentsPage.tsx" -> "src/hooks/useStudents.ts"
+    "src/pages/StudentsPage.tsx" -> "src/types/index.ts"
+    "src/pages/StudentsPage.tsx" -> "src/utils/excelExport.ts"
+    "src/pages/StudentsPage.tsx" -> "src/utils/formatters.ts"
+    "src/pages/StudentsPage.tsx" -> "src/utils/qrCode.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" "src/pages/TeacherLoginPage.tsx" [label=<TeacherLoginPage.tsx> tooltip="TeacherLoginPage.tsx" URL="src/pages/TeacherLoginPage.tsx" fillcolor="#bbfeff"] } }
+    "src/pages/TeacherLoginPage.tsx" -> "src/components/parent/SvetlinkiBackground.tsx"
+    "src/pages/TeacherLoginPage.tsx" -> "src/hooks/useAuth.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" subgraph "cluster_src/pages/parent" {label="parent" "src/pages/parent/ParentHomePage.tsx" [label=<ParentHomePage.tsx> tooltip="ParentHomePage.tsx" URL="src/pages/parent/ParentHomePage.tsx" fillcolor="#bbfeff"] } } }
+    "src/pages/parent/ParentHomePage.tsx" -> "src/components/parent/ParentLayout.tsx" [arrowhead="normalnoneodot"]
+    "src/pages/parent/ParentHomePage.tsx" -> "src/components/parent/ui/index.ts"
+    "src/pages/parent/ParentHomePage.tsx" -> "src/hooks/useEvents.ts" [arrowhead="normalnoneodot"]
+    "src/pages/parent/ParentHomePage.tsx" -> "src/hooks/useStudentGameProfile.ts" [arrowhead="normalnoneodot"]
+    "src/pages/parent/ParentHomePage.tsx" -> "src/utils/gameFeedback.ts"
+    "src/pages/parent/ParentHomePage.tsx" -> "src/utils/gamification.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/pages" {label="pages" subgraph "cluster_src/pages/parent" {label="parent" "src/pages/parent/ParentVideoPage.tsx" [label=<ParentVideoPage.tsx> tooltip="ParentVideoPage.tsx" URL="src/pages/parent/ParentVideoPage.tsx" fillcolor="#bbfeff"] } } }
+    "src/pages/parent/ParentVideoPage.tsx" -> "src/components/parent/ParentLayout.tsx"
+    "src/pages/parent/ParentVideoPage.tsx" -> "src/hooks/useVideoSystem.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/plugins" {label="plugins" "src/plugins/samplePlugin.tsx" [label=<samplePlugin.tsx> tooltip="samplePlugin.tsx" URL="src/plugins/samplePlugin.tsx" fillcolor="#bbfeff"] } }
+    "src/plugins/samplePlugin.tsx" -> "src/types/plugin.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/stores" {label="stores" "src/stores/updateStore.ts" [label=<updateStore.ts> tooltip="updateStore.ts" URL="src/stores/updateStore.ts" fillcolor="#ddfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/styles" {label="styles" "src/styles/colors.ts" [label=<colors.ts> tooltip="colors.ts" URL="src/styles/colors.ts" fillcolor="#ddfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/styles" {label="styles" "src/styles/index.css" [label=<index.css> tooltip="index.css" URL="src/styles/index.css" ] } }
+    subgraph "cluster_src" {label="src" "src/sw-template.js" [label=<sw-template.js> tooltip="sw-template.js" URL="src/sw-template.js" fillcolor="#ccffcc"] }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/test" {label="test" "src/test/firestore.rules.test.ts" [label=<firestore.rules.test.ts> tooltip="firestore.rules.test.ts" URL="src/test/firestore.rules.test.ts" fillcolor="#ccffcc"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/test" {label="test" subgraph "cluster_src/test/security" {label="security" "src/test/security/parent-isolation.test.tsx" [label=<parent-isolation.test.tsx> tooltip="parent-isolation.test.tsx" URL="src/test/security/parent-isolation.test.tsx" fillcolor="#bbfeff"] } } }
+    "src/test/security/parent-isolation.test.tsx" -> "src/hooks/useHomework.ts" [style="dashed"]
+    "src/test/security/parent-isolation.test.tsx" -> "src/hooks/useOwnership.ts" [style="dashed"]
+    "src/test/security/parent-isolation.test.tsx" -> "src/hooks/usePayments.ts" [style="dashed"]
+    "src/test/security/parent-isolation.test.tsx" -> "src/hooks/useStudents.ts" [style="dashed"]
+    "src/test/security/parent-isolation.test.tsx" -> "src/utils/security.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/test" {label="test" subgraph "cluster_src/test/security" {label="security" "src/test/security/xss-sanitization.test.tsx" [label=<xss-sanitization.test.tsx> tooltip="xss-sanitization.test.tsx" URL="src/test/security/xss-sanitization.test.tsx" fillcolor="#bbfeff"] } } }
+    "src/test/security/xss-sanitization.test.tsx" -> "src/utils/security.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/test" {label="test" "src/test/setup.ts" [label=<setup.ts> tooltip="setup.ts" URL="src/test/setup.ts" fillcolor="#ccffcc"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/types" {label="types" "src/types/index.ts" [label=<index.ts> tooltip="index.ts" URL="src/types/index.ts" fillcolor="#ddfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/types" {label="types" "src/types/notifications.ts" [label=<notifications.ts> tooltip="notifications.ts" URL="src/types/notifications.ts" fillcolor="#ddfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/types" {label="types" "src/types/plugin.ts" [label=<plugin.ts> tooltip="plugin.ts" URL="src/types/plugin.ts" fillcolor="#ddfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/auditLogger.test.ts" [label=<auditLogger.test.ts> tooltip="auditLogger.test.ts" URL="src/utils/auditLogger.test.ts" fillcolor="#ddfeff"] } }
+    "src/utils/auditLogger.test.ts" -> "src/utils/auditLogger.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/auditLogger.ts" [label=<auditLogger.ts> tooltip="auditLogger.ts" URL="src/utils/auditLogger.ts" fillcolor="#ddfeff"] } }
+    "src/utils/auditLogger.ts" -> "src/lib/collections.ts"
+    "src/utils/auditLogger.ts" -> "src/lib/firebase.ts"
+    "src/utils/auditLogger.ts" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/cleanExpiredDiscounts.test.ts" [label=<cleanExpiredDiscounts.test.ts> tooltip="cleanExpiredDiscounts.test.ts" URL="src/utils/cleanExpiredDiscounts.test.ts" fillcolor="#ddfeff"] } }
+    "src/utils/cleanExpiredDiscounts.test.ts" -> "src/utils/cleanExpiredDiscounts.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/cleanExpiredDiscounts.ts" [label=<cleanExpiredDiscounts.ts> tooltip="cleanExpiredDiscounts.ts" URL="src/utils/cleanExpiredDiscounts.ts" fillcolor="#ddfeff"] } }
+    "src/utils/cleanExpiredDiscounts.ts" -> "src/lib/collections.ts"
+    "src/utils/cleanExpiredDiscounts.ts" -> "src/lib/firebase.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/cn.ts" [label=<cn.ts> tooltip="cn.ts" URL="src/utils/cn.ts" fillcolor="#ddfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/csvImport.ts" [label=<csvImport.ts> tooltip="csvImport.ts" URL="src/utils/csvImport.ts" fillcolor="#ddfeff"] } }
+    "src/utils/csvImport.ts" -> "src/types/index.ts"
+    "src/utils/csvImport.ts" -> "src/utils/security.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/date.test.ts" [label=<date.test.ts> tooltip="date.test.ts" URL="src/utils/date.test.ts" fillcolor="#ddfeff"] } }
+    "src/utils/date.test.ts" -> "src/utils/date.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/date.ts" [label=<date.ts> tooltip="date.ts" URL="src/utils/date.ts" fillcolor="#ddfeff"] } }
+    "src/utils/date.ts" -> "src/utils/formatters.ts"
+    "src/utils/date.ts" -> "src/constants/appConstants.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/emailService.ts" [label=<emailService.ts> tooltip="emailService.ts" URL="src/utils/emailService.ts" fillcolor="#ddfeff"] } }
+    "src/utils/emailService.ts" -> "src/utils/formatters.ts"
+    "src/utils/emailService.ts" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/errorHandling.ts" [label=<errorHandling.ts> tooltip="errorHandling.ts" URL="src/utils/errorHandling.ts" fillcolor="#ddfeff"] } }
+    "src/utils/errorHandling.ts" -> "src/utils/errorMessages.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/errorMessages.test.ts" [label=<errorMessages.test.ts> tooltip="errorMessages.test.ts" URL="src/utils/errorMessages.test.ts" fillcolor="#ddfeff"] } }
+    "src/utils/errorMessages.test.ts" -> "src/utils/errorMessages.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/errorMessages.ts" [label=<errorMessages.ts> tooltip="errorMessages.ts" URL="src/utils/errorMessages.ts" fillcolor="#ddfeff"] } }
+    "src/utils/errorMessages.ts" -> "src/constants/appConstants.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/errorTracker.ts" [label=<errorTracker.ts> tooltip="errorTracker.ts" URL="src/utils/errorTracker.ts" fillcolor="#ddfeff"] } }
+    "src/utils/errorTracker.ts" -> "src/lib/collections.ts"
+    "src/utils/errorTracker.ts" -> "src/lib/firebase.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/excelExport.ts" [label=<excelExport.ts> tooltip="excelExport.ts" URL="src/utils/excelExport.ts" fillcolor="#ddfeff"] } }
+    "src/utils/excelExport.ts" -> "src/utils/formatters.ts"
+    "src/utils/excelExport.ts" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/fieldTypeDetector.ts" [label=<fieldTypeDetector.ts> tooltip="fieldTypeDetector.ts" URL="src/utils/fieldTypeDetector.ts" fillcolor="#ccffcc"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/firestoreHelpers.ts" [label=<firestoreHelpers.ts> tooltip="firestoreHelpers.ts" URL="src/utils/firestoreHelpers.ts" fillcolor="#ddfeff"] } }
+    "src/utils/firestoreHelpers.ts" -> "src/utils/date.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/formatters.test.ts" [label=<formatters.test.ts> tooltip="formatters.test.ts" URL="src/utils/formatters.test.ts" fillcolor="#ddfeff"] } }
+    "src/utils/formatters.test.ts" -> "src/utils/formatters.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/formatters.ts" [label=<formatters.ts> tooltip="formatters.ts" URL="src/utils/formatters.ts" fillcolor="#ddfeff"] } }
+    "src/utils/formatters.ts" -> "src/constants/appConstants.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/gameFeedback.ts" [label=<gameFeedback.ts> tooltip="gameFeedback.ts" URL="src/utils/gameFeedback.ts" fillcolor="#ddfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/gamification.ts" [label=<gamification.ts> tooltip="gamification.ts" URL="src/utils/gamification.ts" fillcolor="#ddfeff"] } }
+    "src/utils/gamification.ts" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/groupSync.ts" [label=<groupSync.ts> tooltip="groupSync.ts" URL="src/utils/groupSync.ts" fillcolor="#ddfeff"] } }
+    "src/utils/groupSync.ts" -> "src/lib/collections.ts"
+    "src/utils/groupSync.ts" -> "src/lib/firebase.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/parentPrefetch.test.ts" [label=<parentPrefetch.test.ts> tooltip="parentPrefetch.test.ts" URL="src/utils/parentPrefetch.test.ts" fillcolor="#ddfeff"] } }
+    "src/utils/parentPrefetch.test.ts" -> "src/utils/parentPrefetch.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/parentPrefetch.ts" [label=<parentPrefetch.ts> tooltip="parentPrefetch.ts" URL="src/utils/parentPrefetch.ts" fillcolor="#ddfeff"] } }
+    "src/utils/parentPrefetch.ts" -> "src/components/parent/ParentLayout.tsx" [arrowhead="normalnoneodot" style="dashed"]
+    "src/utils/parentPrefetch.ts" -> "src/lib/collections.ts"
+    "src/utils/parentPrefetch.ts" -> "src/lib/firebase.ts"
+    "src/utils/parentPrefetch.ts" -> "src/pages/parent/ParentHomePage.tsx" [arrowhead="normalnoneodot" style="dashed"]
+    "src/utils/parentPrefetch.ts" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/pdfGenerator.ts" [label=<pdfGenerator.ts> tooltip="pdfGenerator.ts" URL="src/utils/pdfGenerator.ts" fillcolor="#ddfeff"] } }
+    "src/utils/pdfGenerator.ts" -> "src/utils/formatters.ts"
+    "src/utils/pdfGenerator.ts" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/permissions.test.ts" [label=<permissions.test.ts> tooltip="permissions.test.ts" URL="src/utils/permissions.test.ts" fillcolor="#ddfeff"] } }
+    "src/utils/permissions.test.ts" -> "src/utils/permissions.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/permissions.ts" [label=<permissions.ts> tooltip="permissions.ts" URL="src/utils/permissions.ts" fillcolor="#ddfeff"] } }
+    "src/utils/permissions.ts" -> "src/types/index.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/qrCode.ts" [label=<qrCode.ts> tooltip="qrCode.ts" URL="src/utils/qrCode.ts" fillcolor="#ddfeff"] } }
+    "src/utils/qrCode.ts" -> "src/utils/security.ts"
+    "src/utils/qrCode.ts" -> "src/styles/colors.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/security.test.ts" [label=<security.test.ts> tooltip="security.test.ts" URL="src/utils/security.test.ts" fillcolor="#ddfeff"] } }
+    "src/utils/security.test.ts" -> "src/utils/security.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/security.ts" [label=<security.ts> tooltip="security.ts" URL="src/utils/security.ts" fillcolor="#ddfeff"] } }
+    "src/utils/security.ts" -> "src/constants/messages.ts"
+    "src/utils/security.ts" -> "src/lib/collections.ts" [arrowhead="onormal" penwidth="1.0"]
+    "src/utils/security.ts" -> "src/lib/firebase.ts"
+    "src/utils/security.ts" -> "src/styles/colors.ts"
+    "src/utils/security.ts" -> "src/types/index.ts" [arrowhead="onormal" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/seedData.ts" [label=<seedData.ts> tooltip="seedData.ts" URL="src/utils/seedData.ts" fillcolor="#ddfeff"] } }
+    "src/utils/seedData.ts" -> "src/constants/appConstants.ts"
+    "src/utils/seedData.ts" -> "src/lib/firebase.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/studentCode.test.ts" [label=<studentCode.test.ts> tooltip="studentCode.test.ts" URL="src/utils/studentCode.test.ts" fillcolor="#ddfeff"] } }
+    "src/utils/studentCode.test.ts" -> "src/utils/studentCode.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/studentCode.ts" [label=<studentCode.ts> tooltip="studentCode.ts" URL="src/utils/studentCode.ts" fillcolor="#ddfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/templateVariables.ts" [label=<templateVariables.ts> tooltip="templateVariables.ts" URL="src/utils/templateVariables.ts" fillcolor="#ddfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/utils" {label="utils" "src/utils/touchGestures.ts" [label=<touchGestures.ts> tooltip="touchGestures.ts" URL="src/utils/touchGestures.ts" fillcolor="#ddfeff"] } }
+    subgraph "cluster_src" {label="src" "src/vite-env.d.ts" [label=<vite-env.d.ts> tooltip="vite-env.d.ts" URL="src/vite-env.d.ts" fillcolor="#ccffcc"] }
+}
+`;
+
+const viz = await instance();
+const graphEl = document.getElementById('graph');
+let current = 'folders';
+
+function render(view) {
+  current = view;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
+  try {
+    const svg = viz.renderSVGElement(dots[view]);
+    svg.querySelectorAll('polygon[fill="white"]').forEach(el => el.setAttribute('fill', '#16213e'));
+    svg.querySelectorAll('text').forEach(el => el.setAttribute('fill', '#ddd'));
+    svg.querySelectorAll('polygon[fill="#ffffcc"]').forEach(el => el.setAttribute('fill', '#2a2a4a'));
+    svg.querySelectorAll('polygon[fill="#ccffcc"]').forEach(el => el.setAttribute('fill', '#1a3a2a'));
+    while (graphEl.firstChild) graphEl.removeChild(graphEl.firstChild);
+    graphEl.appendChild(svg);
+  } catch(e) {
+    const errSpan = document.createElement('span');
+    errSpan.className = 'loading';
+    errSpan.textContent = 'Грешка при рендиране: ' + e.message;
+    while (graphEl.firstChild) graphEl.removeChild(graphEl.firstChild);
+    graphEl.appendChild(errSpan);
+  }
+}
+
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => render(t.dataset.view)));
+render('folders');
+</script>
+</body>
+</html>

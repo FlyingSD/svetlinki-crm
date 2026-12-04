@@ -14,6 +14,7 @@ import {
   onSnapshot,
   serverTimestamp,
   Timestamp,
+  arrayRemove,
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { Group } from '@/types'
@@ -434,24 +435,34 @@ export function useDeleteGroup() {
       const groupData = groupSnap.data() as Group
       const groupName = groupData.name
 
-      // 🔧 FIX: Find students by group NAME (not ID) - this is how students store group reference
-      const studentsQuery = query(
+      // 🔧 FIX: Find students by group NAME — dual query for legacy `group` + new `groups[]`
+      const legacyQ = query(collection(db, COLLECTIONS?.STUDENTS), where('group', '==', groupName))
+      const newQ = query(
         collection(db, COLLECTIONS?.STUDENTS),
-        where('group', '==', groupName)
+        where('groups', 'array-contains', groupName)
       )
-      const studentsSnapshot = await getDocs(studentsQuery)
+      const [legacySnap, newSnap] = await Promise.all([getDocs(legacyQ), getDocs(newQ)])
 
-      // 🔧 FIX: Instead of blocking, update all students to remove group reference
-      if (!studentsSnapshot?.empty) {
-        const updatePromises = studentsSnapshot.docs.map((studentDoc) =>
-          updateDoc(doc(db, COLLECTIONS?.STUDENTS, studentDoc.id), {
-            group: '',
-            groups: [],
+      // Merge and deduplicate by doc.id
+      const studentDocs = new Map<string, (typeof legacySnap.docs)[0]>()
+      legacySnap.docs.forEach((d) => studentDocs.set(d.id, d))
+      newSnap.docs.forEach((d) => studentDocs.set(d.id, d))
+
+      if (studentDocs.size > 0) {
+        const updatePromises = Array.from(studentDocs.values()).map((studentDoc) => {
+          const data = studentDoc.data()
+          const updates: Record<string, unknown> = {
+            groups: arrayRemove(groupName),
             updatedAt: serverTimestamp(),
-          })
-        )
+          }
+          // Clear legacy `group` field if it matches
+          if (data.group === groupName) {
+            updates.group = ''
+          }
+          return updateDoc(doc(db, COLLECTIONS?.STUDENTS, studentDoc.id), updates)
+        })
         await Promise.all(updatePromises)
-        console.log(`Cleared group for ${studentsSnapshot.size} students`)
+        console.log(`Cleared group for ${studentDocs.size} students`)
       }
 
       // Check for events with this group ID
@@ -467,7 +478,7 @@ export function useDeleteGroup() {
       // Delete group after all checks and updates
       await deleteDoc(groupRef)
 
-      return { deletedGroupName: groupName, studentsUpdated: studentsSnapshot.size }
+      return { deletedGroupName: groupName, studentsUpdated: studentDocs.size }
     },
     onSuccess: (result) => {
       void queryClient?.invalidateQueries({ queryKey: QUERY_KEYS?.groups })

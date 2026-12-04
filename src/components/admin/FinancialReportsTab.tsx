@@ -468,9 +468,11 @@ export default function FinancialReportsTab() {
       const csv = csvRows.join('\n')
       const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' })
       const link = document.createElement('a')
-      link.href = URL.createObjectURL(blob)
+      const url = URL.createObjectURL(blob)
+      link.href = url
       link.download = `${fileName}.csv`
       link.click()
+      URL.revokeObjectURL(url)
     } else if (exportType === 'pdf') {
       // For PDF, we'll create a simple print-friendly view
       const printWindow = window.open('', '_blank')
