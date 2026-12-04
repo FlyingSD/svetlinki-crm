@@ -15,6 +15,7 @@
 
 import * as functions from 'firebase-functions'
 import * as admin from 'firebase-admin'
+import { beforeUserCreated, HttpsError } from 'firebase-functions/v2/identity'
 
 // Import parent notification triggers
 import {
@@ -51,6 +52,110 @@ export { onStudentHomeworkUpdate, onTokenTransaction, onParentNoteAdded }
 
 // Re-export GDPR function
 export { gdprHardDeleteStudent }
+
+// ============================================================================
+// BLOCKING FUNCTION — Prevent unauthorized sign-up (R0 pen test fix)
+// ============================================================================
+
+/**
+ * Blocks account creation unless the email exists in the `parents` collection.
+ *
+ * - Admin SDK operations (createUserByAdmin) do NOT trigger blocking functions,
+ *   so admin/teacher creation is unaffected.
+ * - Only client-side createUserWithEmailAndPassword() is checked.
+ * - Generic error message to avoid information leakage.
+ */
+export const beforecreated = beforeUserCreated({ region: 'europe-west1' }, async (event) => {
+  const email = event.data.email?.toLowerCase().trim()
+
+  if (!email) {
+    throw new HttpsError('invalid-argument', 'Registration is not allowed.')
+  }
+
+  const parentsSnap = await admin
+    .firestore()
+    .collection('parents')
+    .where('email', '==', email)
+    .limit(1)
+    .get()
+
+  if (parentsSnap.empty) {
+    functions.logger.warn(`Blocked sign-up attempt for unregistered email: ${email}`)
+    throw new HttpsError('permission-denied', 'Registration is not allowed.')
+  }
+
+  functions.logger.info(`Allowed parent sign-up for: ${email}`)
+})
+
+// ============================================================================
+// LOOKUP STUDENT BY CODE — Secure QR linking (pen test fix: students IDOR)
+// ============================================================================
+
+/**
+ * Callable function for parent QR linking flow.
+ * Returns minimal student info (name, id) by studentCode.
+ * Replaces direct Firestore GET which allowed IDOR.
+ *
+ * @security Only parents can call. Rate limited. Returns minimal data.
+ */
+export const lookupStudentByCode = functions
+  .region('europe-west1')
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError('unauthenticated', 'Трябва да сте влезли.')
+    }
+
+    const callerRole = context.auth.token?.role
+    if (callerRole !== 'parent') {
+      throw new functions.https.HttpsError(
+        'permission-denied',
+        'Само родители могат да линкват деца.'
+      )
+    }
+
+    await checkRateLimit(context, 'lookupStudentByCode', 'sensitive')
+
+    const code = typeof data?.code === 'string' ? data.code.trim() : ''
+    if (!code || code.length < 3 || code.length > 20) {
+      throw new functions.https.HttpsError('invalid-argument', 'Невалиден код.')
+    }
+
+    // Try direct lookup by document ID first
+    const studentRef = admin.firestore().collection('students').doc(code)
+    let studentDoc = await studentRef.get()
+
+    // If not found by ID, query by studentCode field
+    if (!studentDoc.exists) {
+      const snapshot = await admin
+        .firestore()
+        .collection('students')
+        .where('studentCode', '==', code)
+        .limit(1)
+        .get()
+
+      if (snapshot.empty) {
+        throw new functions.https.HttpsError('not-found', 'Ученик с този код не е намерен.')
+      }
+      studentDoc = snapshot.docs[0]
+    }
+
+    const student = studentDoc.data()
+    if (!student) {
+      throw new functions.https.HttpsError('not-found', 'Ученик с този код не е намерен.')
+    }
+
+    if (student.isDeleted) {
+      throw new functions.https.HttpsError('not-found', 'Ученик с този код не е намерен.')
+    }
+
+    // Return minimal data only
+    return {
+      studentId: studentDoc.id,
+      name: student.name || '',
+      group: student.group || '',
+      studentCode: student.studentCode || '',
+    }
+  })
 
 // ============================================================================
 // TYPES

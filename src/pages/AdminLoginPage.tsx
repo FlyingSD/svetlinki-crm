@@ -135,7 +135,7 @@ export default function AdminLoginPage() {
         </div>
 
         {/* Minimal Footer */}
-        <p className="text-center text-xs text-gray-500 mt-4">/sys</p>
+        <p className="text-center text-xs text-gray-500 mt-4">Светлинки</p>
       </div>
     </div>
   )

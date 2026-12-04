@@ -14,7 +14,6 @@ import ParentLoginPage from '@/pages/ParentLoginPage'
 import TeacherLoginPage from '@/pages/TeacherLoginPage'
 
 // Lazy load less critical auth pages
-const AdminLoginPage = lazy(() => import('@/pages/AdminLoginPage'))
 const ParentRegisterPage = lazy(() => import('@/pages/ParentRegisterPage'))
 const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage'))
 const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage'))
@@ -38,8 +37,11 @@ const ErrorDashboardPage = lazy(() => import('@/pages/ErrorDashboardPage'))
 const HomeworkPage = lazy(() => import('@/pages/HomeworkPage'))
 const AdministrativeSettingsPage = lazy(() => import('@/pages/AdministrativeSettingsPage'))
 const ArchivePage = lazy(() => import('@/pages/ArchivePage'))
-const NotificationTestPage = lazy(() => import('@/pages/NotificationTestPage'))
-const SeedDataPage = lazy(() => import('@/pages/SeedDataPage'))
+// Dev-only pages — not included in production bundle
+const NotificationTestPage = import.meta.env.DEV
+  ? lazy(() => import('@/pages/NotificationTestPage'))
+  : () => null
+const SeedDataPage = import.meta.env.DEV ? lazy(() => import('@/pages/SeedDataPage')) : () => null
 const GameCenterPage = lazy(() => import('@/pages/GameCenterPage'))
 
 // Parent Portal - Separate mobile-first layout
@@ -111,18 +113,7 @@ export default function App() {
               path="/login/teacher"
               element={!user ? <TeacherLoginPage /> : <Navigate to="/dashboard" replace />}
             />
-            <Route
-              path="/sys"
-              element={
-                !user ? (
-                  <Suspense fallback={<PageLoader />}>
-                    <AdminLoginPage />
-                  </Suspense>
-                ) : (
-                  <Navigate to="/dashboard" replace />
-                )
-              }
-            />
+            {/* /sys removed — admin login is behind hidden gesture on LandingPage */}
             <Route
               path="/register/parent"
               element={
@@ -360,28 +351,31 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
-              {/* Development/Testing route for notifications */}
-              <Route
-                path="/test-notifications"
-                element={
-                  <ProtectedRoute allowedRoles={['admin']}>
-                    <Suspense fallback={<PageLoader />}>
-                      <NotificationTestPage />
-                    </Suspense>
-                  </ProtectedRoute>
-                }
-              />
-              {/* Seed Data Generator - Admin only (can delete ALL data) */}
-              <Route
-                path="/seed-data"
-                element={
-                  <ProtectedRoute allowedRoles={['admin']}>
-                    <Suspense fallback={<PageLoader />}>
-                      <SeedDataPage />
-                    </Suspense>
-                  </ProtectedRoute>
-                }
-              />
+              {/* Dev-only routes — stripped from production build */}
+              {import.meta.env.DEV && (
+                <>
+                  <Route
+                    path="/test-notifications"
+                    element={
+                      <ProtectedRoute allowedRoles={['admin']}>
+                        <Suspense fallback={<PageLoader />}>
+                          <NotificationTestPage />
+                        </Suspense>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/seed-data"
+                    element={
+                      <ProtectedRoute allowedRoles={['admin']}>
+                        <Suspense fallback={<PageLoader />}>
+                          <SeedDataPage />
+                        </Suspense>
+                      </ProtectedRoute>
+                    }
+                  />
+                </>
+              )}
             </Route>
 
             {/* Parent Portal - Separate mobile-first PWA experience */}

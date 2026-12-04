@@ -68,10 +68,9 @@ service cloud.firestore {
 
     // --- USER MANAGEMENT ---
     match /users/{userId} {
-      // Get (single doc by ID): All authenticated users can read (needed for role checks, teacher names in UI)
-      allow get: if isAuthenticated();
+      // Get (single doc by ID): own profile or admin (R1 pen test fix — was isAuthenticated, IDOR leak)
+      allow get: if isAdmin() || (isAuthenticated() && request.auth.uid == userId);
       // List (query): Only admins and teachers can list users (teachers need it for useTeachers dropdown)
-      // Parents must NOT be able to enumerate all users (emails, roles, studentIds of others)
       allow list: if isAdminOrTeacher();
       // Admins create any user; self-created users MUST have role='parent' (prevents privilege escalation)
       allow create: if isAdmin() ||
@@ -87,12 +86,11 @@ service cloud.firestore {
     match /students/{studentId} {
       // Admin/Teacher: read all students (teachers need visibility for substitution)
       allow read: if isAdminOrTeacher();
-      // Parent get (single doc by ID): allowed if parent is in student's parentIds (own child)
-      // Also allows get when student has studentCode (needed for QR linking flow)
-      // Risk is minimal: parent would need to know the auto-generated Firestore document ID
+      // Parent get (single doc by ID): ONLY own children (pen test fix — was IDOR via studentCode != null)
+      // QR linking flow migrated to Cloud Function (lookupStudentByCode)
       allow get: if isParent() &&
-                    ((resource.data.parentIds != null && request.auth.uid in resource.data.parentIds) ||
-                     resource.data.studentCode != null);
+                    resource.data.parentIds != null &&
+                    request.auth.uid in resource.data.parentIds;
       // Parent list (query): ONLY own children - parent must be in student's parentIds
       // NOTE: This blocks the linking flow query (where studentCode == X).
       // LinkStudentPage.tsx should be migrated to use a Cloud Function for student lookup by code.
@@ -125,7 +123,7 @@ service cloud.firestore {
 
     // --- GROUPS ---
     match /groups/{groupId} {
-      allow read: if isAuthenticated(); // Everyone reads groups
+      allow read: if isAdminOrTeacher() || isParent(); // R1 pen test fix — was isAuthenticated()
       allow create: if isAdmin(); // Only admins create groups
       allow update: if isAdmin() || (isTeacher() && resource.data.teacherId == request.auth.uid); // Admins or assigned teacher
       allow delete: if isAdmin(); // Only admins delete groups
@@ -133,7 +131,7 @@ service cloud.firestore {
 
     // --- DISCOUNTS ---
     match /discounts/{discountId} {
-      allow read: if isAuthenticated(); // Everyone reads discounts
+      allow read: if isAdminOrTeacher() || (isParent() && resource.data.studentId in getTokenStudentIds()); // R1 pen test fix — PII на деца
       allow write: if isAdmin(); // Only admins manage discounts
     }
 
@@ -169,7 +167,7 @@ service cloud.firestore {
 
     // --- EVENTS ---
     match /events/{eventId} {
-      allow read: if isAuthenticated(); // Everyone reads events
+      allow read: if isAdminOrTeacher() || isParent(); // R1 pen test fix — was isAuthenticated()
       allow write: if isAdminOrTeacher(); // Only admins and teachers manage events
     }
 
@@ -189,12 +187,12 @@ service cloud.firestore {
 
     // --- INVENTORY & STOCK ---
     match /inventory/{itemId} {
-      allow read: if isAuthenticated(); // Everyone reads inventory
+      allow read: if isAdminOrTeacher(); // R1 pen test fix — was isAuthenticated()
       allow write: if isAdminOrTeacher(); // Only admins and teachers manage inventory
     }
 
     match /stockTransactions/{transactionId} {
-      allow read: if isAuthenticated();
+      allow read: if isAdminOrTeacher() || (isParent() && resource.data.relatedStudentId in getTokenStudentIds()); // GDPR export needs parent access
       allow write: if isAdminOrTeacher();
     }
 
@@ -218,7 +216,7 @@ service cloud.firestore {
 
     // --- SYSTEM CONFIGURATION (Admin Only) ---
     match /settings/{docId} {
-      allow read: if isAuthenticated(); // Everyone reads settings (needed for school name, logo, etc.)
+      allow read: if isAdminOrTeacher(); // R1 pen test fix — was isAuthenticated(), admin UID leak
       allow write: if isAdmin(); // Only admins modify settings
     }
 
